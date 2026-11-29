@@ -12,8 +12,10 @@
 - **Seva homepage** (gardencityseva.com): layout `landing/seva/home.html`, styles `landing/seva/`, texts `landing/seva_texts.py`.
   Run `python3 frontend/landing/build_seva_home.py`; commit its outputs in `public-seva/`. Its samples are labelled as samples and
   use the app's real status names; never add a figure or a claim that is not true of the app. Only the homepages are open to search engines.
-- Design: both homepages follow the root `DESIGN.md` editorial system (warm paper ground, Newsreader serif headings at weight 400,
-  Inter text, Noto Serif/Sans Devanagari for hi and mr, the brand green as the one accent) with their own composition:
+- Design: the root `DESIGN.md` is an analysis of Claude.com's editorial system, used as the reference. Both homepages keep its
+  structure (warm paper ground, a serif display at weight 400, one ink, one accent, a dark field) but with their own type and
+  colour: Newsreader instead of Copernicus, Inter text, Noto Serif/Sans Devanagari for hi and mr, and the brand green instead
+  of coral (tokens in `landing/seva/tokens.css` and `landing/feed/tokens.css`). Each has its own composition:
   Seva a split stage (the courtyard photo beside the text), the feed a printed report (one vertical axis at 42%).
   Checked with the taste skill (`.taste-skill/`, `lint.mjs` and `inspect.mjs`): no monospace, eyebrows, hairlines, gradients or shadows at rest.
 - Legal pages at `/legal/`, `/hi/legal/`, `/mr/legal/` (Disclaimer, Terms of Use, Privacy Policy, Community
