@@ -4,7 +4,7 @@ Loaded when working in `feed/`; the root CLAUDE.md keeps the anonymity rules tha
 
 Purpose: residents publish documented evidence (photos, text, later short videos) of construction defects and
 commitments the developer has not met. Published posts are public and easy to share.
-Same rules as every context: its own module (library jar packaged into `app`), schema `feed`, endpoints under
+Same rules as every context: its own module (library jar packaged into `feed-app`), schema `feed`, endpoints under
 `/feed`, DDD and ArchUnit. Cross-context needs (e.g. the poster's tower) go through ports implemented in
 `com.mycity.runwal.integration`.
 Ubiquitous language: Post, Evidence (a media item), Moderation, Report, Reaction, Takedown.
@@ -34,7 +34,7 @@ Ubiquitous language: Post, Evidence (a media item), Moderation, Report, Reaction
 ### Media storage
 - Uploads go to the feed's own private bucket (`runwal-feed-media`, since 2026-11-21) under
   `feed/{societyId}/{postId}/<uuid>.<ext>` through presigned URLs, as for complaint photos.
-- Shared links must keep working, so published media can't use short-lived presigned URLs. When a post becomes
+- Planned, not built yet: shared links must keep working, so published media can't use short-lived presigned URLs. When a post becomes
   PUBLISHED, its files are copied to a separate **public** Lightsail bucket served through a Lightsail distribution
   (CDN). When it becomes HIDDEN or REMOVED, the public copies are deleted and the CDN cache is invalidated.
   Media of pending or rejected posts never becomes public.
@@ -90,7 +90,7 @@ The server had 512 MB until 2026-11-15, not enough for libvips or ffmpeg next to
 
 ### Sharing
 - Each published post has a stable URL `/p/{slug}`.
-- WhatsApp and X read Open Graph tags without running JavaScript, so the Angular app alone gives blank previews.
+- Planned, not built yet: WhatsApp and X read Open Graph tags without running JavaScript, so the Angular app alone gives blank previews.
   Nginx routes `/p/{slug}` to a small public endpoint in the feed context, `GET /feed/share/{slug}`, which returns
   minimal HTML with `og:title`, `og:description` and `og:image` (the public CDN URL), then loads the Angular post
   page. No Angular SSR and no Node process: keep memory for the JVM and media tools.
@@ -112,8 +112,7 @@ The server had 512 MB until 2026-11-15, not enough for libvips or ffmpeg next to
 
 ### Before launch
 - Terms of Use, Community Guidelines (the content policy), Privacy Policy and Grievance Redressal are published in
-  all three languages (`/legal/`). Still to do: the Grievance Officer's name and contact, and a report link on
-  every post.
+  all three languages (`/legal/`). Still to do: the Grievance Officer's name and contact.
 - Have a lawyer review the content policy and the takedown process.
 
 ### Tests

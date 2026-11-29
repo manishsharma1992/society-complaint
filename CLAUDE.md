@@ -75,13 +75,12 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - Backend: Java + Spring Boot microservices (Maven multi-module), JPA/Hibernate, Flyway
 - Frontend: Angular web app in `frontend/`, mobile-first and also desktop (see **Frontend** below)
 - Database: PostgreSQL on **Neon** (Free plan, region AWS Singapore `aws-ap-southeast-1`)
-- Hosting: **AWS Lightsail**, Singapore region (same region as the DB). Nginx in front routes `/api/<service>/**` to each service and serves the Angular build.
-  - **For now: the 2 GB plan (upgraded from 512 MB on 2026-11-15, `-Xmx1g`) and ONE Spring Boot app.** Every bounded context
-    is still its own Maven module, package, schema and ArchUnit boundary, but they are packaged into a single JVM.
-    Cross-context calls go through the same `application.port` interfaces, implemented in-process instead of over HTTP.
-    Split into separate services only when there is a reason to (the 2 GB plan has room for one or two more JVMs).
-  - Since the separation (2026-11-21) each site has its own server: Seva on a 1 GB plan (`-Xmx512m`), the feed on
-    the old 2 GB server. See deploy/README.md.
+- Hosting: **AWS Lightsail**, Singapore region (same region as the DB). Each site has its own server running ONE Spring
+  Boot app behind Nginx (`location /api/` -> the app; Nginx also serves the Angular build): Seva on 1 GB (`-Xmx512m`),
+  the feed on 2 GB. See deploy/README.md.
+  - Every bounded context is still its own Maven module, package, schema and ArchUnit boundary, packaged into its
+    site's single JVM. Cross-context calls go through `application.port` interfaces, implemented in-process.
+    Split into separate services only when there is a reason to.
 - Photo storage: **Lightsail Object Storage** (S3-compatible, Singapore), one private bucket per site
   (`runwal-complaint-photos` for Seva, `runwal-feed-media` for the feed), each with its own key. The database stores only the
   object key (`complaints/{societyId}/{complaintId}/<uuid>.<ext>`), never a public URL; clients upload and view through
@@ -120,13 +119,12 @@ Maven multi-module (see the poms): `shared` (kernel), `architecture-rules`, one 
 - Asynchronous integration uses domain events. Later, when needed, publish them reliably with a transactional outbox table per service.
 
 ## Database per service
-- One Neon database, **one Postgres schema per service** (`complaint`, `residency`, `identity`, `feed`, `workforce`, `notification`), each with its own DB role. A service never reads or writes another service's schema.
+- One Neon database per site, **one Postgres schema per context** (Seva: `complaint`, `workforce`, `identity`, `residency`; feed: `feed`, `identity`, `residency`), each with its own DB role. A context never reads or writes another context's schema.
 - No foreign keys or joins across schemas. Cross-context references are plain ID columns.
 - Each service owns its migrations with Flyway (`src/main/resources/db/migration/<schema>`), run by its own `Flyway`
   bean (`<Context>SchemaConfig` in `infrastructure.persistence`); JPA entities name their schema in `@Table(schema = ...)`.
   Each context prefixes its endpoints with `/<context>` (a `WebMvcConfigurer` in `infrastructure.config`); the app's
   context path is `/api`. Module tests use a test-only `@SpringBootApplication` in the context's base package.
-- `db/schema.sql` and `db/seed.sql` are the original single-schema v1 draft already run on Neon (public schema). Treat them as a **reference only**. Recreate the tables per service through Flyway, drop cross-context FKs, then remove the public-schema tables once migrated.
 
 ## Strict DDD rules (Eric Evans, *Domain-Driven Design*, 2003)
 
@@ -167,8 +165,8 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
   break it once on purpose and check that `mvn test` explains the fix, then remove the violation.
 
 ## Security (who is calling, who may do what)
-- The app module checks the login token (JWT, HS256, signed with a key derived from AUTH_SECRET) on every request;
-  only `/identity/login/**` and the public feed (`/feed/public/**`: read, react, report; `/feed/share/**`) are public.
+- Both apps check the login token (JWT, HS256, signed with a key derived from AUTH_SECRET) on every request; only
+  `/identity/login/**` is public in `app`, plus the public feed (`/feed/public/**`: read, react, report; `/feed/share/**`) in `feed-app`.
   Stateless, no sessions.
 - Each context learns the caller through its own outbound port (`application.port.CurrentActor`, or `CurrentUser` in
   Identity), implemented in `infrastructure.security` by translating the token claims into the context's own model
@@ -277,7 +275,5 @@ and `/mr/` for search engines; both domains are verified in Google Search Consol
 4. Later hardening: a Content-Security-Policy header (allow the photo bucket's address for images and uploads, and
    Google Fonts for the homepage). Before the homepage is shared widely: a lawyer reviews it with the domain name,
    and the society photos (from listing sites) are replaced by residents' own or their rights confirmed.
-5. Public Feed (`feed`), in order: Post aggregate + moderation lifecycle (domain + unit tests) -> post, report and
-   moderation APIs with phase 1 images -> public bucket + CDN publish/unpublish -> share endpoint -> frontend
-   screens -> legal pages. Phase 2: video is live (2026-11-15: one per post, re-encoded by ffmpeg without metadata);
-   server-side image processing (libvips) is still to do.
+5. Public Feed (`feed`), still to do: public bucket + CDN publish/unpublish, then the share endpoint
+   (`GET /feed/share/{slug}`, link previews), then server-side image processing (libvips).
