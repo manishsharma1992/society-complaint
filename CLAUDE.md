@@ -176,6 +176,8 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
 - Permission rules are domain logic: e.g. `ComplaintAccessPolicy` (domain service). Application services check them
   and throw `application.service.ActionNotAllowedException`, which the context's exception handler maps to 403.
 - Identity checks admin rights against the stored user (not the token), so revoking a role works immediately.
+  Both apps also check every token against the stored user (`RevokedAccessValidator`): a token claiming a role,
+  ACTIVE status or platform ownership the user no longer has is refused (401); one with less still works.
 - Spring beans with the same class name in two contexts clash in the one app: give such beans explicit names.
 - The token carries the user's status and roles. `POST /identity/me/session` renews it from the stored user (it
   ends when the current login ends, so it never extends a login); the web app renews on every load, so an approval

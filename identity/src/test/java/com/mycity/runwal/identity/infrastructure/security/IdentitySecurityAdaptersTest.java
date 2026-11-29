@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -44,6 +45,26 @@ class IdentitySecurityAdaptersTest {
         assertThat(jwt.getClaimAsStringList("roles")).containsExactly("TOWER_ADMIN:1:7", "RESIDENT:1");
         assertThat(jwt.getExpiresAt()).isEqualTo(now.plusSeconds(3600));
         assertThat(token).doesNotContain("Tower Admin").doesNotContain("9876543210");
+    }
+
+    @Test
+    void tokenClaimingMoreThanTheStoredUserHasIsRefused() {
+        Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        RoleAssignment towerAdmin = new RoleAssignment(Role.TOWER_ADMIN, new SocietyId(1), new TowerId(7));
+        RoleAssignment resident = RoleAssignment.societyWide(Role.RESIDENT, new SocietyId(1));
+        AppUser issued = new AppUser(new UserId(2), PHONE, now, "Admin", UserStatus.ACTIVE, null, null,
+                List.of(towerAdmin, resident));
+        Jwt token = NimbusJwtDecoder.withSecretKey(KEY).build()
+                .decode(new JwtAccessTokenIssuer(KEY).issue(issued, now, now.plusSeconds(60)));
+        AppUser revoked = new AppUser(new UserId(2), PHONE, now, "Admin", UserStatus.ACTIVE, null, null,
+                List.of(resident));
+        AppUser promoted = new AppUser(new UserId(2), PHONE, now, "Admin", UserStatus.ACTIVE, null, null,
+                List.of(towerAdmin, resident, RoleAssignment.societyWide(Role.SOCIETY_ADMIN, new SocietyId(1))));
+
+        assertThat(new RevokedAccessValidator(id -> Optional.of(issued)).validate(token).hasErrors()).isFalse();
+        assertThat(new RevokedAccessValidator(id -> Optional.of(promoted)).validate(token).hasErrors()).isFalse();
+        assertThat(new RevokedAccessValidator(id -> Optional.of(revoked)).validate(token).hasErrors()).isTrue();
+        assertThat(new RevokedAccessValidator(id -> Optional.empty()).validate(token).hasErrors()).isTrue();
     }
 
     @Test

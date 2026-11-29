@@ -16,6 +16,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -77,8 +80,18 @@ class WebSecurityConfigTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void tokensOfUsersWhoLostARoleAreRefused() throws Exception {
+        mockMvc.perform(get("/feed/societies/1/probe").header("Authorization", "Bearer " + token(KEY, Instant.now().plusSeconds(60), "5")))
+                .andExpect(status().isUnauthorized());
+    }
+
     private static String token(SecretKey key, Instant expiresAt) {
-        JwtClaimsSet claims = JwtClaimsSet.builder().subject("4").issuedAt(expiresAt.minusSeconds(3600))
+        return token(key, expiresAt, "4");
+    }
+
+    private static String token(SecretKey key, Instant expiresAt, String subject) {
+        JwtClaimsSet claims = JwtClaimsSet.builder().subject(subject).issuedAt(expiresAt.minusSeconds(3600))
                 .expiresAt(expiresAt).claim("status", "ACTIVE").build();
         return NimbusJwtEncoder.withSecretKey(key).algorithm(MacAlgorithm.HS256).build()
                 .encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
@@ -94,6 +107,14 @@ class WebSecurityConfigTest {
         @Bean
         SecretKey tokenSigningKey() {
             return KEY;
+        }
+
+        /** Stands in for Identity's check against the stored user: user 5 has lost a role. */
+        @Bean
+        OAuth2TokenValidator<Jwt> revokedAccessValidator() {
+            return jwt -> "5".equals(jwt.getSubject())
+                    ? OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"))
+                    : OAuth2TokenValidatorResult.success();
         }
     }
 

@@ -3,11 +3,13 @@ package com.mycity.runwal.identity.infrastructure.config;
 import com.mycity.runwal.identity.application.port.AccessTokenIssuer;
 import com.mycity.runwal.identity.application.port.OtpHasher;
 import com.mycity.runwal.identity.application.port.OtpSender;
+import com.mycity.runwal.identity.application.service.SessionService;
 import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
 import com.mycity.runwal.identity.infrastructure.messaging.LogOtpSender;
 import com.mycity.runwal.identity.infrastructure.security.HmacOtpHasher;
 import com.mycity.runwal.identity.infrastructure.security.JwtAccessTokenIssuer;
 import com.mycity.runwal.identity.infrastructure.security.RandomOtpCodeSource;
+import com.mycity.runwal.identity.infrastructure.security.RevokedAccessValidator;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.List;
@@ -19,6 +21,8 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 /**
  * Login secrets and OTP delivery. One server secret (AUTH_SECRET, environment only) is turned into two separate
@@ -47,6 +51,12 @@ class IdentitySecurityConfig {
     @Bean
     SecretKey tokenSigningKey() {
         return derivedKey("access-token");
+    }
+
+    /** Used on every request with a token, so revoking a role works at once. */
+    @Bean
+    OAuth2TokenValidator<Jwt> revokedAccessValidator(SessionService sessions) {
+        return new RevokedAccessValidator(sessions::storedUser);
     }
 
     @Bean
