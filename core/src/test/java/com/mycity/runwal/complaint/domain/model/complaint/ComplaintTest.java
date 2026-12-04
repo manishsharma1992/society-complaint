@@ -379,6 +379,6 @@ class ComplaintTest {
         assertThat(complaint.history().get(1))
                 .isEqualTo(new StatusChangeSnapshot(2, ComplaintStatus.OPEN, ComplaintStatus.ASSIGNED, STAFF, at,
                         Complaint.ASSIGNED_AUTOMATICALLY));
-        assertThat(complaint.pullDomainEvents()).containsExactly(new ComplaintAssigned(complaint.id(), SOCIETY, STAFF, STAFF, at));
+        assertThat(complaint.pullDomainEvents()).containsExactly(new ComplaintAssigned(complaint.id(), SOCIETY, STAFF, null, at));
     }
 }

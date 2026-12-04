@@ -118,7 +118,7 @@ public class Complaint extends AbstractAggregateRoot {
         Objects.requireNonNull(staffId, "staffId");
         moveTo(ComplaintStatus.ASSIGNED, staffId, at, ASSIGNED_AUTOMATICALLY);
         this.assignedTo = staffId;
-        recordEvent(new ComplaintAssigned(id, societyId, staffId, staffId, at));
+        recordEvent(new ComplaintAssigned(id, societyId, staffId, null, at)); // nobody assigned it: the system did
     }
 
     public void startWork(UserId startedBy, Instant at) {

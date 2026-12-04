@@ -17,6 +17,13 @@ class NoticeTest {
     }
 
     @Test
+    void anEmptyValueBecomesADashBecauseWhatsAppRefusesEmptyOnes() {
+        Notice notice = new Notice(NoticeKind.COMPLAINT_ASSIGNED, 42, List.of("Leak", "  "));
+
+        assertThat(notice.params()).containsExactly("Leak", "-");
+    }
+
+    @Test
     void eachKindNamesItsTemplate() {
         assertThat(NoticeKind.COMPLAINT_ASSIGNED.template()).isEqualTo("complaint_assigned");
         assertThat(NoticeKind.JOB_ASSIGNED.template()).isEqualTo("job_assigned");

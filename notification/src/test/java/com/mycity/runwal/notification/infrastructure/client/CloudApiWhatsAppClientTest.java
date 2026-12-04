@@ -1,6 +1,7 @@
 package com.mycity.runwal.notification.infrastructure.client;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -10,7 +11,10 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.mycity.runwal.notification.domain.model.notice.Recipient;
+import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -54,6 +58,30 @@ class CloudApiWhatsAppClientTest {
 
         assertThatCode(() -> client.sendTemplate(ASHA, "complaint_resolved", List.of("Leak"), "42"))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void aStalledMetaGivesUpQuicklyInsteadOfHoldingTheThread() throws IOException {
+        HttpServer stalled = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        stalled.createContext("/", exchange -> {
+            try {
+                Thread.sleep(5_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            exchange.close();
+        });
+        stalled.start();
+        try {
+            CloudApiWhatsAppClient slow = new CloudApiWhatsAppClient(
+                    "http://127.0.0.1:" + stalled.getAddress().getPort(), "1544419168744348", "secret-token",
+                    Duration.ofMillis(300));
+
+            assertTimeoutPreemptively(Duration.ofSeconds(2),
+                    () -> slow.sendTemplate(ASHA, "complaint_resolved", List.of("Leak"), "42"));
+        } finally {
+            stalled.stop(0);
+        }
     }
 
     @Test

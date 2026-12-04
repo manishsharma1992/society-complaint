@@ -69,6 +69,16 @@ class ComplaintNoticesTest {
     }
 
     @Test
+    void anAutomaticAssignmentTellsBothTheResidentAndTheStaffMember() {
+        leak(STAFF);
+
+        notices.on(new ComplaintAssigned(LEAK, SOCIETY, STAFF, null, AT));
+
+        verify(notifications).tell(RESIDENT, new Notice(NoticeKind.COMPLAINT_ASSIGNED, 42, List.of("Leaking tap", "Raju")));
+        verify(notifications).tell(STAFF, new Notice(NoticeKind.JOB_ASSIGNED, 42, List.of("Leaking tap")));
+    }
+
+    @Test
     void theResidentHearsAboutWorkResolutionAndRejection() {
         leak(STAFF);
 

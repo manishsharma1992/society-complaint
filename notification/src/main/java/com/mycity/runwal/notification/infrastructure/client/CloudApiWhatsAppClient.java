@@ -2,11 +2,14 @@ package com.mycity.runwal.notification.infrastructure.client;
 
 import com.mycity.runwal.notification.application.port.WhatsApp;
 import com.mycity.runwal.notification.domain.model.notice.Recipient;
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -24,8 +27,15 @@ public class CloudApiWhatsAppClient implements WhatsApp {
     private final RestClient restClient;
     private final String phoneNumberId;
 
+    /** A stalled Meta must not hold a login request or the small async pool for long. */
+    private static final Duration TIMEOUT = Duration.ofSeconds(10);
+
     public CloudApiWhatsAppClient(String phoneNumberId, String accessToken) {
-        this(RestClient.builder(), GRAPH_API, phoneNumberId, accessToken);
+        this(GRAPH_API, phoneNumberId, accessToken, TIMEOUT);
+    }
+
+    CloudApiWhatsAppClient(String baseUrl, String phoneNumberId, String accessToken, Duration timeout) {
+        this(RestClient.builder().requestFactory(timingOutAfter(timeout)), baseUrl, phoneNumberId, accessToken);
     }
 
     CloudApiWhatsAppClient(RestClient.Builder builder, String baseUrl, String phoneNumberId, String accessToken) {
@@ -52,6 +62,13 @@ public class CloudApiWhatsAppClient implements WhatsApp {
         } catch (RestClientException e) {
             log.warn("WhatsApp {} to {} was not sent: {}", template, masked(to.phone()), e.getMessage());
         }
+    }
+
+    private static JdkClientHttpRequestFactory timingOutAfter(Duration timeout) {
+        JdkClientHttpRequestFactory factory =
+                new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(timeout).build());
+        factory.setReadTimeout(timeout);
+        return factory;
     }
 
     private static Map<String, String> text(String value) {
