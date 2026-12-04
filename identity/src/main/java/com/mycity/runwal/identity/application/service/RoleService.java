@@ -18,8 +18,8 @@ import java.util.Optional;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The society admin gives and takes roles (staff, tower admin, society admin). Returns empty when there is no
- * such user. Users with an existing login keep their old roles in the token until they log in again.
+ * The society admin gives and takes staff and tower admin roles; only the platform owner the society admin role.
+ * Returns empty when there is no such user. Users with an existing login keep their old roles in the token until they log in again.
  */
 @ApplicationService
 public class RoleService {
@@ -39,8 +39,8 @@ public class RoleService {
 
     @Transactional
     public Optional<UserView> grant(GrantRoleCommand command) {
-        AppUser admin = societyAdmin.require(new SocietyId(command.societyId()), "grant roles");
         RoleAssignment role = assignment(command.role(), command.societyId(), command.towerId());
+        AppUser admin = allowedTo(role, "grant");
         return users.findById(new UserId(command.userId())).map(user -> {
             user.grantRole(role, admin.id(), clock.instant());
             return saveAndPublish(user);
@@ -49,12 +49,19 @@ public class RoleService {
 
     @Transactional
     public Optional<UserView> revoke(RevokeRoleCommand command) {
-        AppUser admin = societyAdmin.require(new SocietyId(command.societyId()), "revoke roles");
         RoleAssignment role = assignment(command.role(), command.societyId(), command.towerId());
+        AppUser admin = allowedTo(role, "revoke");
         return users.findById(new UserId(command.userId())).map(user -> {
             user.revokeRole(role, admin.id(), clock.instant());
             return saveAndPublish(user);
         });
+    }
+
+    /** The society admin role is the platform owner's to give and take; every other role the society admin's. */
+    private AppUser allowedTo(RoleAssignment role, String verb) {
+        return role.role() == Role.SOCIETY_ADMIN
+                ? societyAdmin.requirePlatformOwner(verb + " the society admin role")
+                : societyAdmin.require(role.societyId(), verb + " roles");
     }
 
     private static RoleAssignment assignment(String role, long societyId, Long towerId) {

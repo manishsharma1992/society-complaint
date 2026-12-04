@@ -16,6 +16,7 @@ import com.mycity.runwal.identity.application.query.RoleView;
 import com.mycity.runwal.identity.application.query.SessionView;
 import com.mycity.runwal.identity.application.query.UserView;
 import com.mycity.runwal.identity.domain.event.RegistrationApproved;
+import com.mycity.runwal.identity.domain.event.RoleGranted;
 import com.mycity.runwal.identity.domain.exception.InvalidIdentityException;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
 import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
@@ -197,6 +198,43 @@ class IdentityServicesTest {
         asAdmin();
         assertThatThrownBy(() -> registrations.approve(new ApproveRegistrationCommand(2, userId)))
                 .isInstanceOf(ActionNotAllowedException.class);
+    }
+
+    @Test
+    void societyAdminCannotGrantSocietyAdmin() {
+        long userId = loggedInUser();
+        asAdmin();
+
+        assertThatThrownBy(() -> roles.grant(new GrantRoleCommand(1, userId, "SOCIETY_ADMIN", null)))
+                .isInstanceOf(ActionNotAllowedException.class)
+                .hasMessage("Only the platform owner can grant the society admin role");
+        assertThatThrownBy(() -> roles.revoke(new RevokeRoleCommand(1, 1, "SOCIETY_ADMIN", null)))
+                .isInstanceOf(ActionNotAllowedException.class);
+    }
+
+    @Test
+    void platformOwnerGrantsAndRevokesSocietyAdminInAnySociety() {
+        long userId = loggedInUser();
+        users.save(new AppUser(new UserId(5), PhoneNumber.parse("9000000005"), START, "Owner", UserStatus.ACTIVE,
+                null, null, List.of(), true));
+        caller = 5;
+
+        UserView admin = roles.grant(new GrantRoleCommand(2, userId, "SOCIETY_ADMIN", null)).orElseThrow();
+        assertThat(admin.roles()).contains(new RoleView("SOCIETY_ADMIN", 2, null));
+        assertThat(published).last().isInstanceOfSatisfying(RoleGranted.class,
+                granted -> assertThat(granted.grantedBy()).isEqualTo(new UserId(5)));
+
+        assertThat(roles.revoke(new RevokeRoleCommand(2, userId, "SOCIETY_ADMIN", null)).orElseThrow().roles())
+                .doesNotContain(new RoleView("SOCIETY_ADMIN", 2, null));
+    }
+
+    @Test
+    void societyAdminStillGrantsTowerAdmin() {
+        long userId = loggedInUser();
+        asAdmin();
+
+        assertThat(roles.grant(new GrantRoleCommand(1, userId, "TOWER_ADMIN", 7L)).orElseThrow().roles())
+                .contains(new RoleView("TOWER_ADMIN", 1, 7L));
     }
 
     @Test

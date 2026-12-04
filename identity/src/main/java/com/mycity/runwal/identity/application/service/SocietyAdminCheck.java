@@ -26,4 +26,10 @@ final class SocietyAdminCheck {
                 .filter(user -> user.status() == UserStatus.ACTIVE && user.hasRoleIn(Role.SOCIETY_ADMIN, societyId))
                 .orElseThrow(() -> new ActionNotAllowedException("Only the society admin can " + action));
     }
+
+    AppUser requirePlatformOwner(String action) {
+        return users.findById(currentUser.userId())
+                .filter(user -> user.status() == UserStatus.ACTIVE && user.isPlatformOwner())
+                .orElseThrow(() -> new ActionNotAllowedException("Only the platform owner can " + action));
+    }
 }
