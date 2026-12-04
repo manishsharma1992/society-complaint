@@ -9,7 +9,9 @@ import com.mycity.runwal.identity.application.query.UserNameView;
 import com.mycity.runwal.identity.application.query.UserNamesQuery;
 import com.mycity.runwal.identity.application.query.UsersWithRoleQuery;
 import com.mycity.runwal.identity.domain.exception.InvalidIdentityException;
+import com.mycity.runwal.identity.application.query.ContactView;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
+import com.mycity.runwal.identity.domain.model.user.Language;
 import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
 import com.mycity.runwal.identity.domain.model.user.Role;
 import com.mycity.runwal.identity.domain.model.user.RoleAssignment;
@@ -79,6 +81,17 @@ class UserDirectoryServiceTest {
     void residentsCannotListUsersByRole() {
         assertThatThrownBy(() -> directory.withRole(new UsersWithRoleQuery(1, "STAFF")))
                 .isInstanceOf(ActionNotAllowedException.class);
+    }
+
+    @Test
+    void otherContextsGetAContactWithoutACaller() {
+        save(21, "Asha", UserStatus.ACTIVE, null);
+        users.stored.get(21L).turnOnWhatsAppUpdates(Language.HI, Instant.parse("2026-12-04T08:00:00Z"));
+        caller = 999;
+
+        assertThat(directory.contactOf(new UserId(21)))
+                .contains(new ContactView("+919876543221", "Asha", true, "hi"));
+        assertThat(directory.contactOf(new UserId(404))).isEmpty();
     }
 
     private void save(long id, String name, UserStatus status, RoleAssignment role) {

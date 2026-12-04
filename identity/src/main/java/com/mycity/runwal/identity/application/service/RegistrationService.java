@@ -2,6 +2,7 @@ package com.mycity.runwal.identity.application.service;
 
 import com.mycity.runwal.identity.application.command.ApproveRegistrationCommand;
 import com.mycity.runwal.identity.application.command.RegisterCommand;
+import com.mycity.runwal.identity.application.command.SetWhatsAppUpdatesCommand;
 import com.mycity.runwal.identity.application.command.RejectRegistrationCommand;
 import com.mycity.runwal.identity.application.port.CurrentUser;
 import com.mycity.runwal.identity.application.port.DomainEventPublisher;
@@ -12,6 +13,7 @@ import com.mycity.runwal.identity.domain.exception.InvalidIdentityException;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
 import com.mycity.runwal.identity.domain.model.user.AppUserRepository;
 import com.mycity.runwal.identity.domain.model.user.FlatClaim;
+import com.mycity.runwal.identity.domain.model.user.Language;
 import com.mycity.runwal.identity.domain.model.user.Occupancy;
 import com.mycity.runwal.shared.ddd.annotation.ApplicationService;
 import com.mycity.runwal.shared.id.FlatId;
@@ -53,6 +55,21 @@ public class RegistrationService {
     @Transactional(readOnly = true)
     public Optional<UserView> me() {
         return users.findById(currentUser.userId()).map(UserView::of);
+    }
+
+    /** The logged-in user turns WhatsApp updates on (recording when: their consent) or off. */
+    @Transactional
+    public Optional<UserView> setWhatsAppUpdates(SetWhatsAppUpdatesCommand command) {
+        Language language = Language.from(command.language());
+        return users.findById(currentUser.userId()).map(user -> {
+            if (command.on()) {
+                user.turnOnWhatsAppUpdates(language, clock.instant());
+            } else {
+                user.turnOffWhatsAppUpdates();
+            }
+            users.save(user);
+            return UserView.of(user);
+        });
     }
 
     @Transactional(readOnly = true)

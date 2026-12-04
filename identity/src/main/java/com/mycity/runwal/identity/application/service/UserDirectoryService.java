@@ -1,6 +1,7 @@
 package com.mycity.runwal.identity.application.service;
 
 import com.mycity.runwal.identity.application.port.CurrentUser;
+import com.mycity.runwal.identity.application.query.ContactView;
 import com.mycity.runwal.identity.application.query.UserNameView;
 import com.mycity.runwal.identity.application.query.UserNamesQuery;
 import com.mycity.runwal.identity.application.query.UsersWithRoleQuery;
@@ -17,6 +18,7 @@ import com.mycity.runwal.shared.id.SocietyId;
 import com.mycity.runwal.shared.id.UserId;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -96,5 +98,12 @@ public class UserDirectoryService {
         if (!allowed) {
             throw new ActionNotAllowedException("You may not " + action + " in this society");
         }
+    }
+
+    /** How to reach a user, with no caller check: in-process only (notices), never over REST. */
+    @Transactional(readOnly = true)
+    public Optional<ContactView> contactOf(UserId userId) {
+        return users.findById(userId).map(user -> new ContactView(user.phone().value(), user.name().orElse(null),
+                user.whatsappUpdatesSince().isPresent(), user.language().code()));
     }
 }

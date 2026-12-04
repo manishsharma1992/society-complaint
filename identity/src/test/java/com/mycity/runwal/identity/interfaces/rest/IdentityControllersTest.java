@@ -6,12 +6,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.mycity.runwal.identity.application.command.ApproveRegistrationCommand;
 import com.mycity.runwal.identity.application.command.GrantRoleCommand;
 import com.mycity.runwal.identity.application.command.RegisterCommand;
+import com.mycity.runwal.identity.application.command.SetWhatsAppUpdatesCommand;
 import com.mycity.runwal.identity.application.command.RequestOtpCommand;
 import com.mycity.runwal.identity.application.command.RevokeRoleCommand;
 import com.mycity.runwal.identity.application.command.VerifyOtpCommand;
@@ -42,9 +44,9 @@ import org.springframework.test.web.servlet.MockMvc;
 class IdentityControllersTest {
 
     private static final UserView PENDING = new UserView(100, "+919876543210", "Manish Sharma", "PENDING", List.of(),
-            new FlatClaimView(1, 667, "OWNER"), null, false);
+            new FlatClaimView(1, 667, "OWNER"), null, false, false, "en");
     private static final UserView ACTIVE = new UserView(100, "+919876543210", "Manish Sharma", "ACTIVE",
-            List.of(new RoleView("RESIDENT", 1, null)), new FlatClaimView(1, 667, "OWNER"), null, false);
+            List.of(new RoleView("RESIDENT", 1, null)), new FlatClaimView(1, 667, "OWNER"), null, false, false, "en");
 
     @Autowired
     private MockMvc mockMvc;
@@ -116,6 +118,23 @@ class IdentityControllersTest {
                                 {"name": "Manish Sharma", "societyId": 1, "flatId": 667, "occupancy": "OWNER"}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.claim.flatId").value(667));
+    }
+
+    @Test
+    void turnWhatsAppUpdatesOn() throws Exception {
+        UserView on = new UserView(100, "+919876543210", "Manish Sharma", "ACTIVE", List.of(), null, null, false,
+                true, "mr");
+        given(registrationService.setWhatsAppUpdates(new SetWhatsAppUpdatesCommand(true, "mr")))
+                .willReturn(Optional.of(on));
+
+        mockMvc.perform(put("/identity/me/whatsapp").contentType(MediaType.APPLICATION_JSON).content("""
+                                {"on": true, "language": "mr"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.whatsappUpdates").value(true))
+                .andExpect(jsonPath("$.language").value("mr"));
+        mockMvc.perform(put("/identity/me/whatsapp").contentType(MediaType.APPLICATION_JSON).content("""
+                                {"on": true, "language": "fr"}"""))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

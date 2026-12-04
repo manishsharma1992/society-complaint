@@ -55,6 +55,12 @@ class AppUserJpaEntity {
     @Column(name = "created_at", nullable = false)
     Instant createdAt;
 
+    @Column(name = "whatsapp_updates_at")
+    Instant whatsappUpdatesAt;
+
+    @Column(nullable = false, length = 2)
+    String language = "en";
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "user_id", nullable = false)
     @OrderBy("id")

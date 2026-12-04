@@ -7,6 +7,7 @@ import com.mycity.runwal.identity.domain.model.otp.OtpChallengeRepository;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
 import com.mycity.runwal.identity.domain.model.user.AppUserRepository;
 import com.mycity.runwal.identity.domain.model.user.FlatClaim;
+import com.mycity.runwal.identity.domain.model.user.Language;
 import com.mycity.runwal.identity.domain.model.user.Occupancy;
 import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
 import com.mycity.runwal.identity.domain.model.user.Role;
@@ -105,6 +106,24 @@ class IdentityPersistenceTest {
         flushAndClear();
         assertThat(users.findById(user.id()).orElseThrow().roles())
                 .containsExactly(RoleAssignment.societyWide(Role.RESIDENT, RUNWAL));
+    }
+
+    @Test
+    void whatsappConsentAndLanguageAreStored() {
+        AppUser user = AppUser.verified(users.nextId(), PhoneNumber.parse("9876543211"), NOW);
+        user.turnOnWhatsAppUpdates(Language.MR, NOW);
+        users.save(user);
+        flushAndClear();
+
+        AppUser loaded = users.findById(user.id()).orElseThrow();
+        assertThat(loaded.whatsappUpdatesSince()).contains(NOW);
+        assertThat(loaded.language()).isEqualTo(Language.MR);
+        loaded.turnOffWhatsAppUpdates();
+        users.save(loaded);
+        flushAndClear();
+
+        assertThat(users.findById(user.id()).orElseThrow().whatsappUpdatesSince()).isEmpty();
+        assertThat(users.findById(new UserId(1)).orElseThrow().language()).isEqualTo(Language.EN);
     }
 
     @Test

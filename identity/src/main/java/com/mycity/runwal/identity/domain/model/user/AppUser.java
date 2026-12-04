@@ -37,6 +37,8 @@ public class AppUser extends AbstractAggregateRoot {
     private FlatClaim claim;
     private String rejectionReason;
     private final boolean platformOwner;
+    private Instant whatsappUpdatesAt;
+    private Language language;
 
     public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, FlatClaim claim,
                    String rejectionReason, List<RoleAssignment> roles) {
@@ -49,7 +51,18 @@ public class AppUser extends AbstractAggregateRoot {
      */
     public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, FlatClaim claim,
                    String rejectionReason, List<RoleAssignment> roles, boolean platformOwner) {
+        this(id, phone, createdAt, name, status, claim, rejectionReason, roles, platformOwner, null, Language.EN);
+    }
+
+    /**
+     * @param whatsappUpdatesAt when the user agreed to WhatsApp updates; null while they have not (or turned them off)
+     */
+    public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, FlatClaim claim,
+                   String rejectionReason, List<RoleAssignment> roles, boolean platformOwner,
+                   Instant whatsappUpdatesAt, Language language) {
         this.platformOwner = platformOwner;
+        this.whatsappUpdatesAt = whatsappUpdatesAt;
+        this.language = Objects.requireNonNull(language, "language");
         this.id = Objects.requireNonNull(id, "id");
         this.phone = Objects.requireNonNull(phone, "phone");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
@@ -137,6 +150,25 @@ public class AppUser extends AbstractAggregateRoot {
             throw new InvalidIdentityException("A name of at most " + MAX_NAME_LENGTH + " characters is needed");
         }
         return fullName.strip();
+    }
+
+    /** The user agrees to WhatsApp updates on their complaints and jobs, in this language (consent, DPDP). */
+    public void turnOnWhatsAppUpdates(Language inLanguage, Instant at) {
+        this.language = Objects.requireNonNull(inLanguage, "language");
+        this.whatsappUpdatesAt = Objects.requireNonNull(at, "at");
+    }
+
+    public void turnOffWhatsAppUpdates() {
+        this.whatsappUpdatesAt = null;
+    }
+
+    /** When the user agreed to WhatsApp updates; empty if they get none. */
+    public Optional<Instant> whatsappUpdatesSince() {
+        return Optional.ofNullable(whatsappUpdatesAt);
+    }
+
+    public Language language() {
+        return language;
     }
 
     /** Runs the platform (above any society); see the constructor. */

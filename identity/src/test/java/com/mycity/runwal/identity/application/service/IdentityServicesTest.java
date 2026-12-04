@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.mycity.runwal.identity.application.command.ApproveRegistrationCommand;
 import com.mycity.runwal.identity.application.command.GrantRoleCommand;
 import com.mycity.runwal.identity.application.command.RegisterCommand;
+import com.mycity.runwal.identity.application.command.SetWhatsAppUpdatesCommand;
 import com.mycity.runwal.identity.application.command.RejectRegistrationCommand;
 import com.mycity.runwal.identity.application.command.RequestOtpCommand;
 import com.mycity.runwal.identity.application.command.RevokeRoleCommand;
@@ -235,6 +236,21 @@ class IdentityServicesTest {
 
         assertThat(roles.grant(new GrantRoleCommand(1, userId, "TOWER_ADMIN", 7L)).orElseThrow().roles())
                 .contains(new RoleView("TOWER_ADMIN", 1, 7L));
+    }
+
+    @Test
+    void usersTurnWhatsAppUpdatesOnAndOff() {
+        loggedInUser();
+
+        UserView on = registrations.setWhatsAppUpdates(new SetWhatsAppUpdatesCommand(true, "mr")).orElseThrow();
+        assertThat(on.whatsappUpdates()).isTrue();
+        assertThat(on.language()).isEqualTo("mr");
+        assertThat(users.stored.get(caller).whatsappUpdatesSince()).contains(START);
+
+        UserView off = registrations.setWhatsAppUpdates(new SetWhatsAppUpdatesCommand(false, "mr")).orElseThrow();
+        assertThat(off.whatsappUpdates()).isFalse();
+        assertThatThrownBy(() -> registrations.setWhatsAppUpdates(new SetWhatsAppUpdatesCommand(true, "fr")))
+                .isInstanceOf(InvalidIdentityException.class);
     }
 
     @Test

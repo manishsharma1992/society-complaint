@@ -3,6 +3,7 @@ package com.mycity.runwal.identity.infrastructure.persistence;
 import com.mycity.runwal.identity.domain.model.otp.OtpChallenge;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
 import com.mycity.runwal.identity.domain.model.user.FlatClaim;
+import com.mycity.runwal.identity.domain.model.user.Language;
 import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
 import com.mycity.runwal.identity.domain.model.user.RoleAssignment;
 import com.mycity.runwal.shared.id.FlatId;
@@ -22,7 +23,8 @@ final class IdentityMapper {
                 new FlatId(entity.claimFlatId), entity.claimOccupancy);
         return new AppUser(new UserId(entity.id), new PhoneNumber(entity.phone), entity.createdAt, entity.name,
                 entity.status, claim, entity.rejectionReason,
-                entity.roles.stream().map(IdentityMapper::toRole).toList(), entity.platformOwner);
+                entity.roles.stream().map(IdentityMapper::toRole).toList(), entity.platformOwner,
+                entity.whatsappUpdatesAt, Language.from(entity.language));
     }
 
     static AppUserJpaEntity toNewEntity(AppUser user) {
@@ -42,6 +44,8 @@ final class IdentityMapper {
         entity.claimFlatId = user.claim().map(c -> c.flatId().value()).orElse(null);
         entity.claimOccupancy = user.claim().map(FlatClaim::occupancy).orElse(null);
         entity.rejectionReason = user.rejectionReason().orElse(null);
+        entity.whatsappUpdatesAt = user.whatsappUpdatesSince().orElse(null);
+        entity.language = user.language().code();
         List<RoleAssignment> roles = user.roles();
         entity.roles.removeIf(stored -> !roles.contains(toRole(stored)));
         List<RoleAssignment> stored = entity.roles.stream().map(IdentityMapper::toRole).toList();

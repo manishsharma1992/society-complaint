@@ -13,6 +13,7 @@ import com.mycity.runwal.identity.domain.exception.OtpRateLimitedException;
 import com.mycity.runwal.identity.domain.model.otp.OtpChallenge;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
 import com.mycity.runwal.identity.domain.model.user.FlatClaim;
+import com.mycity.runwal.identity.domain.model.user.Language;
 import com.mycity.runwal.identity.domain.model.user.Occupancy;
 import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
 import com.mycity.runwal.identity.domain.model.user.Role;
@@ -212,6 +213,42 @@ class IdentityDomainTest {
                     .isInstanceOf(OtpRateLimitedException.class);
             challenge.reissue("h6", NOW.plus(Duration.ofHours(1)));
             assertThat(challenge.sendsInWindow()).isEqualTo(1);
+        }
+    }
+
+    @Nested
+    class WhatsAppUpdates {
+
+        private final AppUser user = AppUser.verified(new UserId(7), PhoneNumber.parse("9876543210"), NOW);
+
+        @Test
+        void newUsersStartOffInEnglish() {
+            assertThat(user.whatsappUpdatesSince()).isEmpty();
+            assertThat(user.language()).isEqualTo(Language.EN);
+        }
+
+        @Test
+        void turningOnRecordsWhenAndTheLanguage() {
+            user.turnOnWhatsAppUpdates(Language.MR, NOW);
+
+            assertThat(user.whatsappUpdatesSince()).contains(NOW);
+            assertThat(user.language()).isEqualTo(Language.MR);
+        }
+
+        @Test
+        void turningOffClearsConsentAndKeepsTheLanguage() {
+            user.turnOnWhatsAppUpdates(Language.HI, NOW);
+            user.turnOffWhatsAppUpdates();
+
+            assertThat(user.whatsappUpdatesSince()).isEmpty();
+            assertThat(user.language()).isEqualTo(Language.HI);
+        }
+
+        @Test
+        void languageCodesAreEnHiMrOnly() {
+            assertThat(Language.from("mr")).isEqualTo(Language.MR);
+            assertThat(Language.MR.code()).isEqualTo("mr");
+            assertThatThrownBy(() -> Language.from("fr")).isInstanceOf(InvalidIdentityException.class);
         }
     }
 }
