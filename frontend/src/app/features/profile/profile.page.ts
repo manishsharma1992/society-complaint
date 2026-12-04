@@ -4,6 +4,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { Flat } from '../../core/models';
 import { ResidencyApi } from '../../core/residency';
+import { LanguageService } from '../../core/language';
 import { Roles } from '../../core/roles';
 import { SessionStore } from '../../core/session';
 import { SocietyStore } from '../../core/society';
@@ -39,6 +40,20 @@ import { HAS_COMPLAINTS, HAS_FEED } from '../../site';
           </dd>
         </div>
         <div><dt>{{ t('profile.language') }}</dt><dd><app-language-switch /></dd></div>
+        @if (whatsappTexts; as w) {
+          <div>
+            <dt>{{ t(w.label) }}</dt>
+            <dd class="whatsapp">
+              <label class="switch">
+                <input type="checkbox" role="switch" [checked]="user()?.whatsappUpdates === true" [disabled]="savingWhatsApp()"
+                       (change)="turnWhatsApp($any($event.target))" />
+                <span>{{ t(w.on) }}</span>
+              </label>
+              <span class="muted small">{{ t(w.explain) }}</span>
+              @if (whatsAppFailed()) { <span class="error" role="alert">{{ t('errors.network') }}</span> }
+            </dd>
+          </div>
+        }
       </dl>
       <a routerLink="/help" class="help">{{ t('help.link') }}</a>
       @if (manage().length > 0) {
@@ -62,6 +77,11 @@ import { HAS_COMPLAINTS, HAS_FEED } from '../../site';
     dt { font-size: var(--text-sm); color: var(--color-ink-muted); }
     dd { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-xs); color: var(--color-ink); }
     .muted { color: var(--color-ink-muted); }
+    .small { font-size: var(--text-sm); }
+    .error { color: var(--color-error); }
+    .whatsapp { flex-direction: column; align-items: flex-start; }
+    .switch { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; cursor: pointer; }
+    .switch input { width: 44px; height: 26px; accent-color: var(--color-brand); cursor: pointer; }
     .sign-out { margin-top: var(--space-md); }
     .help { min-height: 48px; display: inline-flex; align-items: center; margin-bottom: var(--space-lg); color: var(--color-brand-deep); font-weight: 500; }
     .manage { margin-bottom: var(--space-xl); }
@@ -78,6 +98,13 @@ export default class ProfilePage {
   protected readonly flats = signal<Flat[]>([]);
   private readonly roles = inject(Roles);
   private readonly society = inject(SocietyStore);
+  private readonly language = inject(LanguageService);
+  /** Seva only: a compile-time constant, so the feed build drops these texts entirely. */
+  protected readonly whatsappTexts = HAS_COMPLAINTS
+    ? { label: 'profile.whatsapp', on: 'profile.whatsappOn', explain: 'profile.whatsappExplain' }
+    : null;
+  protected readonly savingWhatsApp = signal(false);
+  protected readonly whatsAppFailed = signal(false);
 
   /** Admin tools that do not have a tab of their own, as far as the society's add-ons allow. */
   protected readonly manage = computed(() => {
@@ -96,6 +123,19 @@ export default class ProfilePage {
     if (user) {
       inject(ResidencyApi).flatsOf(user.id).subscribe({ next: (flats) => this.flats.set(flats), error: () => {} });
     }
+  }
+
+  protected turnWhatsApp(input: HTMLInputElement): void {
+    this.savingWhatsApp.set(true);
+    this.whatsAppFailed.set(false);
+    this.session.setWhatsAppUpdates(input.checked, this.language.current()).subscribe({
+      next: () => this.savingWhatsApp.set(false),
+      error: () => {
+        input.checked = !input.checked;
+        this.savingWhatsApp.set(false);
+        this.whatsAppFailed.set(true);
+      },
+    });
   }
 
   protected signOut(): void {

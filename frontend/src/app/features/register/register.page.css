@@ -101,3 +101,6 @@ dd { margin: 0; color: var(--color-ink); }
   .pane { transition: opacity var(--dur-short) linear; @starting-style { opacity: 0; transform: none; } }
   .pane[data-direction='back'] { @starting-style { opacity: 0; transform: none; } }
 }
+
+.switch { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; margin-top: var(--space-lg); cursor: pointer; }
+.switch input { width: 24px; height: 24px; accent-color: var(--color-brand); cursor: pointer; }

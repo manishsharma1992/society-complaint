@@ -7,6 +7,8 @@ import { HlmSpinnerImports } from '@spartan-ng/helm/spinner';
 import { Flat, Tower } from '../../core/models';
 import { ResidencyApi } from '../../core/residency';
 import { SessionStore } from '../../core/session';
+import { LanguageService } from '../../core/language';
+import { HAS_COMPLAINTS } from '../../site';
 import { LanguageSwitch } from '../../shared/language-switch';
 
 type Step = 1 | 2 | 3;
@@ -41,6 +43,11 @@ export default class RegisterPage {
   protected readonly occupancy = signal<'OWNER' | 'TENANT' | null>(null);
 
   protected readonly sending = signal(false);
+  /** WhatsApp updates: off unless the person ticks it (consent). */
+  protected readonly whatsapp = signal(false);
+  /** Seva only: a compile-time constant, so the feed build drops these texts entirely. */
+  protected readonly whatsappTexts = HAS_COMPLAINTS ? { on: 'profile.whatsappOn', explain: 'profile.whatsappExplain' } : null;
+  private readonly language = inject(LanguageService);
   protected readonly error = signal<string | null>(null);
   protected readonly checking = signal(false);
   protected readonly stillWaiting = signal(false);
@@ -100,7 +107,11 @@ export default class RegisterPage {
     this.sending.set(true);
     this.error.set(null);
     this.session.register({ name: this.name().trim(), flatId, occupancy }).subscribe({
-      next: () => this.sending.set(false),
+      next: () => {
+        this.sending.set(false);
+        // the sign-up is in; a failed opt-in can be redone from Profile
+        if (this.whatsapp()) this.session.setWhatsAppUpdates(true, this.language.current()).subscribe({ error: () => {} });
+      },
       error: (e: unknown) => {
         this.sending.set(false);
         this.error.set(e instanceof HttpErrorResponse && e.status === 422 ? 'register.errorRefused' : 'register.errorGeneric');

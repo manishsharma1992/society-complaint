@@ -132,7 +132,10 @@
       "shifts": "Review shifts",
       "signups": "Sign-ups",
       "settings": "Add-ons"
-    }
+    },
+    "whatsapp": "WhatsApp updates",
+    "whatsappOn": "Send me complaint updates on WhatsApp",
+    "whatsappExplain": "Only about complaints you raised or jobs given to you. Turn it off here any time."
   },
   "role": {
     "RESIDENT": "Resident",

@@ -99,6 +99,13 @@
                 <span class="sub">{{ t('register.tenantHelp') }}</span>
               </button>
             </div>
+            @if (whatsappTexts; as w) {
+              <label class="switch">
+                <input type="checkbox" [checked]="whatsapp()" (change)="whatsapp.set($any($event.target).checked)" />
+                <span>{{ t(w.on) }}</span>
+              </label>
+              <p class="help">{{ t(w.explain) }}</p>
+            }
             <p class="help">{{ t('register.reviewNote') }}</p>
           </section>
         }

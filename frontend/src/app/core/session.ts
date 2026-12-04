@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { API, SOCIETY_ID } from './api';
+import { Lang } from './language';
 
 export type UserStatus = 'VERIFIED' | 'PENDING' | 'ACTIVE' | 'REJECTED';
 export type RoleName = 'RESIDENT' | 'STAFF' | 'TOWER_ADMIN' | 'SOCIETY_ADMIN';
@@ -22,6 +23,10 @@ export interface User {
   rejectionReason: string | null;
   /** runs the platform: decides which add-ons each society may use */
   platformOwner?: boolean;
+  /** agreed to WhatsApp updates on their complaints and jobs (Seva) */
+  whatsappUpdates?: boolean;
+  /** the language of their WhatsApp messages */
+  language?: Lang;
 }
 
 interface Session {
@@ -70,6 +75,13 @@ export class SessionStore {
   register(registration: { name: string; flatId: number; occupancy: 'OWNER' | 'TENANT' }): Observable<User> {
     return this.http
       .post<User>(`${API}/identity/me/registration`, { ...registration, societyId: SOCIETY_ID })
+      .pipe(tap((user) => this.store({ ...this.session()!, user })));
+  }
+
+  /** WhatsApp updates on or off; the messages come in the given language (the app's current one). */
+  setWhatsAppUpdates(on: boolean, language: Lang): Observable<User> {
+    return this.http
+      .put<User>(`${API}/identity/me/whatsapp`, { on, language })
       .pipe(tap((user) => this.store({ ...this.session()!, user })));
   }
 
