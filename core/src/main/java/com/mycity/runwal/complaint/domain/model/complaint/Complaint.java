@@ -107,7 +107,7 @@ public class Complaint extends AbstractAggregateRoot {
         Objects.requireNonNull(staffId, "staffId");
         moveTo(ComplaintStatus.ASSIGNED, assignedBy, at, null);
         this.assignedTo = staffId;
-        recordEvent(new ComplaintAssigned(id, staffId, assignedBy, at));
+        recordEvent(new ComplaintAssigned(id, societyId, staffId, assignedBy, at));
     }
 
     /**
@@ -118,12 +118,12 @@ public class Complaint extends AbstractAggregateRoot {
         Objects.requireNonNull(staffId, "staffId");
         moveTo(ComplaintStatus.ASSIGNED, staffId, at, ASSIGNED_AUTOMATICALLY);
         this.assignedTo = staffId;
-        recordEvent(new ComplaintAssigned(id, staffId, staffId, at));
+        recordEvent(new ComplaintAssigned(id, societyId, staffId, staffId, at));
     }
 
     public void startWork(UserId startedBy, Instant at) {
         moveTo(ComplaintStatus.IN_PROGRESS, startedBy, at, null);
-        recordEvent(new ComplaintWorkStarted(id, startedBy, at));
+        recordEvent(new ComplaintWorkStarted(id, societyId, startedBy, at));
     }
 
     public void resolve(UserId resolvedBy, Instant at, String resolutionNote) {
@@ -170,7 +170,7 @@ public class Complaint extends AbstractAggregateRoot {
         }
         ComplaintComment comment = new ComplaintComment(comments.size() + 1, author, text, at);
         comments.add(comment);
-        recordEvent(new ComplaintCommented(id, author, comment.sequence(), at));
+        recordEvent(new ComplaintCommented(id, societyId, author, comment.sequence(), at));
     }
 
     /**

@@ -3,6 +3,7 @@ package com.mycity.runwal.complaint.application.service;
 import static com.mycity.runwal.complaint.application.service.TestActors.SOCIETY;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mycity.runwal.complaint.application.query.ComplaintParticipantsView;
 import com.mycity.runwal.complaint.application.query.ComplaintView;
 import com.mycity.runwal.complaint.application.query.GetComplaintQuery;
 import com.mycity.runwal.complaint.application.query.ListComplaintsQuery;
@@ -78,6 +79,19 @@ class ComplaintQueryServiceTest {
 
         caller.become(new Actor(new UserId(200), true, Set.of()));
         assertThat(service.list(new ListComplaintsQuery(1, null, null, null, 0, 20))).isEmpty();
+    }
+
+    @Test
+    void participantsNameRaiserAssigneeAndTitleWithoutAnyCaller() {
+        Complaint commonArea = complaints.findById(SOCIETY, new ComplaintId(3)).orElseThrow();
+        commonArea.assignTo(new UserId(3), new UserId(1), Instant.parse("2026-10-24T09:00:00Z"));
+        complaints.save(commonArea);
+        caller.become(new Actor(new UserId(200), true, Set.of()));
+
+        assertThat(service.participants(SOCIETY, new ComplaintId(3)))
+                .contains(new ComplaintParticipantsView(3, new UserId(11), new UserId(3), "Leak"));
+        assertThat(service.participants(SOCIETY, new ComplaintId(1)).orElseThrow().assignee()).isNull();
+        assertThat(service.participants(SOCIETY, new ComplaintId(99))).isEmpty();
     }
 
     private void raise(ComplaintLocation location, long raisedBy) {

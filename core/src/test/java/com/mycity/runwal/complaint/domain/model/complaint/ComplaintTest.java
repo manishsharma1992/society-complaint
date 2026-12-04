@@ -119,8 +119,8 @@ class ComplaintTest {
                     new ComplaintComment(1, RESIDENT, "Water is dripping on the floor", RAISED_AT),
                     new ComplaintComment(2, STAFF, "Plumber will come at 4 pm", RAISED_AT.plusSeconds(60)));
             assertThat(complaint.pullDomainEvents()).containsExactly(
-                    new ComplaintCommented(complaint.id(), RESIDENT, 1, RAISED_AT),
-                    new ComplaintCommented(complaint.id(), STAFF, 2, RAISED_AT.plusSeconds(60)));
+                    new ComplaintCommented(complaint.id(), SOCIETY, RESIDENT, 1, RAISED_AT),
+                    new ComplaintCommented(complaint.id(), SOCIETY, STAFF, 2, RAISED_AT.plusSeconds(60)));
         }
 
         @Test
@@ -286,8 +286,8 @@ class ComplaintTest {
                     .isEqualTo(new StatusChangeSnapshot(4, ComplaintStatus.IN_PROGRESS, ComplaintStatus.RESOLVED,
                             STAFF, t3, "Washer replaced"));
             assertThat(complaint.pullDomainEvents()).containsExactly(
-                    new ComplaintAssigned(complaint.id(), STAFF, ADMIN, t1),
-                    new ComplaintWorkStarted(complaint.id(), STAFF, t2),
+                    new ComplaintAssigned(complaint.id(), SOCIETY, STAFF, ADMIN, t1),
+                    new ComplaintWorkStarted(complaint.id(), SOCIETY, STAFF, t2),
                     new ComplaintResolved(complaint.id(), SOCIETY, STAFF, t3),
                     new ComplaintClosed(complaint.id(), RESIDENT, t4));
         }
@@ -361,8 +361,8 @@ class ComplaintTest {
         restored.comment(STAFF, "Coming at 4 pm", RAISED_AT);
 
         assertThat(restored.history()).extracting(StatusChangeSnapshot::sequence).containsExactly(1, 2, 3);
-        assertThat(restored.pullDomainEvents()).containsExactly(new ComplaintWorkStarted(original.id(), STAFF, RAISED_AT),
-                new ComplaintCommented(original.id(), STAFF, 2, RAISED_AT));
+        assertThat(restored.pullDomainEvents()).containsExactly(new ComplaintWorkStarted(original.id(), SOCIETY, STAFF, RAISED_AT),
+                new ComplaintCommented(original.id(), SOCIETY, STAFF, 2, RAISED_AT));
         assertThat(restored.photos()).containsExactly(photo("a.jpg"));
         assertThat(restored.comments()).extracting(ComplaintComment::sequence).containsExactly(1, 2);
     }
@@ -379,6 +379,6 @@ class ComplaintTest {
         assertThat(complaint.history().get(1))
                 .isEqualTo(new StatusChangeSnapshot(2, ComplaintStatus.OPEN, ComplaintStatus.ASSIGNED, STAFF, at,
                         Complaint.ASSIGNED_AUTOMATICALLY));
-        assertThat(complaint.pullDomainEvents()).containsExactly(new ComplaintAssigned(complaint.id(), STAFF, STAFF, at));
+        assertThat(complaint.pullDomainEvents()).containsExactly(new ComplaintAssigned(complaint.id(), SOCIETY, STAFF, STAFF, at));
     }
 }

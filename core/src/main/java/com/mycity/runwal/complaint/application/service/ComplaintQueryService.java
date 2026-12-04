@@ -3,6 +3,7 @@ package com.mycity.runwal.complaint.application.service;
 import com.mycity.runwal.complaint.application.port.CurrentActor;
 import com.mycity.runwal.complaint.application.port.FlatDirectory;
 import com.mycity.runwal.complaint.application.port.PhotoStorage;
+import com.mycity.runwal.complaint.application.query.ComplaintParticipantsView;
 import com.mycity.runwal.complaint.application.query.ComplaintView;
 import com.mycity.runwal.complaint.application.query.GetComplaintQuery;
 import com.mycity.runwal.complaint.application.query.ListComplaintsQuery;
@@ -67,5 +68,13 @@ public class ComplaintQueryService {
                 .filter(complaint -> accessPolicy.maySee(actor, complaint,
                         flatDirectory.flatsOf(societyId, actor.userId())))
                 .map(complaint -> ComplaintView.of(complaint, photoStorage));
+    }
+
+    /** Who raised and who works on a complaint, with no caller check: in-process only (notices), never over REST. */
+    @Transactional(readOnly = true)
+    public Optional<ComplaintParticipantsView> participants(SocietyId societyId, ComplaintId complaintId) {
+        return complaints.findById(societyId, complaintId).map(complaint -> new ComplaintParticipantsView(
+                complaint.id().value(), complaint.raisedBy(), complaint.assignedTo().orElse(null),
+                complaint.title().value()));
     }
 }

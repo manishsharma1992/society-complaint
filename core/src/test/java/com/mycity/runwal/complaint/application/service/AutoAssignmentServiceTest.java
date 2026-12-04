@@ -91,7 +91,7 @@ class AutoAssignmentServiceTest {
         assertThat(service.assignWaiting(SOCIETY)).isEqualTo(1);
         assertThat(leak.status()).isEqualTo(ComplaintStatus.ASSIGNED);
         assertThat(leak.assignedTo()).contains(RAJU);
-        assertThat(published).containsExactly(new ComplaintAssigned(leak.id(), RAJU, RAJU, NOW));
+        assertThat(published).containsExactly(new ComplaintAssigned(leak.id(), SOCIETY, RAJU, RAJU, NOW));
     }
 
     @Test
