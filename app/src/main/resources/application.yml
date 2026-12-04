@@ -63,3 +63,12 @@ complaint:
     # Google Cloud Translation for Marathi (Amazon dropped words). An API key restricted to the Cloud Translation
     # API. Leave unset to translate Marathi with Amazon too.
     google-api-key: ${GOOGLE_TRANSLATE_API_KEY:}
+
+# WhatsApp (Meta Cloud API, the Garden City Seva number): complaint updates to users who opted in. A permanent
+# system-user token; leave it unset to only log messages. Login codes go by WhatsApp only once Meta has verified
+# the business and approved the login_code template: then set WHATSAPP_LOGIN_CODES=true.
+notification:
+  whatsapp:
+    access-token: ${WHATSAPP_ACCESS_TOKEN:}
+    phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+    login-codes: ${WHATSAPP_LOGIN_CODES:false}

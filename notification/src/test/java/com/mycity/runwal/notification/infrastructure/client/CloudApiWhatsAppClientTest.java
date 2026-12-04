@@ -1,0 +1,66 @@
+package com.mycity.runwal.notification.infrastructure.client;
+
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+import com.mycity.runwal.notification.domain.model.notice.Recipient;
+import java.io.IOException;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.json.JsonCompareMode;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
+class CloudApiWhatsAppClientTest {
+
+    private static final String MESSAGES_URL = "https://graph.example/v23.0/1544419168744348/messages";
+    private static final Recipient ASHA = new Recipient("919876543210", "mr");
+
+    private final RestClient.Builder builder = RestClient.builder();
+    private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+    private final CloudApiWhatsAppClient client = new CloudApiWhatsAppClient(builder, "https://graph.example/v23.0",
+            "1544419168744348", "secret-token");
+
+    @Test
+    void sendsTheTemplateWithBodyValuesAndTheButtonSuffix() {
+        server.expect(requestTo(MESSAGES_URL))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("Authorization", "Bearer secret-token"))
+                .andExpect(content().json("""
+                        {"messaging_product": "whatsapp", "to": "919876543210", "type": "template",
+                         "template": {"name": "complaint_resolved", "language": {"code": "mr"},
+                           "components": [
+                             {"type": "body", "parameters": [{"type": "text", "text": "Leaking tap"}]},
+                             {"type": "button", "sub_type": "url", "index": "0",
+                              "parameters": [{"type": "text", "text": "42"}]}]}}""", JsonCompareMode.STRICT))
+                .andRespond(withSuccess());
+
+        client.sendTemplate(ASHA, "complaint_resolved", List.of("Leaking tap"), "42");
+
+        server.verify();
+    }
+
+    @Test
+    void anExpiredTokenIsLoggedNotThrown() {
+        server.expect(requestTo(MESSAGES_URL)).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+        assertThatCode(() -> client.sendTemplate(ASHA, "complaint_resolved", List.of("Leak"), "42"))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void metaBeingUnreachableIsLoggedNotThrown() {
+        server.expect(requestTo(MESSAGES_URL)).andRespond(withException(new IOException("connection reset")));
+
+        assertThatCode(() -> client.sendTemplate(ASHA, "complaint_resolved", List.of("Leak"), "42"))
+                .doesNotThrowAnyException();
+    }
+}

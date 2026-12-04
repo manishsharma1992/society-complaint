@@ -1,0 +1,64 @@
+package com.mycity.runwal.notification.infrastructure.client;
+
+import com.mycity.runwal.notification.application.port.WhatsApp;
+import com.mycity.runwal.notification.domain.model.notice.Recipient;
+import java.util.List;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.MediaType;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+/**
+ * Sends approved template messages through Meta's WhatsApp Cloud API. One attempt; a failure is logged (masked
+ * phone, never the token or the values) and never reaches the caller.
+ * shortcut: no retry or outbox, add one if sends are lost in practice.
+ */
+public class CloudApiWhatsAppClient implements WhatsApp {
+
+    private static final Logger log = LoggerFactory.getLogger(CloudApiWhatsAppClient.class);
+
+    private static final String GRAPH_API = "https://graph.facebook.com/v23.0";
+
+    private final RestClient restClient;
+    private final String phoneNumberId;
+
+    public CloudApiWhatsAppClient(String phoneNumberId, String accessToken) {
+        this(RestClient.builder(), GRAPH_API, phoneNumberId, accessToken);
+    }
+
+    CloudApiWhatsAppClient(RestClient.Builder builder, String baseUrl, String phoneNumberId, String accessToken) {
+        this.restClient = builder.baseUrl(baseUrl).defaultHeader("Authorization", "Bearer " + accessToken).build();
+        this.phoneNumberId = phoneNumberId;
+    }
+
+    @Override
+    public void sendTemplate(Recipient to, String template, List<String> bodyParams, String buttonParam) {
+        Map<String, Object> body = Map.of(
+                "messaging_product", "whatsapp",
+                "to", to.phone(),
+                "type", "template",
+                "template", Map.of(
+                        "name", template,
+                        "language", Map.of("code", to.language()),
+                        "components", List.of(
+                                Map.of("type", "body", "parameters", bodyParams.stream().map(CloudApiWhatsAppClient::text).toList()),
+                                Map.of("type", "button", "sub_type", "url", "index", "0",
+                                        "parameters", List.of(text(buttonParam))))));
+        try {
+            restClient.post().uri("/{phoneNumberId}/messages", phoneNumberId)
+                    .contentType(MediaType.APPLICATION_JSON).body(body).retrieve().toBodilessEntity();
+        } catch (RestClientException e) {
+            log.warn("WhatsApp {} to {} was not sent: {}", template, masked(to.phone()), e.getMessage());
+        }
+    }
+
+    private static Map<String, String> text(String value) {
+        return Map.of("type", "text", "text", value);
+    }
+
+    static String masked(String phone) {
+        return phone.substring(0, 2) + "******" + phone.substring(phone.length() - 4);
+    }
+}
