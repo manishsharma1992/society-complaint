@@ -1,0 +1,25 @@
+package com.mycity.runwal.notification.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.mycity.runwal.notification.domain.model.notice.Notice;
+import com.mycity.runwal.notification.domain.model.notice.NoticeKind;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class NoticeTest {
+
+    @Test
+    void whitespaceIsCollapsedBecauseWhatsAppRefusesNewlinesTabsAndLongSpaces() {
+        Notice notice = new Notice(NoticeKind.COMPLAINT_RESOLVED, 42, List.of("  Leaking\n\ttap     in B2 "));
+
+        assertThat(notice.params()).containsExactly("Leaking tap in B2");
+    }
+
+    @Test
+    void eachKindNamesItsTemplate() {
+        assertThat(NoticeKind.COMPLAINT_ASSIGNED.template()).isEqualTo("complaint_assigned");
+        assertThat(NoticeKind.JOB_ASSIGNED.template()).isEqualTo("job_assigned");
+        assertThat(NoticeKind.COMPLAINT_COMMENT.template()).isEqualTo("complaint_comment");
+    }
+}
