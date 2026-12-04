@@ -85,7 +85,8 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
   (`runwal-complaint-photos` for Seva, `runwal-feed-media` for the feed), each with its own key. The database stores only the
   object key (`complaints/{societyId}/{complaintId}/<uuid>.<ext>`), never a public URL; clients upload and view through
   short-lived presigned URLs. Bucket credentials come from environment variables, like the DB credentials.
-- Login: phone number + OTP (identity module). SMS through MSG91 once DLT registration is approved; until then codes
+- Login: phone number + OTP (identity module). Codes by WhatsApp once Meta has verified the business (no SMS: DLT
+  needs a registered business, which this personal effort avoids); until then codes
   go to the server log, and the placeholder demo numbers 9000000001-4 accept OTP_DEMO_CODE. AUTH_SECRET (env only)
   signs login tokens and hashes OTP codes.
 - Testing: JUnit 5, ArchUnit (`archunit-junit5`), Testcontainers for persistence tests
@@ -94,13 +95,13 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 Maven multi-module (see the poms): `shared` (kernel), `architecture-rules`, one module per context (`core`, `residency`,
 `identity`, `feed`, `workforce`), two deployable Spring Boot apps and `frontend` (Angular).
 - **The complaint app and the feed are separate (decided 2026-11-18, switched 2026-11-21).** `app` is the complaint
-  app, Garden City Seva at gardencityseva.com (`core`, `workforce`, `identity`, `residency`); `feed-app` is the
+  app, Garden City Seva at gardencityseva.com (`core`, `workforce`, `identity`, `residency`, `notification`); `feed-app` is the
   public feed at runwalltdfakepromises.com (`feed`, `identity`, `residency`). They share no server, database, bucket,
   login or link. Each Neon database holds only its app's schemas (identity and residency exist in both, separately).
 - Residency is seeded with Runwal MyCity: 10 towers, flats labelled "<tower code>-<floor><unit>", e.g. B2-503.
 - `com.mycity.runwal.integration` (in each app) holds the in-process anticorruption adapters between contexts (e.g.
   `InProcessFlatDirectory`: complaint's FlatDirectory port -> Residency); it is the only code that may see two contexts.
-- `notification-service` does not exist yet. Add a new module only when a baby step needs it.
+- `notification` (Seva only, packaged into `app`) tells people on WhatsApp; it has no schema and no REST API.
 
 ## Bounded contexts (Evans, Part IV: Strategic Design)
 
@@ -111,7 +112,7 @@ Maven multi-module (see the poms): `shared` (kernel), `architecture-rules`, one 
 | Identity & Access | `identity` | Generic | App users, OTP, scoped roles |
 | Public Feed | `feed` | Supporting | Posts, media evidence, moderation, reports, takedowns |
 | Workforce | `workforce` | Supporting | Staff shifts (clock in / clock out), hours on duty |
-| Notification | `notification-service` | Generic | Outgoing messages |
+| Notification | `notification` | Generic | WhatsApp complaint updates and login codes |
 
 - Each context has its own model and its own **ubiquitous language** (Evans ch. 2). The same word may mean different things in different contexts; never share entity classes across contexts.
 - Contexts reference each other **by ID only** (e.g. `FlatId`, `UserId`), never by object reference.
@@ -267,11 +268,13 @@ lifecycle, and the web app for residents, staff and admins in three languages. A
 and `/mr/` for search engines; both domains are verified in Google Search Console (DNS TXT records) with their sitemaps submitted (2026-11-22).
 
 ## Next step
-1. Before real residents: SMS through MSG91 (after DLT approval); remove the demo users and `OTP_DEMO_CODE`;
+1. Before real residents: WhatsApp login codes (after Meta business verification); remove the demo users and `OTP_DEMO_CODE`;
    delete the SMOKE TEST complaints; take down the example feed posts (`deploy/demo-feed.sh remove`); have the
    Hindi and Marathi texts reviewed by native speakers; rotate the feed's Neon password (it was the shared one).
 2. Seva's server has 1 GB; watch its memory as use grows. Split contexts into services only when needed.
-3. Notifications (`notification-service`): tell residents when their complaint changes, staff when work is assigned.
+3. WhatsApp (`notification`, design in `docs/superpowers/specs/2026-12-04-whatsapp-notifications-design.md`): built;
+   to go live submit the templates (`docs/whatsapp-templates.md`) and set the env on the Seva server. Login codes
+   by WhatsApp wait for Meta business verification (`WHATSAPP_LOGIN_CODES=true`). The feed never uses this number.
 4. Later hardening: a Content-Security-Policy header (allow the photo bucket's address for images and uploads, and
    Google Fonts for the homepage). Before the homepage is shared widely: a lawyer reviews it with the domain name,
    and the society photos (from listing sites) are replaced by residents' own or their rights confirmed.

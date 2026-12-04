@@ -33,7 +33,7 @@ A plain-language guide for committee members (which demo login to use for what) 
 
 ## Demo logins
 
-Login is **phone number + one-time code (OTP)**. Until SMS works (MSG91, after DLT approval), use these placeholder
+Login is **phone number + one-time code (OTP)**. Until WhatsApp login codes are switched on (after Meta business verification), use these placeholder
 numbers. They never receive an SMS; they accept the **demo code** set as `OTP_DEMO_CODE` on each server (ask Manish).
 The same four numbers exist on both sites, but each site has its own accounts and its own demo code.
 

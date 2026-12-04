@@ -7,7 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Until SMS works (MSG91, after DLT approval): writes the code to the server log, where an admin can read it
+ * Until WhatsApp login codes are switched on: writes the code to the server log, where an admin can read it
  * out. Demo numbers are skipped; they use the fixed demo code.
  */
 public class LogOtpSender implements OtpSender {
@@ -26,6 +26,6 @@ public class LogOtpSender implements OtpSender {
             log.info("OTP requested for demo number {}", phone.masked());
             return;
         }
-        log.warn("OTP for {}: {} (SMS not configured yet)", phone.masked(), code);
+        log.warn("OTP for {}: {} (WhatsApp login codes not switched on)", phone.masked(), code);
     }
 }

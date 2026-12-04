@@ -63,6 +63,11 @@ sudo nano /etc/society-complaint/complaint.env
 Besides the DB and photo bucket settings, `complaint.env` holds `AUTH_SECRET` (signs login tokens; generate once
 with `openssl rand -hex 32`) and, for demos, `OTP_DEMO_CODE` (see the project README).
 
+WhatsApp (Seva only, never the feed): `WHATSAPP_ACCESS_TOKEN` (the permanent system-user token from Meta Business
+settings), `WHATSAPP_PHONE_NUMBER_ID=1544419168744348` (the Garden City Seva number) and `WHATSAPP_LOGIN_CODES=false`
+(`true` only after Meta has verified the business and approved the `login_code` template). Without the token,
+messages are only logged. Template texts: `docs/whatsapp-templates.md`.
+
 HTTPS: at the domain's DNS provider set the `A` record `@` to the static IP (`www` is a CNAME to `@`), wait until
 `dig +short <domain>` shows the static IP, then once:
 
@@ -118,6 +123,25 @@ file is a 404, never the app's page.
 | Roll back | `ls -t /opt/society-complaint/releases`, then `sudo ln -sfn /opt/society-complaint/releases/<older>.jar /opt/society-complaint/app.jar && sudo systemctl restart complaint-service` |
 
 Rolling back the jar does not undo Flyway migrations; keep migrations backward compatible.
+
+### Platform owner and society admins
+
+Only the platform owner can appoint or remove a society admin, and there is no screen for it. Make yourself platform
+owner once, after signing up with your own number (type the number only on the server, never in the repo):
+
+```sql
+UPDATE identity.app_user SET platform_owner = TRUE WHERE phone = '+91<your number>';
+```
+
+Then, signed in to the web app as yourself, take the token from the browser (DevTools → Application → Local
+storage → `mycity.session` → `token`) and appoint a society admin by user id:
+
+```bash
+curl -X POST https://gardencityseva.com/api/identity/societies/1/users/<userId>/roles \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"role": "SOCIETY_ADMIN"}'
+```
+
+`curl -X DELETE` with the same URL and body removes the role.
 
 ## Photo bucket CORS (once)
 
