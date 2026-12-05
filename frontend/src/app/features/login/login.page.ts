@@ -1,17 +1,36 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, InjectionToken, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { BrnInputOtp } from '@spartan-ng/brain/input-otp';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputOtpImports } from '@spartan-ng/helm/input-otp';
 import { HlmSpinnerImports } from '@spartan-ng/helm/spinner';
-import { SessionStore } from '../../core/session';
+import { LanguageService } from '../../core/language';
+import { SessionStore, WhatsAppLoginStarted } from '../../core/session';
+import { HAS_COMPLAINTS } from '../../site';
 import { LanguageSwitch } from '../../shared/language-switch';
 import { LogoMark } from '../../shared/logo-mark';
 import { LoginBrowse } from '../../shared/login-browse';
 
-type Step = 'phone' | 'code';
+type Step = 'whatsapp' | 'phone' | 'code';
+
+/** Feed only: a compile-time constant, so the Seva build drops these texts entirely (null there). */
+export const WHATSAPP_TEXTS = new InjectionToken<Record<string, string> | null>('WHATSAPP_TEXTS', {
+  factory: () =>
+    HAS_COMPLAINTS
+      ? null
+      : {
+          start: 'login.whatsapp.start',
+          codeLabel: 'login.whatsapp.codeLabel',
+          send: 'login.whatsapp.send',
+          open: 'login.whatsapp.open',
+          waiting: 'login.whatsapp.waiting',
+          expired: 'login.whatsapp.expired',
+          retry: 'login.whatsapp.retry',
+          useCode: 'login.whatsapp.useCode',
+        },
+});
 
 /**
  * Phone + one-time code. One card, two steps: the number, then the 6 digits (filled in by the phone's
@@ -28,7 +47,11 @@ export default class LoginPage {
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
 
-  protected readonly step = signal<Step>('phone');
+  private readonly language = inject(LanguageService);
+  protected wa = inject(WHATSAPP_TEXTS);
+  protected readonly step = signal<Step>(this.wa ? 'whatsapp' : 'phone');
+  protected readonly started = signal<WhatsAppLoginStarted | null>(null);
+  protected readonly expired = signal(false);
   protected readonly phone = signal('');
   protected readonly code = signal('');
   protected readonly sentTo = signal('');
@@ -38,9 +61,13 @@ export default class LoginPage {
   protected readonly phoneValid = computed(() => /^[6-9]\d{9}$/.test(this.phone()));
 
   private timer: ReturnType<typeof setInterval> | undefined;
+  private poll: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => clearInterval(this.timer));
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(this.timer);
+      clearInterval(this.poll);
+    });
   }
 
   protected onPhoneInput(value: string): void {
@@ -88,6 +115,60 @@ export default class LoginPage {
         this.fail(e, 'errors.wrongCode');
       },
     });
+  }
+
+  protected startWhatsApp(): void {
+    this.busy.set(true);
+    this.error.set(null);
+    this.expired.set(false);
+    this.session.startWhatsAppLogin(this.language.current()).subscribe({
+      next: (started) => {
+        this.busy.set(false);
+        this.started.set(started);
+        this.poll = setInterval(() => this.checkWhatsApp(started.requestId), 2000);
+      },
+      error: (e) => {
+        if (e instanceof HttpErrorResponse && e.status === 503) {
+          // WhatsApp login is not available: the code form is the only way, for this visit
+          this.busy.set(false);
+          this.wa = null;
+          this.step.set('phone');
+        } else {
+          this.fail(e, 'errors.network');
+        }
+      },
+    });
+  }
+
+  protected useCode(): void {
+    this.stopPolling();
+    this.step.set('phone');
+  }
+
+  protected useWhatsApp(): void {
+    this.started.set(null);
+    this.error.set(null);
+    this.step.set('whatsapp');
+  }
+
+  private checkWhatsApp(requestId: string): void {
+    this.session.whatsAppLoginStatus(requestId).subscribe({
+      next: (r) => {
+        if (r.status === 'LOGGED_IN') {
+          this.stopPolling();
+          void this.router.navigate(['/']);
+        } else if (r.status === 'EXPIRED') {
+          this.stopPolling();
+          this.expired.set(true);
+        }
+      },
+      error: () => undefined, // a dropped request: the next tick tries again
+    });
+  }
+
+  private stopPolling(): void {
+    clearInterval(this.poll);
+    this.poll = undefined;
   }
 
   protected changeNumber(): void {

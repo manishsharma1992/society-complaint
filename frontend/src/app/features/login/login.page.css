@@ -141,3 +141,10 @@ h1 { font-size: var(--text-2xl); max-width: none; text-wrap: balance; }
   .step { transition: opacity var(--dur-short) linear; @starting-style { opacity: 0; transform: none; } }
   .link:active { transform: none; }
 }
+
+.wa-code {
+  font-size: 2rem;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  margin: 0;
+}

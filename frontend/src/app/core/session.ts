@@ -41,6 +41,19 @@ export interface OtpSent {
   resendAfterSeconds: number;
 }
 
+export interface WhatsAppLoginStarted {
+  requestId: string;
+  /** shown big; the person sends it to us on WhatsApp */
+  code: string;
+  expiresInSeconds: number;
+  link: string;
+}
+
+export interface WhatsAppLoginStatus {
+  status: 'PENDING' | 'EXPIRED' | 'LOGGED_IN';
+  session?: Session;
+}
+
 const STORAGE_KEY = 'mycity.session';
 
 /** The logged-in user and their login token. The token stays on this device only. */
@@ -61,6 +74,17 @@ export class SessionStore {
     return this.http
       .post<Session>(`${API}/identity/login/verify`, { phone, code })
       .pipe(tap((session) => this.store(session)));
+  }
+
+  startWhatsAppLogin(language: Lang): Observable<WhatsAppLoginStarted> {
+    return this.http.post<WhatsAppLoginStarted>(`${API}/identity/login/whatsapp`, { language });
+  }
+
+  /** POST, so the request id never lands in an access log. Stores the session once the login is confirmed. */
+  whatsAppLoginStatus(requestId: string): Observable<WhatsAppLoginStatus> {
+    return this.http
+      .post<WhatsAppLoginStatus>(`${API}/identity/login/whatsapp/status`, { requestId })
+      .pipe(tap((r) => r.session && this.store(r.session)));
   }
 
   /**

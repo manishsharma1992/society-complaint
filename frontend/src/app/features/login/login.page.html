@@ -22,7 +22,36 @@
     </figure>
 
     <section class="card stock" aria-labelledby="login-title">
-      @if (step() === 'phone') {
+      @if (step() === 'whatsapp' && wa; as w) {
+        <div class="step">
+          <h1 id="login-title">{{ t('login.title') }}</h1>
+          <p class="lead">{{ t('login.lead') }}</p>
+
+          @if (started(); as s) {
+            @if (expired()) {
+              <p class="error" role="alert">{{ t(w['expired']) }}</p>
+              <button hlmBtn size="xl" class="w-full" type="button" (click)="startWhatsApp()" [disabled]="busy()">{{ t(w['retry']) }}</button>
+            } @else {
+              <p class="label">{{ t(w['codeLabel']) }}</p>
+              <p class="wa-code num" translate="no">{{ s.code }}</p>
+              <p class="help">{{ t(w['send']) }}</p>
+              <a hlmBtn size="xl" class="w-full" [href]="s.link" target="_blank" rel="noopener">{{ t(w['open']) }}</a>
+              <p class="muted" role="status" aria-live="polite">{{ t(w['waiting']) }}</p>
+            }
+          } @else {
+            <p class="error" role="alert">{{ error() ? t(error()!) : '' }}</p>
+            <button hlmBtn size="xl" class="w-full" type="button" (click)="startWhatsApp()" [disabled]="busy()">
+              @if (busy()) {
+                <hlm-spinner aria-hidden="true" />
+              }
+              {{ t(w['start']) }}
+            </button>
+          }
+          <div class="secondary">
+            <button type="button" class="link press" (click)="useCode()">{{ t(w['useCode']) }}</button>
+          </div>
+        </div>
+      } @else if (step() === 'phone') {
         <form class="step" (submit)="$event.preventDefault(); sendCode()" novalidate>
           <h1 id="login-title">{{ t('login.title') }}</h1>
           <p class="lead">{{ t('login.lead') }}</p>
@@ -52,6 +81,11 @@
             }
             {{ t('login.sendCode') }}
           </button>
+          @if (wa; as w) {
+            <div class="secondary">
+              <button type="button" class="link press" (click)="useWhatsApp()">{{ t(w['start']) }}</button>
+            </div>
+          }
         </form>
       } @else {
         <form class="step" (submit)="$event.preventDefault(); verify()" novalidate>
