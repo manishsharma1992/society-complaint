@@ -212,8 +212,16 @@ class WhatsAppLoginServiceTest {
         service.collect("nope");
         service.collect(id);
         assertThat(users.phoneLookups).isZero();
-        assertThat(WhatsAppLoginService.class.getMethod("collect", String.class)
-                .isAnnotationPresent(org.springframework.transaction.annotation.Transactional.class)).isFalse();
+    }
+
+    @Test
+    void collectingReadsTheUserInsideAReadOnlyTransaction() throws Exception {
+        // The stored user's roles load lazily: outside a transaction the lookup fails (LazyInitializationException)
+        org.springframework.transaction.annotation.Transactional tx = WhatsAppLoginService.class
+                .getMethod("collect", String.class)
+                .getAnnotation(org.springframework.transaction.annotation.Transactional.class);
+        assertThat(tx).isNotNull();
+        assertThat(tx.readOnly()).isTrue();
     }
 
     @Test

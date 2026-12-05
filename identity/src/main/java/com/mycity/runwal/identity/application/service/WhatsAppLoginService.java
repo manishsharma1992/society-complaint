@@ -120,7 +120,9 @@ public class WhatsAppLoginService {
     }
 
     /** Hands the session to the browser that asked, once; anything unknown or used up is EXPIRED. */
-    // No @Transactional: it writes nothing, and a poll must not take a pooled connection (the user lookup reads on its own).
+    // Read-only: it writes nothing to the database, but the stored user's roles load lazily, so the lookup and the
+    // session must happen inside a transaction (without one, collecting a confirmed login fails).
+    @Transactional(readOnly = true)
     public synchronized WhatsAppLoginStatusView collect(String requestId) {
         Instant now = clock.instant();
         logins.removeExpired(now);
