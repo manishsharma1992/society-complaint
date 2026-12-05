@@ -177,6 +177,46 @@ class WhatsAppLoginServiceTest {
     }
 
     @Test
+    void oneIpv6PrefixGetsThreeAtATime() {
+        start("en", "2001:db8:1:2:0:0:0:1");
+        start("en", "2001:db8:1:2:aaaa:bbbb:cccc:dddd");
+        start("en", "2001:db8:1:2::5");
+        assertThatThrownBy(() -> start("en", "2001:db8:1:2:9:9:9:9")).isInstanceOf(TooManyCodesException.class);
+        assertThat(start("en", "2001:db8:1:3::1").requestId()).isNotBlank();
+    }
+
+    @Test
+    void anIpv4AddressIsCountedWhole() {
+        for (int i = 0; i < 3; i++) {
+            start("en", "1.1.1.1");
+        }
+        assertThat(start("en", "1.1.1.2").requestId()).isNotBlank();
+    }
+
+    @Test
+    void aWordBeforeTheCodeStillConfirms() {
+        start("en", "1.1.1.1");
+        assertThat(service.confirm(FROM, "ok wxyz K7P2-9XQM thanks")).hasValueSatisfying(
+                reply -> assertThat(reply).startsWith("You're logged in"));
+    }
+
+    @Test
+    void ordinaryWordsGetNoReply() {
+        assertThat(service.confirm(FROM, "ok sent them")).isEmpty();
+        assertThat(service.confirm(FROM, "strength")).isEmpty();
+    }
+
+    @Test
+    void collectingAnUnknownOrPendingRequestDoesNotTouchTheUsers() throws Exception {
+        String id = start("en", "1.1.1.1").requestId();
+        service.collect("nope");
+        service.collect(id);
+        assertThat(users.phoneLookups).isZero();
+        assertThat(WhatsAppLoginService.class.getMethod("collect", String.class)
+                .isAnnotationPresent(org.springframework.transaction.annotation.Transactional.class)).isFalse();
+    }
+
+    @Test
     void noMoreThan500Pending() {
         for (int i = 0; i < 500; i++) {
             start("en", "10.0." + (i / 3) + ".1");
@@ -211,7 +251,7 @@ class WhatsAppLoginServiceTest {
         assertThat(status.status()).isEqualTo("LOGGED_IN");
         assertThat(status.session().token()).isEqualTo("token-for-100-VERIFIED");
         assertThat(status.session().user().phone()).isEqualTo("+919000000001");
-        assertThat(status.session().expiresAt()).isEqualTo(START.plus(OtpLoginService.SESSION_VALIDITY));
+        assertThat(status.session().expiresAt()).isEqualTo(START.plus(Duration.ofDays(7)));
         assertThat(service.collect(id).status()).isEqualTo("EXPIRED");
     }
 
@@ -227,8 +267,8 @@ class WhatsAppLoginServiceTest {
     void anExistingUserIsReused() {
         start("en", "1.1.1.1");
         service.confirm(FROM, "K7P29XQM");
-        start("en", "1.1.1.1");
-        service.confirm(FROM, unique(1));
+        String second = start("en", "1.1.1.1").code();
+        service.confirm(FROM, second);
         assertThat(users.stored).hasSize(1);
     }
 
@@ -241,7 +281,7 @@ class WhatsAppLoginServiceTest {
 
     @Test
     void anUnknownCodeGetsTheExpiredReply() {
-        assertThat(service.confirm(FROM, "ZZZZ-ZZZZ")).hasValueSatisfying(
+        assertThat(service.confirm(FROM, "ZZZ2-ZZZ3")).hasValueSatisfying(
                 reply -> assertThat(reply).isEqualTo("That login code has expired or was already used. "
                         + "Tap \"Log in with WhatsApp\" again on " + SITE + "."));
     }

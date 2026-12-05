@@ -2,8 +2,9 @@ package com.mycity.runwal.identity.domain.model.whatsapplogin;
 
 import com.mycity.runwal.identity.domain.exception.InvalidIdentityException;
 import com.mycity.runwal.shared.ddd.annotation.ValueObject;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.random.RandomGenerator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -23,21 +24,41 @@ public record LoginCode(String value) {
         }
     }
 
+    /** Always at least one digit and one letter, so ordinary words never look like a code. */
     public static LoginCode generate(RandomGenerator random) {
-        StringBuilder code = new StringBuilder();
-        for (int i = 0; i < LENGTH; i++) {
-            code.append(ALPHABET.charAt(random.nextInt(ALPHABET.length())));
+        while (true) {
+            StringBuilder code = new StringBuilder();
+            for (int i = 0; i < LENGTH; i++) {
+                code.append(ALPHABET.charAt(random.nextInt(ALPHABET.length())));
+            }
+            String value = code.toString();
+            if (hasDigit(value) && value.chars().anyMatch(Character::isLetter)) {
+                return new LoginCode(value);
+            }
         }
-        return new LoginCode(code.toString());
     }
 
-    /** The first code in a message, ignoring case, with or without the hyphen or a space in the middle. */
-    public static Optional<LoginCode> findIn(String text) {
+    /**
+     * Every code-shaped token with a digit in a message, ignoring case, with or without the hyphen or a space in the
+     * middle; candidates may overlap ("wxyz K7P2-9XQM"), so the caller tries each against its pending logins.
+     */
+    public static List<LoginCode> findAllIn(String text) {
+        List<LoginCode> found = new ArrayList<>();
         if (text == null) {
-            return Optional.empty();
+            return found;
         }
         Matcher matcher = IN_TEXT.matcher(text.toUpperCase(Locale.ROOT));
-        return matcher.find() ? Optional.of(new LoginCode(matcher.group(1) + matcher.group(2))) : Optional.empty();
+        for (int from = 0; from < text.length() && matcher.find(from); from = matcher.start() + 1) {
+            String value = matcher.group(1) + matcher.group(2);
+            if (hasDigit(value)) {
+                found.add(new LoginCode(value));
+            }
+        }
+        return found;
+    }
+
+    private static boolean hasDigit(String value) {
+        return value.chars().anyMatch(Character::isDigit);
     }
 
     /** "K7P2-9XQM". */

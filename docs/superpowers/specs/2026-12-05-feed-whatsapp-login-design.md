@@ -16,7 +16,7 @@ the reply within 24 hours is free-form and free.
   `Log me in to runwalltdfakepromises.com: K7P2-9XQM`. The person taps Send; the page logs them in by itself within
   a few seconds. No phone number typed. On a computer, WhatsApp shows its QR code to continue on the phone.
 - The result is the same as today's code login: a new number becomes a VERIFIED user (then registers for a flat as
-  now); a known number gets its session. Same token, same 30-day validity.
+  now); a known number gets its session. Same token, but 7 days instead of 30 (a phished "send this code" login cannot be revoked); renewing never extends it.
 - WhatsApp replies to each login: success, or that the code has expired.
 
 ## Non-goals

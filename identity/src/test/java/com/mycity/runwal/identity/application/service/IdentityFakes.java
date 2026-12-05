@@ -27,6 +27,7 @@ final class IdentityFakes {
 
         final Map<Long, AppUser> stored = new LinkedHashMap<>();
         private long sequence = 99;
+        int phoneLookups;
 
         @Override
         public UserId nextId() {
@@ -45,6 +46,7 @@ final class IdentityFakes {
 
         @Override
         public Optional<AppUser> findByPhone(PhoneNumber phone) {
+            phoneLookups++;
             return stored.values().stream().filter(u -> u.phone().equals(phone)).findFirst();
         }
 

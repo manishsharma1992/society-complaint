@@ -284,8 +284,13 @@ and `/mr/` for search engines; both domains are verified in Google Search Consol
    to go live submit the templates (`docs/whatsapp-templates.md`) and set the env on the Seva server. Login codes
    by WhatsApp wait for Meta business verification (`WHATSAPP_LOGIN_CODES=true`). The feed never uses this number;
    it has its own for moderation alerts (`docs/superpowers/specs/2026-12-05-feed-moderation-alerts-design.md`).
-4. Later hardening: a Content-Security-Policy header (allow the photo bucket's address for images and uploads, and
+4. Feed login by WhatsApp message (built, design in `docs/superpowers/specs/2026-12-05-feed-whatsapp-login-design.md`):
+   to go live set `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_LOGIN_NUMBER` on the feed server,
+   register the webhook `https://runwalltdfakepromises.com/api/notification/whatsapp/webhook` in the Meta app with
+   that verify token and subscribe the `messages` field; the app likely has to be switched to Live to receive real
+   people's messages. Have the Hindi and Marathi reply texts reviewed by native speakers.
+5. Later hardening: a Content-Security-Policy header (allow the photo bucket's address for images and uploads, and
    Google Fonts for the homepage). Before the homepage is shared widely: a lawyer reviews it with the domain name,
    and the society photos (from listing sites) are replaced by residents' own or their rights confirmed.
-5. Public Feed (`feed`), still to do: public bucket + CDN publish/unpublish, then the share endpoint
+6. Public Feed (`feed`), still to do: public bucket + CDN publish/unpublish, then the share endpoint
    (`GET /feed/share/{slug}`, link previews), then server-side image processing (libvips).

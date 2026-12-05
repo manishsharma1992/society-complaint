@@ -27,7 +27,7 @@
           <h1 id="login-title">{{ t('login.title') }}</h1>
           <p class="lead">{{ t('login.lead') }}</p>
 
-          @let message = problem() === 'expired' ? w['expired'] : problem() === 'failed' ? w['failed'] : started() ? w['waiting'] : error();
+          @let message = error() ?? (problem() === 'expired' ? w['expired'] : problem() === 'failed' ? w['failed'] : started() ? w['waiting'] : null);
           @if (started(); as s) {
             @if (problem()) {
               <button hlmBtn size="xl" class="w-full" type="button" data-wa-focus (click)="startWhatsApp()" [disabled]="busy()">{{ t(w['retry']) }}</button>
@@ -45,7 +45,7 @@
               {{ t(w['start']) }}
             </button>
           }
-          <p class="muted" [class.error]="problem() || (!started() && error())" aria-live="polite">{{ message ? t(message) : '' }}</p>
+          <p class="muted" [class.error]="problem() || error()" aria-live="polite">{{ message ? t(message) : '' }}</p>
           <div class="secondary">
             <button type="button" class="link press" (click)="useCode()">{{ t(w['useCode']) }}</button>
           </div>

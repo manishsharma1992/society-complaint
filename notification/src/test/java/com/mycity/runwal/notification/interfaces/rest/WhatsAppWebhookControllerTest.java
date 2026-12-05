@@ -31,7 +31,8 @@ import org.springframework.test.web.servlet.ResultActions;
 
 @WebMvcTest(WhatsAppWebhookController.class)
 @Import(WhatsAppWebhookControllerTest.RealMemory.class)
-@TestPropertySource(properties = "notification.whatsapp.verify-token=verify-me")
+@TestPropertySource(properties = {"notification.whatsapp.verify-token=verify-me",
+        "notification.whatsapp.phone-number-id=123"})
 class WhatsAppWebhookControllerTest {
 
     private static final String URL = "/notification/whatsapp/webhook";
@@ -82,6 +83,14 @@ class WhatsAppWebhookControllerTest {
         signedPost(TEXT).andExpect(status().isOk());
 
         verify(messages).receive("919000000001", "Log me in to runwalltdfakepromises.com: K7P2-9XQM");
+    }
+
+    @Test
+    void aMessageForAnotherNumberIsSkipped() throws Exception {
+        signedPost(TEXT.replace("\"phone_number_id\":\"123\"", "\"phone_number_id\":\"999\"")).andExpect(status().isOk());
+        signedPost(TEXT.replace(",\"phone_number_id\":\"123\"", "").replace("wamid.X", "wamid.NOMETA"))
+                .andExpect(status().isOk());
+        verifyNoInteractions(messages);
     }
 
     @Test

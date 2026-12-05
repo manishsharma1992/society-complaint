@@ -214,4 +214,26 @@ describe('feed login page', () => {
     expect((document.activeElement as HTMLElement).textContent).toContain('login.whatsapp.retry');
     el(f).remove();
   });
+
+  it('keepsFocusOnTryAgainWhileTheNewCodeIsRequestedAndWhenThatFails', async () => {
+    const next = new Subject<typeof started>();
+    session.startWhatsAppLogin.mockReturnValueOnce(of(started)).mockReturnValueOnce(next);
+    session.whatsAppLoginStatus.mockReturnValue(of({ status: 'EXPIRED' }));
+    const f = render();
+    document.body.appendChild(el(f));
+    await click(f, 'login.whatsapp.start');
+    vi.advanceTimersByTime(2000);
+    f.detectChanges();
+    await f.whenStable();
+    const retry = el(f).querySelector<HTMLElement>('[data-wa-focus]')!;
+    await click(f, 'login.whatsapp.retry');
+    expect(el(f).querySelector('[data-wa-focus]')).toBe(retry);
+    expect(document.activeElement).toBe(retry);
+    next.error(new HttpErrorResponse({ status: 0 }));
+    f.detectChanges();
+    await f.whenStable();
+    expect(el(f).querySelector('[data-wa-focus]')).toBe(retry);
+    expect(document.activeElement).toBe(retry);
+    el(f).remove();
+  });
 });

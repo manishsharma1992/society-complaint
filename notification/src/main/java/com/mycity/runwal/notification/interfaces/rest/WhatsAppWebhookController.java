@@ -3,6 +3,7 @@ package com.mycity.runwal.notification.interfaces.rest;
 import com.mycity.runwal.notification.application.port.WebhookSignature;
 import com.mycity.runwal.notification.application.service.IncomingMessageService;
 import com.mycity.runwal.notification.application.service.SeenMessages;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
@@ -33,9 +34,12 @@ class WhatsAppWebhookController {
     private final IncomingMessageService messages;
     private final SeenMessages seen;
     private final String verifyToken;
+    private final String phoneNumberId;
 
     WhatsAppWebhookController(WebhookSignature signature, IncomingMessageService messages, SeenMessages seen,
-                              @Value("${notification.whatsapp.verify-token:}") String verifyToken) {
+                              @Value("${notification.whatsapp.verify-token:}") String verifyToken,
+                              @Value("${notification.whatsapp.phone-number-id:}") String phoneNumberId) {
+        this.phoneNumberId = phoneNumberId;
         this.signature = signature;
         this.messages = messages;
         this.seen = seen;
@@ -62,7 +66,9 @@ class WhatsAppWebhookController {
             Payload payload = JSON.readValue(body, Payload.class);
             for (Entry entry : orEmpty(payload.entry())) {
                 for (Change change : orEmpty(entry.changes())) {
-                    if (change.value() == null) {
+                    // only messages sent to our own number; without a configured number, none
+                    if (change.value() == null || change.value().metadata() == null || phoneNumberId.isBlank()
+                            || !phoneNumberId.equals(change.value().metadata().phoneNumberId())) {
                         continue;
                     }
                     for (Message m : orEmpty(change.value().messages())) {
@@ -101,7 +107,9 @@ class WhatsAppWebhookController {
 
     record Change(Content value) { }
 
-    record Content(List<Message> messages) { }
+    record Content(Metadata metadata, List<Message> messages) { }
+
+    record Metadata(@JsonProperty("phone_number_id") String phoneNumberId) { }
 
     record Message(String from, String id, String type, Text text) { }
 

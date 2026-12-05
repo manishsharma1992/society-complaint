@@ -19,7 +19,9 @@ import com.mycity.runwal.shared.ddd.annotation.ApplicationService;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 @ApplicationService
 public class WhatsAppLoginService {
 
+    // Shorter than a code login (30 days): a phished "send this code" login cannot be revoked.
+    static final Duration WHATSAPP_SESSION_VALIDITY = Duration.ofDays(7);
     static final int MAX_PENDING_PER_ADDRESS = 3;
     static final int MAX_PENDING = 500;
 
@@ -57,14 +61,14 @@ public class WhatsAppLoginService {
         Language language = Language.from(command.language());
         Instant now = clock.instant();
         logins.removeExpired(now);
-        if (logins.count() >= MAX_PENDING || logins.countFrom(command.address()) >= MAX_PENDING_PER_ADDRESS) {
+        if (logins.count() >= MAX_PENDING || logins.countFrom(limitKey(command.address())) >= MAX_PENDING_PER_ADDRESS) {
             throw new TooManyCodesException("Too many login requests; try again in a few minutes");
         }
         LoginCode code = codeSource.newCode();
         while (logins.findByCode(code).isPresent()) {
             code = codeSource.newCode();
         }
-        WhatsAppLogin login = WhatsAppLogin.request(codeSource.newRequestId(), code, language, command.address(), now);
+        WhatsAppLogin login = WhatsAppLogin.request(codeSource.newRequestId(), code, language, limitKey(command.address()), now);
         logins.save(login);
         String message = "Log me in to " + settings.site() + ": " + login.code().display();
         String link = "https://wa.me/" + settings.number() + "?text="
@@ -73,11 +77,24 @@ public class WhatsAppLoginService {
                 link);
     }
 
+    /** IPv4 as is; IPv6 by its /64 prefix, since one client owns all 2^64 addresses in it. */
+    private static String limitKey(String address) {
+        if (address == null || !address.contains(":")) {
+            return address;
+        }
+        try {
+            byte[] bytes = java.net.InetAddress.getByName(address).getAddress();
+            return bytes.length == 16 ? java.util.HexFormat.of().formatHex(bytes, 0, 8) : address;
+        } catch (java.net.UnknownHostException e) {
+            return address;
+        }
+    }
+
     /** The reply to send to {@code fromDigits}, if any; messages without a code get none. */
     @Transactional
     public synchronized Optional<String> confirm(String fromDigits, String text) {
-        Optional<LoginCode> code = LoginCode.findIn(text);
-        if (code.isEmpty()) {
+        List<LoginCode> codes = LoginCode.findAllIn(text);
+        if (codes.isEmpty()) {
             return Optional.empty();
         }
         Instant now = clock.instant();
@@ -88,7 +105,8 @@ public class WhatsAppLoginService {
         } catch (InvalidIdentityException e) {
             return Optional.of(Replies.notIndian(settings.site()));
         }
-        Optional<WhatsAppLogin> pending = logins.findByCode(code.get()).filter(login -> login.isPending(now));
+        Optional<WhatsAppLogin> pending = codes.stream().map(logins::findByCode).flatMap(Optional::stream)
+                .filter(login -> login.isPending(now)).findFirst();
         if (pending.isEmpty()) {
             return Optional.of(Replies.expired(settings.site()));
         }
@@ -102,7 +120,7 @@ public class WhatsAppLoginService {
     }
 
     /** Hands the session to the browser that asked, once; anything unknown or used up is EXPIRED. */
-    @Transactional
+    // No @Transactional: it writes nothing, and a poll must not take a pooled connection (the user lookup reads on its own).
     public synchronized WhatsAppLoginStatusView collect(String requestId) {
         Instant now = clock.instant();
         logins.removeExpired(now);
@@ -120,7 +138,7 @@ public class WhatsAppLoginService {
             return new WhatsAppLoginStatusView("PENDING", null);
         }
         AppUser user = owner.get();
-        Instant expiresAt = now.plus(OtpLoginService.SESSION_VALIDITY);
+        Instant expiresAt = now.plus(WHATSAPP_SESSION_VALIDITY);
         SessionView session = new SessionView(tokenIssuer.issue(user, now, expiresAt), expiresAt, UserView.of(user));
         logins.remove(login);
         return new WhatsAppLoginStatusView("LOGGED_IN", session);

@@ -129,11 +129,11 @@ export default class LoginPage {
   protected startWhatsApp(): void {
     this.busy.set(true);
     this.error.set(null);
-    this.problem.set(null);
-    this.started.set(null);
+    // problem and started stay until the answer: the retry button must stay rendered, so focus is not lost
     this.starting = this.session.startWhatsAppLogin(this.language.current()).subscribe({
       next: (started) => {
         this.busy.set(false);
+        this.problem.set(null);
         this.started.set(started);
         this.poll = setInterval(() => this.checkWhatsApp(started.requestId), 2000);
         this.focusSoon();
@@ -146,6 +146,7 @@ export default class LoginPage {
           this.step.set('phone');
         } else {
           this.fail(e, 'errors.network');
+          this.focusSoon(); // a disabled button drops focus: put it back on the retry button
         }
       },
     });

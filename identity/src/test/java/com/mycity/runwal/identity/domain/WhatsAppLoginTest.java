@@ -39,17 +39,33 @@ class WhatsAppLoginTest {
 
     @Test
     void codesAreFoundInsideOtherText() {
-        assertThat(LoginCode.findIn("hi, Log me in to x: k7p2 9xqm thanks").map(LoginCode::display)).contains("K7P2-9XQM");
-        assertThat(LoginCode.findIn("Log me in to runwalltdfakepromises.com: K7P29XQM").map(LoginCode::display))
-                .contains("K7P2-9XQM");
-        assertThat(LoginCode.findIn("hello")).isEmpty();
+        assertThat(shown("hi, Log me in to x: k7p2 9xqm thanks")).containsExactly("K7P2-9XQM");
+        assertThat(shown("Log me in to runwalltdfakepromises.com: K7P29XQM")).containsExactly("K7P2-9XQM");
+        assertThat(LoginCode.findAllIn("hello")).isEmpty();
+    }
+
+    @Test
+    void ordinaryWordsAreNotCodes() {
+        assertThat(LoginCode.findAllIn("ok sent them")).isEmpty();
+        assertThat(LoginCode.findAllIn("strength")).isEmpty();
+    }
+
+    @Test
+    void aWordLikeTokenBeforeTheRealCodeDoesNotHideIt() {
+        assertThat(shown("wxyz K7P2-9XQM")).contains("K7P2-9XQM");
+        assertThat(shown("strength K7P2-9XQM")).contains("K7P2-9XQM");
+    }
+
+    private static java.util.List<String> shown(String text) {
+        return LoginCode.findAllIn(text).stream().map(LoginCode::display).toList();
     }
 
     @Test
     void codesUseNoLookAlikes() {
         SecureRandom random = new SecureRandom();
         for (int i = 0; i < 200; i++) {
-            assertThat(LoginCode.generate(random).value()).hasSize(8).doesNotContainPattern("[0O1IL]");
+            assertThat(LoginCode.generate(random).value()).hasSize(8).doesNotContainPattern("[0O1IL]")
+                    .containsPattern("[2-9]").containsPattern("[A-Z]");
         }
     }
 }
