@@ -195,7 +195,7 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
   at most 5 MB each (the Angular app resizes and re-encodes them, which also strips EXIF GPS data).
 - Residents' personal data: collect only what's needed (India DPDP Act).
 - Add-ons (Residency owns them): each society has FEED and COMPLAINTS. The platform owner (`app_user.platform_owner`,
-  set in the database only; the demo admin, user 1, for now) makes an add-on available; the society admin switches
+  set in the database only; on the live Seva site the owner's own account since 2026-12-05) makes an add-on available; the society admin switches
   available ones on or off (`/residency/societies/{id}/add-ons/{addOn}[/availability]`). Each context refuses requests
   for a society whose add-on is off (an interceptor asking its own port, answered in `integration`); staff shifts
   and the staff report belong to COMPLAINTS. The web app lands on the feed when it is on, hides off add-ons, and keeps
