@@ -2,6 +2,7 @@ package com.mycity.runwal.notification.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mycity.runwal.notification.application.port.WhatsApp;
 import com.mycity.runwal.notification.domain.model.notice.Notice;
 import com.mycity.runwal.notification.domain.model.notice.NoticeKind;
 import com.mycity.runwal.notification.domain.model.notice.Recipient;
@@ -18,10 +19,24 @@ class NotificationServiceTest {
     }
 
     private final List<Sent> sent = new ArrayList<>();
+
+    private WhatsApp recorder() {
+        return new WhatsApp() {
+            @Override
+            public void sendTemplate(Recipient to, String template, List<String> params, String button) {
+                sent.add(new Sent(to, template, params, button));
+            }
+
+            @Override
+            public void sendText(Recipient to, String text) {
+            }
+        };
+    }
+
     private final Map<UserId, Recipient> optedIn = Map.of(new UserId(10), new Recipient("919876543210", "mr"));
     private final NotificationService service = new NotificationService(
             user -> Optional.ofNullable(optedIn.get(user)),
-            (to, template, params, button) -> sent.add(new Sent(to, template, params, button)), List.of());
+            recorder(), List.of());
 
     @Test
     void anOptedInUserIsToldInTheirLanguage() {
@@ -49,7 +64,7 @@ class NotificationServiceTest {
     @Test
     void anAlertGoesToEveryAlertPhoneInEnglishWithoutValues() {
         NotificationService alerting = new NotificationService(user -> Optional.empty(),
-                (to, template, params, button) -> sent.add(new Sent(to, template, params, button)),
+                recorder(),
                 List.of(" +91 90000 00001", "", "919000000002 "));
 
         alerting.alert(NoticeKind.FEED_POST_WAITING);
@@ -69,7 +84,7 @@ class NotificationServiceTest {
     @Test
     void anAlertPhoneWithoutTheCountryCodeIsAnIndianNumber() {
         NotificationService alerting = new NotificationService(user -> Optional.empty(),
-                (to, template, params, button) -> sent.add(new Sent(to, template, params, button)),
+                recorder(),
                 List.of("90000 00001"));
 
         alerting.alert(NoticeKind.FEED_POST_WAITING);

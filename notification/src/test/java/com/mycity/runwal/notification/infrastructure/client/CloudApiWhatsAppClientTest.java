@@ -105,4 +105,26 @@ class CloudApiWhatsAppClientTest {
         assertThatCode(() -> client.sendTemplate(ASHA, "complaint_resolved", List.of("Leak"), "42"))
                 .doesNotThrowAnyException();
     }
+
+    @Test
+    void sendsAFreeFormText() {
+        server.expect(requestTo(MESSAGES_URL))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("Authorization", "Bearer secret-token"))
+                .andExpect(content().json("""
+                        {"messaging_product": "whatsapp", "to": "919000000001", "type": "text",
+                         "text": {"body": "Hi"}}""", JsonCompareMode.STRICT))
+                .andRespond(withSuccess());
+
+        client.sendText(new Recipient("919000000001", "en"), "Hi");
+
+        server.verify();
+    }
+
+    @Test
+    void aFailedTextIsLoggedNotThrown() {
+        server.expect(requestTo(MESSAGES_URL)).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+        assertThatCode(() -> client.sendText(new Recipient("919000000001", "en"), "Hi")).doesNotThrowAnyException();
+    }
 }

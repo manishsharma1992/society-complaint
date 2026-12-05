@@ -75,6 +75,21 @@ public class CloudApiWhatsAppClient implements WhatsApp {
         }
     }
 
+    @Override
+    public void sendText(Recipient to, String text) {
+        Map<String, Object> body = Map.of(
+                "messaging_product", "whatsapp",
+                "to", to.phone(),
+                "type", "text",
+                "text", Map.of("body", text));
+        try {
+            restClient.post().uri("/{phoneNumberId}/messages", phoneNumberId)
+                    .contentType(MediaType.APPLICATION_JSON).body(body).retrieve().toBodilessEntity();
+        } catch (RestClientException e) {
+            log.warn("WhatsApp text to {} was not sent: {}", masked(to.phone()), e.getMessage());
+        }
+    }
+
     private static JdkClientHttpRequestFactory timingOutAfter(Duration timeout) {
         JdkClientHttpRequestFactory factory =
                 new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(timeout).build());

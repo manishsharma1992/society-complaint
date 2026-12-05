@@ -15,4 +15,9 @@ public class LogOnlyWhatsApp implements WhatsApp {
     public void sendTemplate(Recipient to, String template, List<String> bodyParams, String buttonParam) {
         log.info("WhatsApp not configured; would send {} to a +{}****** number", template, to.phone().substring(0, 2));
     }
+
+    @Override
+    public void sendText(Recipient to, String text) {
+        log.info("WhatsApp not configured; would send a text to a +{}****** number", to.phone().substring(0, 2));
+    }
 }

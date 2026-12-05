@@ -13,14 +13,19 @@ import com.tngtech.archunit.junit.ArchTests;
 import com.tngtech.archunit.lang.ArchRule;
 
 /**
- * Every rule that can apply to this context, all strict. Notification is a generic context with no database, no
- * REST API and no aggregate, so the rules about those building blocks have nothing to check here and are left
- * out (LAYER-01 needs an interfaces layer; BB-01/04/05/09, Spring Data repositories, NAME-01/02/04). Add a rule
- * back the moment this module gets the building block it is about.
+ * Every rule that can apply to this context, all strict. Notification is a generic context with no database and no
+ * aggregate (its only REST endpoint is Meta's webhook), so the rules about those building blocks have nothing to
+ * check here and are left out (BB-01/04/05/09, Spring Data repositories, NAME-02/04). Add a rule back the moment
+ * this module gets the building block it is about.
  */
 @AnalyzeClasses(packages = "com.mycity.runwal.notification", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
+    @ArchTest
+    static final ArchRule layeredArchitecture = LayerRules.LAYERED_ARCHITECTURE;
+    @ArchTest
+    static final ArchRule interfacesMustNotDependOnDomainOrInfrastructure =
+            LayerRules.INTERFACES_MUST_NOT_DEPEND_ON_DOMAIN_OR_INFRASTRUCTURE;
     @ArchTest
     static final ArchRule domainMustNotDependOnOuterLayers = LayerRules.DOMAIN_MUST_NOT_DEPEND_ON_OUTER_LAYERS;
     @ArchTest
@@ -47,6 +52,8 @@ class ArchitectureTest {
     static final ArchRule transactionsOnlyInApplicationServices =
             BuildingBlockRules.TRANSACTIONS_ONLY_IN_APPLICATION_SERVICES;
 
+    @ArchTest
+    static final ArchRule restControllersAreNamedController = NamingRules.REST_CONTROLLERS_ARE_NAMED_CONTROLLER;
     @ArchTest
     static final ArchRule clientsAreNamedClientOrAdapter = NamingRules.CLIENTS_ARE_NAMED_CLIENT_OR_ADAPTER;
 

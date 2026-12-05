@@ -12,4 +12,7 @@ public interface WhatsApp {
      *                    null when the template has no button or a static one
      */
     void sendTemplate(Recipient to, String template, List<String> bodyParams, String buttonParam);
+
+    /** A free-form text message; WhatsApp allows it only as an answer within 24 hours of the person's own message. */
+    void sendText(Recipient to, String text);
 }
