@@ -57,3 +57,12 @@ feed:
     # Google Cloud Translation for Marathi (Amazon dropped words). An API key restricted to the Cloud Translation
     # API. Leave unset to translate Marathi with Amazon too.
     google-api-key: ${GOOGLE_TRANSLATE_API_KEY:}
+
+# WhatsApp (Meta Cloud API) from the feed's own number and Meta app, never Garden City Seva's: an alert to the
+# moderators when a post is submitted. WHATSAPP_ALERT_PHONES lists their numbers, comma-separated (on the server
+# only). Leave the token unset to only log alerts.
+notification:
+  whatsapp:
+    access-token: ${WHATSAPP_ACCESS_TOKEN:}
+    phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+    alert-phones: ${WHATSAPP_ALERT_PHONES:}

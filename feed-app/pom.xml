@@ -24,6 +24,11 @@
       <groupId>com.mycity.runwal</groupId>
       <artifactId>feed</artifactId>
     </dependency>
+    <!-- WhatsApp alerts to the moderators, from the feed's own number -->
+    <dependency>
+      <groupId>com.mycity.runwal</groupId>
+      <artifactId>notification</artifactId>
+    </dependency>
     <!-- checks the login token on every request -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
