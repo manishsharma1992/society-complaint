@@ -63,10 +63,17 @@ sudo nano /etc/society-complaint/complaint.env
 Besides the DB and photo bucket settings, `complaint.env` holds `AUTH_SECRET` (signs login tokens; generate once
 with `openssl rand -hex 32`) and, for demos, `OTP_DEMO_CODE` (see the project README).
 
-WhatsApp (Seva only, never the feed): `WHATSAPP_ACCESS_TOKEN` (the permanent system-user token from Meta Business
+WhatsApp on Seva: `WHATSAPP_ACCESS_TOKEN` (the permanent system-user token from Meta Business
 settings), `WHATSAPP_PHONE_NUMBER_ID=1544419168744348` (the Garden City Seva number) and `WHATSAPP_LOGIN_CODES=false`
 (`true` only after Meta has verified the business and approved the `login_code` template). Without the token,
 messages are only logged. Template texts: `docs/whatsapp-templates.md`.
+
+WhatsApp on the feed: its own number and Meta app, never Seva's. In the feed server's `complaint.env`:
+`WHATSAPP_ACCESS_TOKEN` (the feed Meta app's system-user token), `WHATSAPP_PHONE_NUMBER_ID=1552893907913751` and
+`WHATSAPP_ALERT_PHONES=+91...,+91...` (the moderators' numbers, written only here). Each submitted post sends them
+the template `feed_post_waiting`, submitted in the feed's WhatsApp Manager: category Utility, language English,
+body "A new post is waiting for review. Open the moderation queue to approve or reject it.", one Visit website
+button "Open moderation" with the static URL `https://runwalltdfakepromises.com/feed/moderation`.
 
 HTTPS: at the domain's DNS provider set the `A` record `@` to the static IP (`www` is a CNAME to `@`), wait until
 `dig +short <domain>` shows the static IP, then once:

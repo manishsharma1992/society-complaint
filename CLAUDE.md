@@ -96,12 +96,14 @@ Maven multi-module (see the poms): `shared` (kernel), `architecture-rules`, one 
 `identity`, `feed`, `workforce`), two deployable Spring Boot apps and `frontend` (Angular).
 - **The complaint app and the feed are separate (decided 2026-11-18, switched 2026-11-21).** `app` is the complaint
   app, Garden City Seva at gardencityseva.com (`core`, `workforce`, `identity`, `residency`, `notification`); `feed-app` is the
-  public feed at runwalltdfakepromises.com (`feed`, `identity`, `residency`). They share no server, database, bucket,
+  public feed at runwalltdfakepromises.com (`feed`, `identity`, `residency`, `notification`). They share no server, database, bucket,
   login or link. Each Neon database holds only its app's schemas (identity and residency exist in both, separately).
 - Residency is seeded with Runwal MyCity: 10 towers, flats labelled "<tower code>-<floor><unit>", e.g. B2-503.
 - `com.mycity.runwal.integration` (in each app) holds the in-process anticorruption adapters between contexts (e.g.
   `InProcessFlatDirectory`: complaint's FlatDirectory port -> Residency); it is the only code that may see two contexts.
-- `notification` (Seva only, packaged into `app`) tells people on WhatsApp; it has no schema and no REST API.
+- `notification` tells people on WhatsApp; it has no schema and no REST API. In `app`: complaint updates and login
+  codes from the Seva number. In `feed-app`: only an alert to the moderators when a post is submitted, from the
+  feed's own number and Meta app (`WHATSAPP_ALERT_PHONES`); the two never share a number or token.
 
 ## Bounded contexts (Evans, Part IV: Strategic Design)
 
@@ -112,7 +114,7 @@ Maven multi-module (see the poms): `shared` (kernel), `architecture-rules`, one 
 | Identity & Access | `identity` | Generic | App users, OTP, scoped roles |
 | Public Feed | `feed` | Supporting | Posts, media evidence, moderation, reports, takedowns |
 | Workforce | `workforce` | Supporting | Staff shifts (clock in / clock out), hours on duty |
-| Notification | `notification` | Generic | WhatsApp complaint updates and login codes |
+| Notification | `notification` | Generic | WhatsApp complaint updates, login codes, feed moderation alerts |
 
 - Each context has its own model and its own **ubiquitous language** (Evans ch. 2). The same word may mean different things in different contexts; never share entity classes across contexts.
 - Contexts reference each other **by ID only** (e.g. `FlatId`, `UserId`), never by object reference.
@@ -274,7 +276,8 @@ and `/mr/` for search engines; both domains are verified in Google Search Consol
 2. Seva's server has 1 GB; watch its memory as use grows. Split contexts into services only when needed.
 3. WhatsApp (`notification`, design in `docs/superpowers/specs/2026-12-04-whatsapp-notifications-design.md`): built;
    to go live submit the templates (`docs/whatsapp-templates.md`) and set the env on the Seva server. Login codes
-   by WhatsApp wait for Meta business verification (`WHATSAPP_LOGIN_CODES=true`). The feed never uses this number.
+   by WhatsApp wait for Meta business verification (`WHATSAPP_LOGIN_CODES=true`). The feed never uses this number;
+   it has its own for moderation alerts (`docs/superpowers/specs/2026-12-05-feed-moderation-alerts-design.md`).
 4. Later hardening: a Content-Security-Policy header (allow the photo bucket's address for images and uploads, and
    Google Fonts for the homepage). Before the homepage is shared widely: a lawyer reviews it with the domain name,
    and the society photos (from listing sites) are replaced by residents' own or their rights confirmed.
