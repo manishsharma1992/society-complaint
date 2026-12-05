@@ -2,6 +2,8 @@ package com.mycity.runwal.notification.interfaces.rest;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -12,9 +14,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.mycity.runwal.notification.application.port.WebhookSignature;
 import com.mycity.runwal.notification.application.service.IncomingMessageService;
+import com.mycity.runwal.notification.application.service.SeenMessages;
+import java.time.Clock;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -22,11 +30,20 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 @WebMvcTest(WhatsAppWebhookController.class)
+@Import(WhatsAppWebhookControllerTest.RealMemory.class)
 @TestPropertySource(properties = "notification.whatsapp.verify-token=verify-me")
 class WhatsAppWebhookControllerTest {
 
     private static final String URL = "/notification/whatsapp/webhook";
     private static final String SIGNATURE = "X-Hub-Signature-256";
+
+    @TestConfiguration
+    static class RealMemory {
+        @Bean
+        SeenMessages seenMessages() {
+            return new SeenMessages(Clock.systemUTC(), Duration.ofMinutes(10), 100);
+        }
+    }
 
     @Autowired
     MockMvc mvc;
@@ -109,5 +126,32 @@ class WhatsAppWebhookControllerTest {
         signedPost("not json").andExpect(status().isOk());
 
         verifyNoInteractions(messages);
+    }
+
+    @Test
+    void aFailingHandlerStillGets200SoMetaDoesNotResend() throws Exception {
+        doThrow(new IllegalStateException("db timeout")).when(messages).receive(any(), any());
+
+        signedPost(TEXT).andExpect(status().isOk());
+    }
+
+    private static String textWithId(String id) {
+        return TEXT.replace("wamid.X", id);
+    }
+
+    @Test
+    void theSameMessageIdDeliveredTwiceIsHandedOnOnce() throws Exception {
+        signedPost(textWithId("wamid.A")).andExpect(status().isOk());
+        signedPost(textWithId("wamid.A")).andExpect(status().isOk());
+
+        verify(messages, times(1)).receive(any(), any());
+    }
+
+    @Test
+    void twoDifferentMessageIdsAreBothHandedOn() throws Exception {
+        signedPost(textWithId("wamid.B")).andExpect(status().isOk());
+        signedPost(textWithId("wamid.C")).andExpect(status().isOk());
+
+        verify(messages, times(2)).receive(any(), any());
     }
 }

@@ -6,9 +6,12 @@ import com.mycity.runwal.notification.application.port.WebhookSignature;
 import com.mycity.runwal.notification.application.port.WhatsApp;
 import com.mycity.runwal.notification.application.service.IncomingMessageService;
 import com.mycity.runwal.notification.application.service.NotificationService;
+import com.mycity.runwal.notification.application.service.SeenMessages;
 import com.mycity.runwal.notification.infrastructure.client.CloudApiWhatsAppClient;
 import com.mycity.runwal.notification.infrastructure.messaging.LogOnlyWhatsApp;
 import com.mycity.runwal.notification.infrastructure.security.HmacWebhookSignature;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -34,6 +37,11 @@ class NotificationConfig {
     @Bean
     IncomingMessageService incomingMessageService(IncomingMessages incomingMessages, WhatsApp whatsApp) {
         return new IncomingMessageService(incomingMessages, whatsApp);
+    }
+
+    @Bean
+    SeenMessages seenMessages() {
+        return new SeenMessages(Clock.systemUTC(), Duration.ofMinutes(10), 10_000);
     }
 
     @Bean

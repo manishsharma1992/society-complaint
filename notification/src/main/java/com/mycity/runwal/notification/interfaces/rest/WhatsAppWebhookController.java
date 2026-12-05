@@ -2,9 +2,12 @@ package com.mycity.runwal.notification.interfaces.rest;
 
 import com.mycity.runwal.notification.application.port.WebhookSignature;
 import com.mycity.runwal.notification.application.service.IncomingMessageService;
+import com.mycity.runwal.notification.application.service.SeenMessages;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,16 +26,19 @@ import tools.jackson.databind.json.JsonMapper;
 @RequestMapping("/whatsapp/webhook")
 class WhatsAppWebhookController {
 
+    private static final Logger log = LoggerFactory.getLogger(WhatsAppWebhookController.class);
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final WebhookSignature signature;
     private final IncomingMessageService messages;
+    private final SeenMessages seen;
     private final String verifyToken;
 
-    WhatsAppWebhookController(WebhookSignature signature, IncomingMessageService messages,
+    WhatsAppWebhookController(WebhookSignature signature, IncomingMessageService messages, SeenMessages seen,
                               @Value("${notification.whatsapp.verify-token:}") String verifyToken) {
         this.signature = signature;
         this.messages = messages;
+        this.seen = seen;
         this.verifyToken = verifyToken;
     }
 
@@ -62,7 +68,7 @@ class WhatsAppWebhookController {
                     for (Message m : orEmpty(change.value().messages())) {
                         if ("text".equals(m.type()) && m.from() != null && !m.from().isBlank()
                                 && m.text() != null && m.text().body() != null) {
-                            messages.receive(m.from(), m.text().body());
+                            handOn(m);
                         }
                     }
                 }
@@ -71,6 +77,18 @@ class WhatsAppWebhookController {
             // genuine but unreadable: nothing to do, and a retry would not help
         }
         return ResponseEntity.ok().build();
+    }
+
+    /** One bad message must not fail the post (Meta would resend all of it); log the class only, never the content. */
+    private void handOn(Message m) {
+        if (!seen.firstTime(m.id())) {
+            return;
+        }
+        try {
+            messages.receive(m.from(), m.text().body());
+        } catch (RuntimeException e) {
+            log.warn("Incoming WhatsApp message was not handled: {}", e.getClass().getSimpleName());
+        }
     }
 
     private static <T> List<T> orEmpty(List<T> list) {
@@ -85,7 +103,7 @@ class WhatsAppWebhookController {
 
     record Content(List<Message> messages) { }
 
-    record Message(String from, String type, Text text) { }
+    record Message(String from, String id, String type, Text text) { }
 
     record Text(String body) { }
 }
