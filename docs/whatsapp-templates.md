@@ -11,7 +11,7 @@ hi "शिकायत खोलें", mr "तक्रार उघडा". B
 No promotional words: Meta moves such templates to Marketing (costlier) or suspends the number.
 
 ## complaint_assigned (to the resident): {{1}} title, {{2}} staff member's name (sample "Raju")
-- en: {{2}} will look at your complaint "{{1}}". We'll message you again when work starts.
+- en: Your complaint "{{1}}" is now with {{2}}. We'll message you again when work starts.
 - hi: आपकी शिकायत "{{1}}" {{2}} देखेंगे। काम शुरू होते ही हम आपको फिर बताएँगे।
 - mr: तुमची तक्रार "{{1}}" {{2}} पाहतील. काम सुरू झाले की आम्ही पुन्हा कळवू.
 
