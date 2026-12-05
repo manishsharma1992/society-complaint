@@ -27,19 +27,17 @@
           <h1 id="login-title">{{ t('login.title') }}</h1>
           <p class="lead">{{ t('login.lead') }}</p>
 
+          @let message = problem() === 'expired' ? w['expired'] : problem() === 'failed' ? w['failed'] : started() ? w['waiting'] : error();
           @if (started(); as s) {
-            @if (expired()) {
-              <p class="error" role="alert">{{ t(w['expired']) }}</p>
-              <button hlmBtn size="xl" class="w-full" type="button" (click)="startWhatsApp()" [disabled]="busy()">{{ t(w['retry']) }}</button>
+            @if (problem()) {
+              <button hlmBtn size="xl" class="w-full" type="button" data-wa-focus (click)="startWhatsApp()" [disabled]="busy()">{{ t(w['retry']) }}</button>
             } @else {
               <p class="label">{{ t(w['codeLabel']) }}</p>
               <p class="wa-code num" translate="no">{{ s.code }}</p>
               <p class="help">{{ t(w['send']) }}</p>
-              <a hlmBtn size="xl" class="w-full" [href]="s.link" target="_blank" rel="noopener">{{ t(w['open']) }}</a>
-              <p class="muted" role="status" aria-live="polite">{{ t(w['waiting']) }}</p>
+              <a hlmBtn size="xl" class="w-full" [href]="s.link" target="_blank" rel="noopener" data-wa-focus>{{ t(w['open']) }}</a>
             }
           } @else {
-            <p class="error" role="alert">{{ error() ? t(error()!) : '' }}</p>
             <button hlmBtn size="xl" class="w-full" type="button" (click)="startWhatsApp()" [disabled]="busy()">
               @if (busy()) {
                 <hlm-spinner aria-hidden="true" />
@@ -47,6 +45,7 @@
               {{ t(w['start']) }}
             </button>
           }
+          <p class="muted" [class.error]="problem() || (!started() && error())" aria-live="polite">{{ message ? t(message) : '' }}</p>
           <div class="secondary">
             <button type="button" class="link press" (click)="useCode()">{{ t(w['useCode']) }}</button>
           </div>

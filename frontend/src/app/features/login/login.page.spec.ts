@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { provideTransloco } from '@jsverse/transloco';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { signal } from '@angular/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LanguageService } from '../../core/language';
@@ -13,7 +13,7 @@ import LoginPage, { WHATSAPP_TEXTS } from './login.page';
 // the tests run as the Seva build, so switch the feed-only WhatsApp login on by hand
 const texts = {
   start: 'login.whatsapp.start', codeLabel: 'login.whatsapp.codeLabel', send: 'login.whatsapp.send', open: 'login.whatsapp.open',
-  waiting: 'login.whatsapp.waiting', expired: 'login.whatsapp.expired', retry: 'login.whatsapp.retry', useCode: 'login.whatsapp.useCode',
+  waiting: 'login.whatsapp.waiting', failed: 'login.whatsapp.failed', expired: 'login.whatsapp.expired', retry: 'login.whatsapp.retry', useCode: 'login.whatsapp.useCode',
 };
 
 const started = { requestId: 'r1', code: 'ABCD-1234', expiresInSeconds: 600, link: 'https://wa.me/910000000000?text=ABCD-1234' };
@@ -108,5 +108,110 @@ describe('feed login page', () => {
     const f = render();
     await click(f, 'login.whatsapp.useCode');
     expect(el(f).querySelector('#phone')).not.toBeNull();
+  });
+
+  it('aClientErrorStopsPollingAndOffersTryAgain', async () => {
+    session.startWhatsAppLogin.mockReturnValue(of(started));
+    session.whatsAppLoginStatus.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+    const f = render();
+    await click(f, 'login.whatsapp.start');
+    vi.advanceTimersByTime(2000);
+    f.detectChanges();
+    expect(el(f).textContent).toContain('login.whatsapp.failed');
+    expect(el(f).textContent).toContain('login.whatsapp.retry');
+    session.whatsAppLoginStatus.mockClear();
+    vi.advanceTimersByTime(6000);
+    expect(session.whatsAppLoginStatus).not.toHaveBeenCalled();
+  });
+
+  it('aNetworkOrServerErrorKeepsPolling', async () => {
+    session.startWhatsAppLogin.mockReturnValue(of(started));
+    for (const status of [0, 503]) {
+      session.whatsAppLoginStatus.mockReset();
+      session.whatsAppLoginStatus.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
+      const f = render();
+      await click(f, 'login.whatsapp.start');
+      vi.advanceTimersByTime(6000);
+      expect(session.whatsAppLoginStatus).toHaveBeenCalledTimes(3);
+      f.destroy();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('sendsNoSecondStatusRequestWhileOneIsPending', async () => {
+    const pending = new Subject<unknown>();
+    session.startWhatsAppLogin.mockReturnValue(of(started));
+    session.whatsAppLoginStatus.mockReturnValue(pending);
+    const f = render();
+    await click(f, 'login.whatsapp.start');
+    vi.advanceTimersByTime(6000);
+    expect(session.whatsAppLoginStatus).toHaveBeenCalledTimes(1);
+    pending.next({ status: 'LOGGED_IN' });
+    pending.complete();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(6000);
+    expect(session.whatsAppLoginStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignoresAStatusAnswerThatArrivesAfterPollingStopped', async () => {
+    const pending = new Subject<unknown>();
+    session.startWhatsAppLogin.mockReturnValue(of(started));
+    session.whatsAppLoginStatus.mockReturnValue(pending);
+    const f = render();
+    await click(f, 'login.whatsapp.start');
+    vi.advanceTimersByTime(2000);
+    await click(f, 'login.whatsapp.useCode');
+    pending.next({ status: 'LOGGED_IN' });
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('stopsPollingWhenThePageIsDestroyed', async () => {
+    session.startWhatsAppLogin.mockReturnValue(of(started));
+    session.whatsAppLoginStatus.mockReturnValue(of({ status: 'PENDING' }));
+    const f = render();
+    await click(f, 'login.whatsapp.start');
+    f.destroy();
+    session.whatsAppLoginStatus.mockClear();
+    vi.advanceTimersByTime(6000);
+    expect(session.whatsAppLoginStatus).not.toHaveBeenCalled();
+  });
+
+  it('aLateStartAnswerAfterChoosingTheCodeFormDoesNotPoll', async () => {
+    const start = new Subject<typeof started>();
+    session.startWhatsAppLogin.mockReturnValue(start);
+    const f = render();
+    await click(f, 'login.whatsapp.start');
+    await click(f, 'login.whatsapp.useCode');
+    start.next(started);
+    vi.advanceTimersByTime(6000);
+    expect(session.whatsAppLoginStatus).not.toHaveBeenCalled();
+    expect(el(f).querySelector('#phone')).not.toBeNull();
+  });
+
+  it('movesFocusToOpenWhatsAppAndKeepsOneLiveRegion', async () => {
+    session.startWhatsAppLogin.mockReturnValue(of(started));
+    session.whatsAppLoginStatus.mockReturnValue(of({ status: 'PENDING' }));
+    const f = render();
+    document.body.appendChild(el(f));
+    const region = el(f).querySelector('[aria-live=polite]');
+    expect(region).not.toBeNull();
+    await click(f, 'login.whatsapp.start');
+    expect(document.activeElement).toBe(el(f).querySelector('a[target=_blank]'));
+    expect(el(f).querySelector('[aria-live=polite]')).toBe(region);
+    expect(region!.textContent).toContain('login.whatsapp.waiting');
+    el(f).remove();
+  });
+
+  it('focusesTryAgainWhenTheCodeExpires', async () => {
+    session.startWhatsAppLogin.mockReturnValue(of(started));
+    session.whatsAppLoginStatus.mockReturnValue(of({ status: 'EXPIRED' }));
+    const f = render();
+    document.body.appendChild(el(f));
+    await click(f, 'login.whatsapp.start');
+    vi.advanceTimersByTime(2000);
+    f.detectChanges();
+    await f.whenStable();
+    expect((document.activeElement as HTMLElement).textContent).toContain('login.whatsapp.retry');
+    el(f).remove();
   });
 });

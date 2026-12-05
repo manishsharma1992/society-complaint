@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, InjectionToken, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, InjectionToken, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { BrnInputOtp } from '@spartan-ng/brain/input-otp';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -26,6 +27,7 @@ export const WHATSAPP_TEXTS = new InjectionToken<Record<string, string> | null>(
           send: 'login.whatsapp.send',
           open: 'login.whatsapp.open',
           waiting: 'login.whatsapp.waiting',
+          failed: 'login.whatsapp.failed',
           expired: 'login.whatsapp.expired',
           retry: 'login.whatsapp.retry',
           useCode: 'login.whatsapp.useCode',
@@ -51,7 +53,10 @@ export default class LoginPage {
   protected wa = inject(WHATSAPP_TEXTS);
   protected readonly step = signal<Step>(this.wa ? 'whatsapp' : 'phone');
   protected readonly started = signal<WhatsAppLoginStarted | null>(null);
-  protected readonly expired = signal(false);
+  /** what stopped the WhatsApp login: the code ran out, or the server refused the request */
+  protected readonly problem = signal<'expired' | 'failed' | null>(null);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly phone = signal('');
   protected readonly code = signal('');
   protected readonly sentTo = signal('');
@@ -62,11 +67,15 @@ export default class LoginPage {
 
   private timer: ReturnType<typeof setInterval> | undefined;
   private poll: ReturnType<typeof setInterval> | undefined;
+  private starting: Subscription | undefined;
+  private checking: Subscription | undefined;
+  private inFlight = false;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       clearInterval(this.timer);
-      clearInterval(this.poll);
+      this.stopPolling();
+      this.starting?.unsubscribe();
     });
   }
 
@@ -120,12 +129,14 @@ export default class LoginPage {
   protected startWhatsApp(): void {
     this.busy.set(true);
     this.error.set(null);
-    this.expired.set(false);
-    this.session.startWhatsAppLogin(this.language.current()).subscribe({
+    this.problem.set(null);
+    this.started.set(null);
+    this.starting = this.session.startWhatsAppLogin(this.language.current()).subscribe({
       next: (started) => {
         this.busy.set(false);
         this.started.set(started);
         this.poll = setInterval(() => this.checkWhatsApp(started.requestId), 2000);
+        this.focusSoon();
       },
       error: (e) => {
         if (e instanceof HttpErrorResponse && e.status === 503) {
@@ -141,6 +152,8 @@ export default class LoginPage {
   }
 
   protected useCode(): void {
+    this.starting?.unsubscribe(); // a late answer must not start polling behind the code form
+    this.busy.set(false);
     this.stopPolling();
     this.step.set('phone');
   }
@@ -152,23 +165,46 @@ export default class LoginPage {
   }
 
   private checkWhatsApp(requestId: string): void {
-    this.session.whatsAppLoginStatus(requestId).subscribe({
+    if (this.inFlight) {
+      return; // the last check has not come back yet
+    }
+    this.inFlight = true;
+    this.checking = this.session.whatsAppLoginStatus(requestId).subscribe({
       next: (r) => {
+        this.inFlight = false;
         if (r.status === 'LOGGED_IN') {
           this.stopPolling();
           void this.router.navigate(['/']);
         } else if (r.status === 'EXPIRED') {
-          this.stopPolling();
-          this.expired.set(true);
+          this.stopWith('expired');
         }
       },
-      error: () => undefined, // a dropped request: the next tick tries again
+      error: (e) => {
+        this.inFlight = false;
+        const status = e instanceof HttpErrorResponse ? e.status : 0;
+        if (status !== 0 && status < 500) {
+          this.stopWith('failed'); // the server refused this request: asking again will not help
+        } // else a dropped connection or a server hiccup: the next tick tries again
+      },
     });
+  }
+
+  private stopWith(problem: 'expired' | 'failed'): void {
+    this.stopPolling();
+    this.problem.set(problem);
+    this.focusSoon();
   }
 
   private stopPolling(): void {
     clearInterval(this.poll);
     this.poll = undefined;
+    this.checking?.unsubscribe(); // an answer that arrives now is ignored
+    this.inFlight = false;
+  }
+
+  /** The button that had focus is gone: move focus to the next thing to do (marked data-wa-focus). */
+  private focusSoon(): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('[data-wa-focus]')?.focus(), { injector: this.injector });
   }
 
   protected changeNumber(): void {

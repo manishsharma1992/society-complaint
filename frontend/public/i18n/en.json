@@ -30,6 +30,7 @@
       "send": "Send this code to us on WhatsApp. It is already typed in the message.",
       "open": "Open WhatsApp",
       "waiting": "Waiting for your message",
+      "failed": "Something went wrong. Get a new code.",
       "expired": "This code has expired.",
       "retry": "Get a new code",
       "useCode": "Log in with a code instead"
