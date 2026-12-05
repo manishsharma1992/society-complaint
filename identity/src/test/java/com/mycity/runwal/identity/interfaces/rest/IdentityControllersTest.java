@@ -16,7 +16,12 @@ import com.mycity.runwal.identity.application.command.RegisterCommand;
 import com.mycity.runwal.identity.application.command.SetWhatsAppUpdatesCommand;
 import com.mycity.runwal.identity.application.command.RequestOtpCommand;
 import com.mycity.runwal.identity.application.command.RevokeRoleCommand;
+import com.mycity.runwal.identity.application.command.StartWhatsAppLoginCommand;
 import com.mycity.runwal.identity.application.command.VerifyOtpCommand;
+import com.mycity.runwal.identity.application.query.WhatsAppLoginStartedView;
+import com.mycity.runwal.identity.application.query.WhatsAppLoginStatusView;
+import com.mycity.runwal.identity.application.service.WhatsAppLoginService;
+import com.mycity.runwal.identity.application.service.WhatsAppLoginUnavailableException;
 import com.mycity.runwal.identity.application.query.FlatClaimView;
 import com.mycity.runwal.identity.application.query.ListPendingRegistrationsQuery;
 import com.mycity.runwal.identity.application.query.OtpSentView;
@@ -54,6 +59,8 @@ class IdentityControllersTest {
     @MockitoBean
     private OtpLoginService loginService;
 
+    @MockitoBean
+    private WhatsAppLoginService whatsAppLoginService;
     @MockitoBean
     private RegistrationService registrationService;
 
@@ -190,5 +197,54 @@ class IdentityControllersTest {
         mockMvc.perform(post("/identity/societies/1/users/100/roles").contentType(MediaType.APPLICATION_JSON).content("""
                                 {"role": "GUARD"}"""))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void startingAWhatsAppLogin() throws Exception {
+        given(whatsAppLoginService.start(new StartWhatsAppLoginCommand("hi", "127.0.0.1")))
+                .willReturn(new WhatsAppLoginStartedView("req-1", "K7P2-9XQM", 300, "https://wa.me/919000000009?text=x"));
+        mockMvc.perform(post("/identity/login/whatsapp").contentType(MediaType.APPLICATION_JSON).content("""
+                                {"language": "hi"}"""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.requestId").value("req-1"))
+                .andExpect(jsonPath("$.code").value("K7P2-9XQM"))
+                .andExpect(jsonPath("$.expiresInSeconds").value(300))
+                .andExpect(jsonPath("$.link").value("https://wa.me/919000000009?text=x"));
+        mockMvc.perform(post("/identity/login/whatsapp").contentType(MediaType.APPLICATION_JSON).content("""
+                                {"language": "fr"}"""))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void collectingAPendingLogin() throws Exception {
+        given(whatsAppLoginService.collect("req-1")).willReturn(new WhatsAppLoginStatusView("PENDING", null));
+        given(whatsAppLoginService.collect("req-2")).willReturn(new WhatsAppLoginStatusView("LOGGED_IN",
+                new SessionView("jwt", Instant.parse("2026-12-05T08:00:00Z"), ACTIVE)));
+        mockMvc.perform(get("/identity/login/whatsapp/req-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.session").doesNotExist());
+        mockMvc.perform(get("/identity/login/whatsapp/req-2"))
+                .andExpect(jsonPath("$.status").value("LOGGED_IN"))
+                .andExpect(jsonPath("$.session.token").value("jwt"))
+                .andExpect(jsonPath("$.session.user.status").value("ACTIVE"));
+    }
+
+    @Test
+    void whatsAppLoginOffAnswers503() throws Exception {
+        given(whatsAppLoginService.start(new StartWhatsAppLoginCommand("en", "127.0.0.1")))
+                .willThrow(new WhatsAppLoginUnavailableException());
+        mockMvc.perform(post("/identity/login/whatsapp").contentType(MediaType.APPLICATION_JSON).content("""
+                                {"language": "en"}"""))
+                .andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void tooManyWhatsAppLoginsAnswers429() throws Exception {
+        given(whatsAppLoginService.start(new StartWhatsAppLoginCommand("en", "127.0.0.1")))
+                .willThrow(new TooManyCodesException("slow down"));
+        mockMvc.perform(post("/identity/login/whatsapp").contentType(MediaType.APPLICATION_JSON).content("""
+                                {"language": "en"}"""))
+                .andExpect(status().isTooManyRequests());
     }
 }

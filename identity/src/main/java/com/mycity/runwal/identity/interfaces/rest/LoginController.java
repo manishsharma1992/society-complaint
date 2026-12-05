@@ -1,16 +1,23 @@
 package com.mycity.runwal.identity.interfaces.rest;
 
 import com.mycity.runwal.identity.application.command.RequestOtpCommand;
+import com.mycity.runwal.identity.application.command.StartWhatsAppLoginCommand;
 import com.mycity.runwal.identity.application.command.VerifyOtpCommand;
 import com.mycity.runwal.identity.application.query.OtpSentView;
 import com.mycity.runwal.identity.application.query.SessionView;
+import com.mycity.runwal.identity.application.query.WhatsAppLoginStartedView;
+import com.mycity.runwal.identity.application.query.WhatsAppLoginStatusView;
 import com.mycity.runwal.identity.application.service.OtpLoginService;
+import com.mycity.runwal.identity.application.service.WhatsAppLoginService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,9 +30,11 @@ import org.springframework.web.bind.annotation.RestController;
 class LoginController {
 
     private final OtpLoginService loginService;
+    private final WhatsAppLoginService whatsAppLogin;
 
-    LoginController(OtpLoginService loginService) {
+    LoginController(OtpLoginService loginService, WhatsAppLoginService whatsAppLogin) {
         this.loginService = loginService;
+        this.whatsAppLogin = whatsAppLogin;
     }
 
     @PostMapping("/otp")
@@ -39,6 +48,34 @@ class LoginController {
     SessionResponse verify(@Valid @RequestBody VerifyRequest request) {
         SessionView session = loginService.verify(new VerifyOtpCommand(request.phone(), request.code()));
         return new SessionResponse(session.token(), session.expiresAt(), UserResponse.from(session.user()));
+    }
+
+    /** The address is the caller's own (real behind Nginx, as in the public feed); it only limits how many requests wait. */
+    @PostMapping("/whatsapp")
+    @ResponseStatus(HttpStatus.CREATED)
+    WhatsAppStartedResponse startWhatsApp(@Valid @RequestBody WhatsAppStartRequest request, HttpServletRequest http) {
+        WhatsAppLoginStartedView started = whatsAppLogin.start(
+                new StartWhatsAppLoginCommand(request.language(), http.getRemoteAddr()));
+        return new WhatsAppStartedResponse(started.requestId(), started.code(), started.expiresInSeconds(),
+                started.link());
+    }
+
+    /** Poll until LOGGED_IN (once) or EXPIRED; an unknown id is EXPIRED. */
+    @GetMapping("/whatsapp/{requestId}")
+    WhatsAppStatusResponse collectWhatsApp(@PathVariable String requestId) {
+        WhatsAppLoginStatusView status = whatsAppLogin.collect(requestId);
+        SessionView session = status.session();
+        return new WhatsAppStatusResponse(status.status(), session == null ? null
+                : new SessionResponse(session.token(), session.expiresAt(), UserResponse.from(session.user())));
+    }
+
+    record WhatsAppStartRequest(@NotBlank @Pattern(regexp = "en|hi|mr") String language) {
+    }
+
+    record WhatsAppStartedResponse(String requestId, String code, long expiresInSeconds, String link) {
+    }
+
+    record WhatsAppStatusResponse(String status, SessionResponse session) {
     }
 
     record OtpRequest(@NotBlank @Size(max = 20) String phone) {

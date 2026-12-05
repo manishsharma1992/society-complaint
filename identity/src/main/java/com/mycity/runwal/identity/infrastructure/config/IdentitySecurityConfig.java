@@ -1,6 +1,7 @@
 package com.mycity.runwal.identity.infrastructure.config;
 
 import com.mycity.runwal.identity.application.port.AccessTokenIssuer;
+import com.mycity.runwal.identity.application.port.LoginCodeSource;
 import com.mycity.runwal.identity.application.port.OtpHasher;
 import com.mycity.runwal.identity.application.port.OtpSender;
 import com.mycity.runwal.identity.application.service.SessionService;
@@ -9,6 +10,7 @@ import com.mycity.runwal.identity.infrastructure.messaging.LogOtpSender;
 import com.mycity.runwal.identity.infrastructure.security.HmacOtpHasher;
 import com.mycity.runwal.identity.infrastructure.security.JwtAccessTokenIssuer;
 import com.mycity.runwal.identity.infrastructure.security.RandomOtpCodeSource;
+import com.mycity.runwal.identity.infrastructure.security.SecureRandomLoginCodeSource;
 import com.mycity.runwal.identity.infrastructure.security.RevokedAccessValidator;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -69,6 +71,11 @@ class IdentitySecurityConfig {
                                       @Value("${identity.otp.demo-code}") String demoCode) {
         Set<PhoneNumber> phones = demoPhones.stream().map(PhoneNumber::parse).collect(Collectors.toSet());
         return new RandomOtpCodeSource(phones, demoCode);
+    }
+
+    @Bean
+    LoginCodeSource loginCodeSource() {
+        return new SecureRandomLoginCodeSource();
     }
 
     @Bean

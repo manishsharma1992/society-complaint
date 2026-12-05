@@ -3,6 +3,7 @@ package com.mycity.runwal.identity.interfaces.rest;
 import com.mycity.runwal.identity.application.service.ActionNotAllowedException;
 import com.mycity.runwal.identity.application.service.LoginFailedException;
 import com.mycity.runwal.identity.application.service.TooManyCodesException;
+import com.mycity.runwal.identity.application.service.WhatsAppLoginUnavailableException;
 import com.mycity.runwal.shared.ddd.DomainException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -24,6 +25,13 @@ class IdentityApiExceptionHandler {
     ProblemDetail handleTooManyCodes(TooManyCodesException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, exception.getMessage());
         problem.setTitle("Too many codes requested");
+        return problem;
+    }
+
+    @ExceptionHandler(WhatsAppLoginUnavailableException.class)
+    ProblemDetail handleWhatsAppLoginOff(WhatsAppLoginUnavailableException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
+        problem.setTitle("Login by WhatsApp is off");
         return problem;
     }
 
