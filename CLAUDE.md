@@ -89,6 +89,10 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
   needs a registered business, which this personal effort avoids); until then codes
   go to the server log, and the placeholder demo numbers 9000000001-4 accept OTP_DEMO_CODE. AUTH_SECRET (env only)
   signs login tokens and hashes OTP codes.
+  The feed logs in the other way round: the person sends a code to the feed's WhatsApp number
+  (`POST /identity/login/whatsapp`, then `POST /identity/login/whatsapp/status` with `{requestId}`); no OTP is sent.
+  Codes last 5 minutes, single use, 3 pending per address, 500 in all; see
+  `docs/superpowers/specs/2026-12-05-feed-whatsapp-login-design.md`. Hindi and Marathi texts await native review.
 - Testing: JUnit 5, ArchUnit (`archunit-junit5`), Testcontainers for persistence tests
 
 ## Project structure
@@ -101,9 +105,11 @@ Maven multi-module (see the poms): `shared` (kernel), `architecture-rules`, one 
 - Residency is seeded with Runwal MyCity: 10 towers, flats labelled "<tower code>-<floor><unit>", e.g. B2-503.
 - `com.mycity.runwal.integration` (in each app) holds the in-process anticorruption adapters between contexts (e.g.
   `InProcessFlatDirectory`: complaint's FlatDirectory port -> Residency); it is the only code that may see two contexts.
-- `notification` tells people on WhatsApp; it has no schema and no REST API. In `app`: complaint updates and login
-  codes from the Seva number. In `feed-app`: only an alert to the moderators when a post is submitted, from the
-  feed's own number and Meta app (`WHATSAPP_ALERT_PHONES`); the two never share a number or token.
+- `notification` tells people on WhatsApp; it has no schema. In `app`: complaint updates and login codes from the Seva
+  number, no REST API. In `feed-app`: an alert to the moderators when a post is submitted and the login by message
+  (below), from the feed's own number and Meta app (`WHATSAPP_ALERT_PHONES`); its only REST API is Meta's webhook
+  `/notification/whatsapp/webhook` (public in `feed-app`; Seva answers incoming messages with nothing). The two apps
+  never share a number or token.
 
 ## Bounded contexts (Evans, Part IV: Strategic Design)
 

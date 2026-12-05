@@ -75,6 +75,15 @@ the template `feed_post_waiting`, submitted in the feed's WhatsApp Manager: cate
 body "A new post is waiting for review. Open the moderation queue to approve or reject it.", one Visit website
 button "Open moderation" with the static URL `https://runwalltdfakepromises.com/feed/moderation`.
 
+Feed login by WhatsApp (people send a code to the feed's number; no template or business verification needed). Also in
+the feed's `complaint.env`: `WHATSAPP_APP_SECRET` (feed Meta app, App settings, Basic; checks the webhook signature),
+`WHATSAPP_VERIFY_TOKEN` (a random string you choose, e.g. `openssl rand -hex 16`) and `WHATSAPP_LOGIN_NUMBER` (the
+feed's number in digits with 91, for the wa.me link). Login answers 503 until the number is set; without
+`WHATSAPP_ACCESS_TOKEN` it still works, but the replies are only logged. In the feed Meta app: WhatsApp,
+Configuration, Webhook: callback URL `https://runwalltdfakepromises.com/api/notification/whatsapp/webhook`, verify
+token as in the env; subscribe the `messages` field; probably switch the app from Development to Live (needs the
+privacy policy URL, which the feed has). Seva ignores incoming messages and keeps that path behind login.
+
 HTTPS: at the domain's DNS provider set the `A` record `@` to the static IP (`www` is a CNAME to `@`), wait until
 `dig +short <domain>` shows the static IP, then once:
 

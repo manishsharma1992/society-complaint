@@ -23,6 +23,8 @@ Ubiquitous language: Post, Evidence (a media item), Moderation, Report, Reaction
 - Moderators: SOCIETY_ADMIN for now. Add a scoped MODERATOR role in Identity only when the committee asks for it.
 - A submitted post alerts the numbers in `WHATSAPP_ALERT_PHONES` on WhatsApp (`feed-app` `FeedPostAlerts`), without
   author or text; see `docs/superpowers/specs/2026-12-05-feed-moderation-alerts-design.md`.
+- Members log in by sending a code to the feed's WhatsApp number (webhook in `notification`); see
+  `docs/superpowers/specs/2026-12-05-feed-whatsapp-login-design.md`.
 - Content policy, shown to authors before they post and checked by moderators:
   - factual and documented: what, where (tower or common area), when, and what was promised (brochure, agreement,
     approved plan) versus what exists
