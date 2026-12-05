@@ -6,6 +6,8 @@ import static org.mockito.Mockito.verify;
 
 import com.mycity.runwal.feed.domain.event.PostSubmitted;
 import com.mycity.runwal.feed.domain.model.post.PostId;
+import com.mycity.runwal.identity.application.service.WhatsAppLoginService;
+import com.mycity.runwal.notification.application.port.IncomingMessages;
 import com.mycity.runwal.notification.application.service.NotificationService;
 import com.mycity.runwal.notification.domain.model.notice.NoticeKind;
 import com.mycity.runwal.shared.id.SocietyId;
@@ -36,10 +38,13 @@ class FeedPostAlertsTest {
     @Test
     void theFeedAppHasEverythingTheNotificationModuleNeeds() {
         new ApplicationContextRunner()
-                .withUserConfiguration(NotificationModule.class, FeedRecipients.class, FeedPostAlerts.class)
+                .withBean(WhatsAppLoginService.class, () -> mock(WhatsAppLoginService.class))
+                .withUserConfiguration(NotificationModule.class, FeedRecipients.class, FeedPostAlerts.class,
+                        WhatsAppLoginMessages.class)
                 .run(app -> {
                     assertThat(app).hasNotFailed();
-                    assertThat(app).hasSingleBean(NotificationService.class).hasSingleBean(FeedPostAlerts.class);
+                    assertThat(app).hasSingleBean(NotificationService.class).hasSingleBean(FeedPostAlerts.class)
+                            .hasSingleBean(IncomingMessages.class);
                 });
     }
 }

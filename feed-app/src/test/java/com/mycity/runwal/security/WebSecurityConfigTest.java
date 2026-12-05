@@ -1,6 +1,7 @@
 package com.mycity.runwal.security;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -28,6 +29,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Runs the real security filter chain in front of two test endpoints. */
@@ -55,6 +57,11 @@ class WebSecurityConfigTest {
         mockMvc.perform(get("/feed/share/probe")).andExpect(status().isOk());
         mockMvc.perform(get("/feed/public/probe").header("Authorization", "Bearer " + token(KEY, Instant.now().plusSeconds(60))))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void theWebhookIsPublic() throws Exception {
+        mockMvc.perform(post("/notification/whatsapp/webhook")).andExpect(status().isOk());
     }
 
     @Test
@@ -123,6 +130,11 @@ class WebSecurityConfigTest {
 
         @GetMapping("/identity/login/probe")
         String publicProbe() {
+            return "public";
+        }
+
+        @PostMapping("/notification/whatsapp/webhook")
+        String webhookProbe() {
             return "public";
         }
 

@@ -36,6 +36,10 @@ identity:
     # Leave OTP_DEMO_CODE unset to turn demo logins off.
     demo-code: ${OTP_DEMO_CODE:}
     demo-phones: 9000000001,9000000002,9000000003,9000000004
+  # Log in by sending a code on WhatsApp to this number (digits with country code). Unset: that login is off.
+  whatsapp-login:
+    number: ${WHATSAPP_LOGIN_NUMBER:}
+    site: runwalltdfakepromises.com
 
 # Lightsail Object Storage bucket for feed photos and videos (private; reached only through presigned links)
 photos:
@@ -66,3 +70,7 @@ notification:
     access-token: ${WHATSAPP_ACCESS_TOKEN:}
     phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
     alert-phones: ${WHATSAPP_ALERT_PHONES:}
+    # Meta's webhook for messages people send to this number: the app secret signs every POST (without it nothing is
+    # accepted); the verify token answers Meta's one-time GET check.
+    app-secret: ${WHATSAPP_APP_SECRET:}
+    verify-token: ${WHATSAPP_VERIFY_TOKEN:}
