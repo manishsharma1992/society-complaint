@@ -60,8 +60,11 @@ public class WhatsAppLoginService {
         if (logins.count() >= MAX_PENDING || logins.countFrom(command.address()) >= MAX_PENDING_PER_ADDRESS) {
             throw new TooManyCodesException("Too many login requests; try again in a few minutes");
         }
-        WhatsAppLogin login = WhatsAppLogin.request(codeSource.newRequestId(), codeSource.newCode(), language,
-                command.address(), now);
+        LoginCode code = codeSource.newCode();
+        while (logins.findByCode(code).isPresent()) {
+            code = codeSource.newCode();
+        }
+        WhatsAppLogin login = WhatsAppLogin.request(codeSource.newRequestId(), code, language, command.address(), now);
         logins.save(login);
         String message = "Log me in to " + settings.site() + ": " + login.code().display();
         String link = "https://wa.me/" + settings.number() + "?text="
@@ -111,11 +114,16 @@ public class WhatsAppLoginService {
         if (login.confirmedBy().isEmpty()) {
             return new WhatsAppLoginStatusView("PENDING", null);
         }
-        logins.remove(login);
-        AppUser user = users.findByPhone(login.confirmedBy().get()).orElseThrow();
+        // The user row may not be committed yet (confirm commits after it returns): stay PENDING, lose nothing.
+        Optional<AppUser> owner = users.findByPhone(login.confirmedBy().get());
+        if (owner.isEmpty()) {
+            return new WhatsAppLoginStatusView("PENDING", null);
+        }
+        AppUser user = owner.get();
         Instant expiresAt = now.plus(OtpLoginService.SESSION_VALIDITY);
-        return new WhatsAppLoginStatusView("LOGGED_IN",
-                new SessionView(tokenIssuer.issue(user, now, expiresAt), expiresAt, UserView.of(user)));
+        SessionView session = new SessionView(tokenIssuer.issue(user, now, expiresAt), expiresAt, UserView.of(user));
+        logins.remove(login);
+        return new WhatsAppLoginStatusView("LOGGED_IN", session);
     }
 
     /** Hindi and Marathi texts are plain translations awaiting review by native speakers. */

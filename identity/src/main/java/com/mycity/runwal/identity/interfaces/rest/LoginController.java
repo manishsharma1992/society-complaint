@@ -16,8 +16,6 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -60,16 +58,19 @@ class LoginController {
                 started.link());
     }
 
-    /** Poll until LOGGED_IN (once) or EXPIRED; an unknown id is EXPIRED. */
-    @GetMapping("/whatsapp/{requestId}")
-    WhatsAppStatusResponse collectWhatsApp(@PathVariable String requestId) {
-        WhatsAppLoginStatusView status = whatsAppLogin.collect(requestId);
+    /** Poll until LOGGED_IN (once) or EXPIRED; an unknown id is EXPIRED. The id travels in the body so no access log sees it. */
+    @PostMapping("/whatsapp/status")
+    WhatsAppStatusResponse collectWhatsApp(@Valid @RequestBody WhatsAppStatusRequest request) {
+        WhatsAppLoginStatusView status = whatsAppLogin.collect(request.requestId());
         SessionView session = status.session();
         return new WhatsAppStatusResponse(status.status(), session == null ? null
                 : new SessionResponse(session.token(), session.expiresAt(), UserResponse.from(session.user())));
     }
 
     record WhatsAppStartRequest(@NotBlank @Pattern(regexp = "en|hi|mr") String language) {
+    }
+
+    record WhatsAppStatusRequest(@NotBlank @Size(max = 100) String requestId) {
     }
 
     record WhatsAppStartedResponse(String requestId, String code, long expiresInSeconds, String link) {

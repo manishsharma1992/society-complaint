@@ -7,6 +7,7 @@ import com.mycity.runwal.identity.application.command.StartWhatsAppLoginCommand;
 import com.mycity.runwal.identity.application.port.LoginCodeSource;
 import com.mycity.runwal.identity.application.query.WhatsAppLoginStartedView;
 import com.mycity.runwal.identity.application.query.WhatsAppLoginStatusView;
+import com.mycity.runwal.identity.domain.model.user.AppUser;
 import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
 import com.mycity.runwal.identity.domain.model.user.UserStatus;
 import com.mycity.runwal.identity.domain.model.whatsapplogin.LoginCode;
@@ -101,14 +102,23 @@ class WhatsAppLoginServiceTest {
     private final WhatsAppLoginService service = serviceFor("919000000009");
 
     private WhatsAppLoginService serviceFor(String number) {
-        return new WhatsAppLoginService(repository, users, codeSource,
-                (user, issuedAt, expiresAt) -> "token-for-" + user.id().value() + "-" + user.status(), clock,
-                new WhatsAppLoginSettings(number, SITE));
+        return serviceFor(number, SITE);
     }
 
+    private WhatsAppLoginService serviceFor(String number, String site) {
+        return new WhatsAppLoginService(repository, users, codeSource,
+                (user, issuedAt, expiresAt) -> "token-for-" + user.id().value() + "-" + user.status(), clock,
+                new WhatsAppLoginSettings(number, site));
+    }
+
+    /** A different valid code for every n (n written in base 31). */
     private static String unique(int n) {
         String letters = LoginCode.ALPHABET;
-        return "" + letters.charAt(n % 20) + letters.charAt(n / 20 % 20) + "AAAAAA";
+        StringBuilder code = new StringBuilder();
+        for (int i = 0; i < 8; i++, n /= letters.length()) {
+            code.append(letters.charAt(n % letters.length()));
+        }
+        return code.toString();
     }
 
     private WhatsAppLoginStartedView start(String language, String address) {
@@ -129,6 +139,32 @@ class WhatsAppLoginServiceTest {
     void withoutANumberWhatsAppLoginIsUnavailable() {
         assertThatThrownBy(() -> serviceFor("").start(new StartWhatsAppLoginCommand("en", "1.1.1.1")))
                 .isInstanceOf(WhatsAppLoginUnavailableException.class);
+    }
+
+    @Test
+    void withoutASiteWhatsAppLoginIsUnavailable() {
+        assertThatThrownBy(() -> serviceFor("919000000009", " ").start(new StartWhatsAppLoginCommand("en", "1.1.1.1")))
+                .isInstanceOf(WhatsAppLoginUnavailableException.class);
+    }
+
+    @Test
+    void aCodeAlreadyPendingIsNotHandedOutAgain() {
+        codes.add("K7P29XQM");
+        codes.add("BBBBBBBB");
+        start("en", "1.1.1.1");
+        assertThat(start("en", "2.2.2.2").code()).isEqualTo("BBBB-BBBB");
+    }
+
+    @Test
+    void aConfirmedLoginWhoseUserIsNotSavedYetStaysPending() {
+        String id = start("en", "1.1.1.1").requestId();
+        stored.get(id).confirm(PhoneNumber.parse(FROM), now);
+        assertThat(service.collect(id).status()).isEqualTo("PENDING");
+        assertThat(stored).containsKey(id);
+        service.confirm(FROM, "no code here");
+        users.save(AppUser.verified(users.nextId(), PhoneNumber.parse(FROM), now));
+        assertThat(service.collect(id).status()).isEqualTo("LOGGED_IN");
+        assertThat(stored).doesNotContainKey(id);
     }
 
     @Test
@@ -200,7 +236,7 @@ class WhatsAppLoginServiceTest {
     void theReplyIsInThePagesLanguage() {
         start("mr", "1.1.1.1");
         assertThat(service.confirm(FROM, "K7P2-9XQM")).hasValueSatisfying(
-                reply -> assertThat(reply).contains(SITE).contains("लॉग इन"));
+                reply -> assertThat(reply).contains(SITE).contains("तुम्ही"));
     }
 
     @Test

@@ -220,14 +220,19 @@ class IdentityControllersTest {
         given(whatsAppLoginService.collect("req-1")).willReturn(new WhatsAppLoginStatusView("PENDING", null));
         given(whatsAppLoginService.collect("req-2")).willReturn(new WhatsAppLoginStatusView("LOGGED_IN",
                 new SessionView("jwt", Instant.parse("2026-12-05T08:00:00Z"), ACTIVE)));
-        mockMvc.perform(get("/identity/login/whatsapp/req-1"))
+        mockMvc.perform(post("/identity/login/whatsapp/status").contentType(MediaType.APPLICATION_JSON).content("""
+                                {"requestId": "req-1"}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.session").doesNotExist());
-        mockMvc.perform(get("/identity/login/whatsapp/req-2"))
+        mockMvc.perform(post("/identity/login/whatsapp/status").contentType(MediaType.APPLICATION_JSON).content("""
+                                {"requestId": "req-2"}"""))
                 .andExpect(jsonPath("$.status").value("LOGGED_IN"))
                 .andExpect(jsonPath("$.session.token").value("jwt"))
                 .andExpect(jsonPath("$.session.user.status").value("ACTIVE"));
+        mockMvc.perform(post("/identity/login/whatsapp/status").contentType(MediaType.APPLICATION_JSON).content("""
+                                {"requestId": " "}"""))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
