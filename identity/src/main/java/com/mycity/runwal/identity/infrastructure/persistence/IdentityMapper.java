@@ -24,7 +24,7 @@ final class IdentityMapper {
         return new AppUser(new UserId(entity.id), new PhoneNumber(entity.phone), entity.createdAt, entity.name,
                 entity.status, claim, entity.rejectionReason,
                 entity.roles.stream().map(IdentityMapper::toRole).toList(), entity.platformOwner,
-                entity.whatsappUpdatesAt, Language.from(entity.language));
+                entity.whatsappUpdatesAt, entity.whatsappStoppedAt, Language.from(entity.language));
     }
 
     static AppUserJpaEntity toNewEntity(AppUser user) {
@@ -44,7 +44,8 @@ final class IdentityMapper {
         entity.claimFlatId = user.claim().map(c -> c.flatId().value()).orElse(null);
         entity.claimOccupancy = user.claim().map(FlatClaim::occupancy).orElse(null);
         entity.rejectionReason = user.rejectionReason().orElse(null);
-        entity.whatsappUpdatesAt = user.whatsappUpdatesSince().orElse(null);
+        entity.whatsappUpdatesAt = user.whatsappConsentGivenAt().orElse(null);
+        entity.whatsappStoppedAt = user.whatsappUpdatesStoppedAt().orElse(null);
         entity.language = user.language().code();
         List<RoleAssignment> roles = user.roles();
         entity.roles.removeIf(stored -> !roles.contains(toRole(stored)));

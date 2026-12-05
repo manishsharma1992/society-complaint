@@ -65,7 +65,7 @@ public class RegistrationService {
             if (command.on()) {
                 user.turnOnWhatsAppUpdates(language, clock.instant());
             } else {
-                user.turnOffWhatsAppUpdates();
+                user.turnOffWhatsAppUpdates(clock.instant());
             }
             users.save(user);
             return UserView.of(user);

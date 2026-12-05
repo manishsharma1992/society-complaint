@@ -58,6 +58,9 @@ class AppUserJpaEntity {
     @Column(name = "whatsapp_updates_at")
     Instant whatsappUpdatesAt;
 
+    @Column(name = "whatsapp_stopped_at")
+    Instant whatsappStoppedAt;
+
     @Column(nullable = false, length = 2)
     String language = "en";
 

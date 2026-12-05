@@ -249,6 +249,7 @@ class IdentityServicesTest {
 
         UserView off = registrations.setWhatsAppUpdates(new SetWhatsAppUpdatesCommand(false, "mr")).orElseThrow();
         assertThat(off.whatsappUpdates()).isFalse();
+        assertThat(users.stored.get(caller).whatsappConsentGivenAt()).contains(START);
         assertThatThrownBy(() -> registrations.setWhatsAppUpdates(new SetWhatsAppUpdatesCommand(true, "fr")))
                 .isInstanceOf(InvalidIdentityException.class);
     }

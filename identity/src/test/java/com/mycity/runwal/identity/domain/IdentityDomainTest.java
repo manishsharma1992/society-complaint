@@ -236,12 +236,24 @@ class IdentityDomainTest {
         }
 
         @Test
-        void turningOffClearsConsentAndKeepsTheLanguage() {
+        void turningOffKeepsTheConsentRecordAndTheLanguage() {
             user.turnOnWhatsAppUpdates(Language.HI, NOW);
-            user.turnOffWhatsAppUpdates();
+            user.turnOffWhatsAppUpdates(NOW.plusSeconds(60));
 
             assertThat(user.whatsappUpdatesSince()).isEmpty();
+            assertThat(user.whatsappConsentGivenAt()).contains(NOW);
+            assertThat(user.whatsappUpdatesStoppedAt()).contains(NOW.plusSeconds(60));
             assertThat(user.language()).isEqualTo(Language.HI);
+        }
+
+        @Test
+        void turningOnAgainStartsANewConsent() {
+            user.turnOnWhatsAppUpdates(Language.HI, NOW);
+            user.turnOffWhatsAppUpdates(NOW.plusSeconds(60));
+            user.turnOnWhatsAppUpdates(Language.HI, NOW.plusSeconds(120));
+
+            assertThat(user.whatsappUpdatesSince()).contains(NOW.plusSeconds(120));
+            assertThat(user.whatsappUpdatesStoppedAt()).isEmpty();
         }
 
         @Test

@@ -38,6 +38,7 @@ public class AppUser extends AbstractAggregateRoot {
     private String rejectionReason;
     private final boolean platformOwner;
     private Instant whatsappUpdatesAt;
+    private Instant whatsappStoppedAt;
     private Language language;
 
     public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, FlatClaim claim,
@@ -51,17 +52,19 @@ public class AppUser extends AbstractAggregateRoot {
      */
     public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, FlatClaim claim,
                    String rejectionReason, List<RoleAssignment> roles, boolean platformOwner) {
-        this(id, phone, createdAt, name, status, claim, rejectionReason, roles, platformOwner, null, Language.EN);
+        this(id, phone, createdAt, name, status, claim, rejectionReason, roles, platformOwner, null, null, Language.EN);
     }
 
     /**
-     * @param whatsappUpdatesAt when the user agreed to WhatsApp updates; null while they have not (or turned them off)
+     * @param whatsappUpdatesAt when the user last agreed to WhatsApp updates; null if they never did
+     * @param whatsappStoppedAt when they turned them off after that; null while they are on
      */
     public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, FlatClaim claim,
                    String rejectionReason, List<RoleAssignment> roles, boolean platformOwner,
-                   Instant whatsappUpdatesAt, Language language) {
+                   Instant whatsappUpdatesAt, Instant whatsappStoppedAt, Language language) {
         this.platformOwner = platformOwner;
         this.whatsappUpdatesAt = whatsappUpdatesAt;
+        this.whatsappStoppedAt = whatsappStoppedAt;
         this.language = Objects.requireNonNull(language, "language");
         this.id = Objects.requireNonNull(id, "id");
         this.phone = Objects.requireNonNull(phone, "phone");
@@ -156,15 +159,28 @@ public class AppUser extends AbstractAggregateRoot {
     public void turnOnWhatsAppUpdates(Language inLanguage, Instant at) {
         this.language = Objects.requireNonNull(inLanguage, "language");
         this.whatsappUpdatesAt = Objects.requireNonNull(at, "at");
+        this.whatsappStoppedAt = null;
     }
 
-    public void turnOffWhatsAppUpdates() {
-        this.whatsappUpdatesAt = null;
+    /** Withdraws consent; when they had agreed stays on record (DPDP: proof of consent for what was sent). */
+    public void turnOffWhatsAppUpdates(Instant at) {
+        if (whatsappUpdatesSince().isPresent()) {
+            this.whatsappStoppedAt = Objects.requireNonNull(at, "at");
+        }
     }
 
     /** When the user agreed to WhatsApp updates; empty if they get none. */
     public Optional<Instant> whatsappUpdatesSince() {
+        return whatsappStoppedAt == null ? Optional.ofNullable(whatsappUpdatesAt) : Optional.empty();
+    }
+
+    /** When the user last agreed to WhatsApp updates, even if they have turned them off since. */
+    public Optional<Instant> whatsappConsentGivenAt() {
         return Optional.ofNullable(whatsappUpdatesAt);
+    }
+
+    public Optional<Instant> whatsappUpdatesStoppedAt() {
+        return Optional.ofNullable(whatsappStoppedAt);
     }
 
     public Language language() {

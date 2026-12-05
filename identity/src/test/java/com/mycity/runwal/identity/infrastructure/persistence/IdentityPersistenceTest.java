@@ -118,11 +118,14 @@ class IdentityPersistenceTest {
         AppUser loaded = users.findById(user.id()).orElseThrow();
         assertThat(loaded.whatsappUpdatesSince()).contains(NOW);
         assertThat(loaded.language()).isEqualTo(Language.MR);
-        loaded.turnOffWhatsAppUpdates();
+        loaded.turnOffWhatsAppUpdates(NOW.plusSeconds(60));
         users.save(loaded);
         flushAndClear();
 
-        assertThat(users.findById(user.id()).orElseThrow().whatsappUpdatesSince()).isEmpty();
+        AppUser stopped = users.findById(user.id()).orElseThrow();
+        assertThat(stopped.whatsappUpdatesSince()).isEmpty();
+        assertThat(stopped.whatsappConsentGivenAt()).contains(NOW);
+        assertThat(stopped.whatsappUpdatesStoppedAt()).contains(NOW.plusSeconds(60));
         assertThat(users.findById(new UserId(1)).orElseThrow().language()).isEqualTo(Language.EN);
     }
 
