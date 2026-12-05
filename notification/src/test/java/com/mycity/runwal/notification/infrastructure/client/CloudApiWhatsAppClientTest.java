@@ -53,6 +53,20 @@ class CloudApiWhatsAppClientTest {
     }
 
     @Test
+    void aTemplateWithoutValuesOrButtonSendsNoComponents() {
+        server.expect(requestTo(MESSAGES_URL))
+                .andExpect(content().json("""
+                        {"messaging_product": "whatsapp", "to": "919000000001", "type": "template",
+                         "template": {"name": "feed_post_waiting", "language": {"code": "en"}}}""",
+                        JsonCompareMode.STRICT))
+                .andRespond(withSuccess());
+
+        client.sendTemplate(new Recipient("919000000001", "en"), "feed_post_waiting", List.of(), null);
+
+        server.verify();
+    }
+
+    @Test
     void anExpiredTokenIsLoggedNotThrown() {
         server.expect(requestTo(MESSAGES_URL)).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
 

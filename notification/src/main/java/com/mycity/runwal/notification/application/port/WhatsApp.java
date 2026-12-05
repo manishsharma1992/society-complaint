@@ -7,8 +7,9 @@ import java.util.List;
 public interface WhatsApp {
 
     /**
-     * @param bodyParams  the template's {{1}}, {{2}}, ... in order
-     * @param buttonParam the dynamic end of the template's one button (a complaint id, or the login code)
+     * @param bodyParams  the template's {{1}}, {{2}}, ... in order; empty when it has none
+     * @param buttonParam the dynamic end of the template's one button (a complaint id, or the login code);
+     *                    null when the template has no button or a static one
      */
     void sendTemplate(Recipient to, String template, List<String> bodyParams, String buttonParam);
 }

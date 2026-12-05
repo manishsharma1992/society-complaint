@@ -5,6 +5,7 @@ import com.mycity.runwal.notification.application.port.WhatsApp;
 import com.mycity.runwal.notification.application.service.NotificationService;
 import com.mycity.runwal.notification.infrastructure.client.CloudApiWhatsAppClient;
 import com.mycity.runwal.notification.infrastructure.messaging.LogOnlyWhatsApp;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,7 +23,8 @@ class NotificationConfig {
     }
 
     @Bean
-    NotificationService notificationService(Recipients recipients, WhatsApp whatsApp) {
-        return new NotificationService(recipients, whatsApp);
+    NotificationService notificationService(Recipients recipients, WhatsApp whatsApp,
+                                            @Value("${notification.whatsapp.alert-phones:}") String alertPhones) {
+        return new NotificationService(recipients, whatsApp, List.of(alertPhones.split(",")));
     }
 }

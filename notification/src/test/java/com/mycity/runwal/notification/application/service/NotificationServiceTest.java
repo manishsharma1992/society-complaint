@@ -21,7 +21,7 @@ class NotificationServiceTest {
     private final Map<UserId, Recipient> optedIn = Map.of(new UserId(10), new Recipient("919876543210", "mr"));
     private final NotificationService service = new NotificationService(
             user -> Optional.ofNullable(optedIn.get(user)),
-            (to, template, params, button) -> sent.add(new Sent(to, template, params, button)));
+            (to, template, params, button) -> sent.add(new Sent(to, template, params, button)), List.of());
 
     @Test
     void anOptedInUserIsToldInTheirLanguage() {
@@ -44,5 +44,25 @@ class NotificationServiceTest {
 
         assertThat(sent).containsExactly(new Sent(new Recipient("919000000001", "en"), "login_code",
                 List.of("123456"), "123456"));
+    }
+
+    @Test
+    void anAlertGoesToEveryAlertPhoneInEnglishWithoutValues() {
+        NotificationService alerting = new NotificationService(user -> Optional.empty(),
+                (to, template, params, button) -> sent.add(new Sent(to, template, params, button)),
+                List.of(" +91 90000 00001", "", "919000000002 "));
+
+        alerting.alert(NoticeKind.FEED_POST_WAITING);
+
+        assertThat(sent).containsExactly(
+                new Sent(new Recipient("919000000001", "en"), "feed_post_waiting", List.of(), null),
+                new Sent(new Recipient("919000000002", "en"), "feed_post_waiting", List.of(), null));
+    }
+
+    @Test
+    void withoutAlertPhonesNobodyIsAlerted() {
+        service.alert(NoticeKind.FEED_POST_WAITING);
+
+        assertThat(sent).isEmpty();
     }
 }
