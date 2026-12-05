@@ -65,4 +65,15 @@ class NotificationServiceTest {
 
         assertThat(sent).isEmpty();
     }
+
+    @Test
+    void anAlertPhoneWithoutTheCountryCodeIsAnIndianNumber() {
+        NotificationService alerting = new NotificationService(user -> Optional.empty(),
+                (to, template, params, button) -> sent.add(new Sent(to, template, params, button)),
+                List.of("90000 00001"));
+
+        alerting.alert(NoticeKind.FEED_POST_WAITING);
+
+        assertThat(sent).extracting(Sent::to).containsExactly(new Recipient("919000000001", "en"));
+    }
 }

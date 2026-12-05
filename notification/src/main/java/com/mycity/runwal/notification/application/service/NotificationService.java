@@ -27,7 +27,9 @@ public class NotificationService {
         this.recipients = recipients;
         this.whatsApp = whatsApp;
         this.alertPhones = alertPhones.stream().map(phone -> phone.replaceAll("[^0-9]", ""))
-                .filter(phone -> !phone.isEmpty()).toList();
+                .filter(phone -> !phone.isEmpty())
+                .map(phone -> phone.length() == 10 ? "91" + phone : phone) // a bare mobile number is Indian
+                .toList();
     }
 
     /** Sends nothing to a user who did not agree to WhatsApp updates. */
