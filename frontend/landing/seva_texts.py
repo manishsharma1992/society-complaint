@@ -67,6 +67,7 @@ TEXTS = {
         "close_title": "Something at home or downstairs needs fixing? Sign in and tell us.", "foot_menu": "On this page",
         "foot_legal": "Legal", "foot_privacy": "Privacy Policy", "foot_terms": "Terms of Use", "foot_grievance": "Grievance Redressal",
         "foot_place": "Runwal Garden City, Kalyan-Shil Road, Dombivli East, Thane, Maharashtra.",
+        "foot_operator": "Run by Garden City Seva, an Udyam-registered micro enterprise. Contact:",
     },
     "hi": {
         "path": "/hi/", "og_locale": "hi_IN",
@@ -131,6 +132,7 @@ TEXTS = {
         "close_title": "घर में या नीचे कुछ ठीक करवाना है? साइन इन करें और बताइए।", "foot_menu": "इस पेज पर",
         "foot_legal": "कानूनी जानकारी", "foot_privacy": "गोपनीयता नीति", "foot_terms": "उपयोग की शर्तें", "foot_grievance": "शिकायत निवारण",
         "foot_place": "रनवाल गार्डन सिटी, कल्याण-शिल रोड, डोंबिवली पूर्व, ठाणे, महाराष्ट्र।",
+        "foot_operator": "संचालक: गार्डन सिटी सेवा, उद्यम में पंजीकृत सूक्ष्म उद्यम। संपर्क:",
     },
     "mr": {
         "path": "/mr/", "og_locale": "mr_IN",
@@ -195,5 +197,6 @@ TEXTS = {
         "close_title": "घरात किंवा खाली काही दुरुस्त करायचंय? साइन इन करा आणि सांगा.", "foot_menu": "या पानावर",
         "foot_legal": "कायदेशीर माहिती", "foot_privacy": "गोपनीयता धोरण", "foot_terms": "वापराच्या अटी", "foot_grievance": "तक्रार निवारण",
         "foot_place": "रनवाल गार्डन सिटी, कल्याण-शीळ रोड, डोंबिवली पूर्व, ठाणे, महाराष्ट्र.",
+        "foot_operator": "संचालक: गार्डन सिटी सेवा, उद्यम नोंदणीकृत सूक्ष्म उद्योग. संपर्क:",
     },
 }

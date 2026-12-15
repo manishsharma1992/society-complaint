@@ -72,7 +72,7 @@ We do not use cookies for tracking. The app keeps your sign-in and your language
 In accordance with the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021:
 
 **Grievance Officer**: To be announced
-**Email**: To be announced
+**Email**: gardencityseva@gmail.com
 **Contact**: To be announced
 
 Grievances about this app or these policies will be acknowledged within 24 hours and resolved within 7 days, subject to applicable law. Maintenance problems should be raised as complaints in the app.
@@ -135,7 +135,7 @@ Grievances about this app or these policies will be acknowledged within 24 hours
 सूचना प्रौद्योगिकी (मध्यस्थ दिशानिर्देश और डिजिटल मीडिया आचार संहिता) नियम, 2021 के अनुसार:
 
 **शिकायत अधिकारी**: जल्द घोषित किया जाएगा
-**ईमेल**: जल्द घोषित किया जाएगा
+**ईमेल**: gardencityseva@gmail.com
 **संपर्क**: जल्द घोषित किया जाएगा
 
 इस ऐप या इन नीतियों से जुड़ी शिकायतों की प्राप्ति 24 घंटे के भीतर स्वीकार की जाएगी और लागू कानून के अधीन 7 दिनों के भीतर उनका निपटारा किया जाएगा। मेंटेनेंस की समस्याएँ ऐप में शिकायत के रूप में दर्ज करें।
@@ -198,7 +198,7 @@ Grievances about this app or these policies will be acknowledged within 24 hours
 माहिती तंत्रज्ञान (मध्यस्थ मार्गदर्शक तत्त्वे आणि डिजिटल माध्यम आचारसंहिता) नियम, 2021 नुसार:
 
 **तक्रार अधिकारी**: लवकरच जाहीर केले जाईल
-**ईमेल**: लवकरच जाहीर केले जाईल
+**ईमेल**: gardencityseva@gmail.com
 **संपर्क**: लवकरच जाहीर केले जाईल
 
 या ॲपबद्दल किंवा या धोरणांबद्दलच्या तक्रारींची पोच 24 तासांत दिली जाईल आणि लागू कायद्याच्या अधीन राहून 7 दिवसांत त्यांचे निराकरण केले जाईल. मेंटेनन्सच्या समस्या ॲपमध्ये तक्रार म्हणून नोंदवा.
