@@ -13,10 +13,10 @@
     "title": "Sign in",
     "lead": "Raise complaints with photos and follow them until fixed.",
     "phoneLabel": "Mobile number",
-    "phoneHelp": "We will send a 6-digit code by SMS.",
+    "phoneHelp": "We will send a 6-digit code on WhatsApp.",
     "sendCode": "Send code",
     "codeTitle": "Enter the code",
-    "codeSentTo": "Sent to {{phone}}",
+    "codeSentTo": "Sent on WhatsApp to {{phone}}",
     "codeLabel": "6-digit code",
     "verify": "Sign in",
     "resendIn": "New code in {{seconds}} s",
@@ -422,7 +422,7 @@
     "more": "Still stuck? Ask your society office or tower admin.",
     "start": {
       "title": "Getting started",
-      "1": "Sign in with your mobile number: we send a 6-digit code by SMS. It signs you in as soon as you type the last digit.",
+      "1": "Sign in with your mobile number: we send a 6-digit code on WhatsApp. It signs you in as soon as you type the last digit.",
       "2": "The first time, tell us your name and your flat (tower, floor, flat; owner or tenant) and send it for approval. The society admin checks it, usually within a day.",
       "3": "Choose English, हिन्दी or मराठी at the top of any screen. The app remembers it on this phone.",
       "4": "Use the tabs at the bottom (or at the top on a computer). Your profile, this help and sign out are under Profile."

@@ -6,4 +6,7 @@ import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
 public interface OtpCodeSource {
 
     String newCode(PhoneNumber phone);
+
+    /** Demo numbers may belong to real people: no code is ever sent to them. */
+    boolean isDemo(PhoneNumber phone);
 }

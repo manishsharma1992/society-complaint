@@ -62,7 +62,7 @@ Garden City Seva collects only the personal data needed to confirm that you are 
 
 **Retention**: Mobile numbers are kept only as long as needed for verification and account management. Complaints are kept as the society’s maintenance record. Staff selfies and locations are deleted automatically 90 days after the shift started; shift times and reviews are kept. You may request deletion by contacting the Grievance Officer below.
 
-**Sharing**: We do not sell or share personal data with third parties except as required by law or court order. When sign-in codes are sent by SMS, your number is passed to the SMS provider only to deliver the code. Text that someone asks to translate is passed to the translation service only to translate it (see Translation above).
+**Sharing**: We do not sell or share personal data with third parties except as required by law or court order. Sign-in codes and, if you switched them on, complaint updates are sent on WhatsApp: your number and the message are passed to WhatsApp (Meta) only to deliver them. Text that someone asks to translate is passed to the translation service only to translate it (see Translation above).
 
 **Your rights**: You may request access, correction, or erasure of your personal data by writing to the Grievance Officer below.
 
@@ -125,7 +125,7 @@ Grievances about this app or these policies will be acknowledged within 24 hours
 
 **अवधि**: मोबाइल नंबर केवल तब तक रखे जाते हैं जब तक पुष्टि और खाते के प्रबंधन के लिए ज़रूरी हों। शिकायतें सोसाइटी के मेंटेनेंस रिकॉर्ड के रूप में रखी जाती हैं। स्टाफ़ की सेल्फ़ी और लोकेशन शिफ़्ट शुरू होने के 90 दिन बाद अपने आप हटा दी जाती हैं; शिफ़्ट का समय और समीक्षाएँ रखी जाती हैं। हटाने का अनुरोध आप नीचे दिए गए शिकायत अधिकारी से कर सकते हैं।
 
-**साझा करना**: हम निजी डेटा न बेचते हैं, न किसी तीसरे पक्ष से साझा करते हैं, सिवाय कानून या न्यायालय के आदेश के। जब साइन-इन कोड SMS से भेजे जाएँगे, तब आपका नंबर केवल कोड पहुँचाने के लिए SMS सेवा प्रदाता को दिया जाएगा। जिस टेक्स्ट का अनुवाद माँगा जाता है, वह केवल अनुवाद के लिए अनुवाद सेवा को दिया जाता है (ऊपर अनुवाद देखें)।
+**साझा करना**: हम निजी डेटा न बेचते हैं, न किसी तीसरे पक्ष से साझा करते हैं, सिवाय कानून या न्यायालय के आदेश के। साइन-इन कोड और, अगर आपने चालू किए हैं, तो शिकायत के अपडेट WhatsApp पर भेजे जाते हैं: आपका नंबर और संदेश केवल उन्हें पहुँचाने के लिए WhatsApp (Meta) को दिए जाते हैं। जिस टेक्स्ट का अनुवाद माँगा जाता है, वह केवल अनुवाद के लिए अनुवाद सेवा को दिया जाता है (ऊपर अनुवाद देखें)।
 
 **आपके अधिकार**: आप नीचे दिए गए शिकायत अधिकारी को लिखकर अपने निजी डेटा तक पहुँच, सुधार या उसे मिटाने का अनुरोध कर सकते हैं।
 
@@ -188,7 +188,7 @@ Grievances about this app or these policies will be acknowledged within 24 hours
 
 **कालावधी**: मोबाइल नंबर फक्त पडताळणी आणि खाते व्यवस्थापनासाठी आवश्यक असेपर्यंत ठेवले जातात. तक्रारी सोसायटीच्या मेंटेनन्स नोंदी म्हणून ठेवल्या जातात. कर्मचाऱ्यांचे सेल्फी आणि ठिकाण शिफ्ट सुरू झाल्यापासून 90 दिवसांनी आपोआप काढून टाकले जातात; शिफ्टच्या वेळा आणि पुनरावलोकने ठेवली जातात. काढून टाकण्याची विनंती तुम्ही खाली दिलेल्या तक्रार अधिकाऱ्याकडे करू शकता.
 
-**माहिती देणे**: आम्ही वैयक्तिक माहिती विकत नाही किंवा कोणत्याही त्रयस्थ पक्षाला देत नाही, कायद्याने किंवा न्यायालयाच्या आदेशाने आवश्यक असेल तेव्हा सोडून. साइन-इन कोड SMS ने पाठवले जातील तेव्हा तुमचा नंबर फक्त कोड पोहोचवण्यासाठी SMS सेवा पुरवठादाराला दिला जाईल. ज्या मजकुराचे भाषांतर मागितले जाते, तो फक्त भाषांतरासाठी भाषांतर सेवेला दिला जातो (वर भाषांतर पाहा).
+**माहिती देणे**: आम्ही वैयक्तिक माहिती विकत नाही किंवा कोणत्याही त्रयस्थ पक्षाला देत नाही, कायद्याने किंवा न्यायालयाच्या आदेशाने आवश्यक असेल तेव्हा सोडून. साइन-इन कोड आणि, तुम्ही सुरू केले असतील तर, तक्रारीचे अपडेट WhatsApp वर पाठवले जातात: तुमचा नंबर आणि संदेश फक्त ते पोहोचवण्यासाठी WhatsApp (Meta) ला दिले जातात. ज्या मजकुराचे भाषांतर मागितले जाते, तो फक्त भाषांतरासाठी भाषांतर सेवेला दिला जातो (वर भाषांतर पाहा).
 
 **तुमचे अधिकार**: खाली दिलेल्या तक्रार अधिकाऱ्याला लिहून तुम्ही तुमच्या वैयक्तिक माहितीत प्रवेश, दुरुस्ती किंवा ती पुसून टाकण्याची विनंती करू शकता.
 

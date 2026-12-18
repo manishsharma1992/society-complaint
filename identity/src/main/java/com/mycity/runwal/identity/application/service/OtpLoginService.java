@@ -64,7 +64,9 @@ public class OtpLoginService {
             }
         }
         challenges.save(challenge);
-        sender.send(phone, code);
+        if (!codeSource.isDemo(phone)) {
+            sender.send(phone, code);
+        }
         return new OtpSentView(phone.masked(), OtpChallenge.VALIDITY.toSeconds(),
                 OtpChallenge.RESEND_COOLDOWN.toSeconds());
     }

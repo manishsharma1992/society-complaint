@@ -66,7 +66,8 @@ with `openssl rand -hex 32`) and, for demos, `OTP_DEMO_CODE` (see the project RE
 WhatsApp on Seva: `WHATSAPP_ACCESS_TOKEN` (the permanent system-user token from Meta Business
 settings), `WHATSAPP_PHONE_NUMBER_ID=1544419168744348` (the Garden City Seva number) and `WHATSAPP_LOGIN_CODES=false`
 (`true` only after Meta has verified the business and approved the `login_code` template). Without the token,
-messages are only logged. Template texts: `docs/whatsapp-templates.md`.
+messages are only logged. Template texts: `docs/whatsapp-templates.md`. Switching login codes on, and back off:
+`docs/superpowers/specs/2026-12-18-whatsapp-login-codes-rollout-design.md`.
 
 WhatsApp on the feed: its own number and Meta app, never Seva's. In the feed server's `complaint.env`:
 `WHATSAPP_ACCESS_TOKEN` (the feed Meta app's system-user token), `WHATSAPP_PHONE_NUMBER_ID=1552893907913751` and

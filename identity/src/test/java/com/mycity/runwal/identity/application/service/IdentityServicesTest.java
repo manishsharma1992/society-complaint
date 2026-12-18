@@ -11,6 +11,7 @@ import com.mycity.runwal.identity.application.command.RejectRegistrationCommand;
 import com.mycity.runwal.identity.application.command.RequestOtpCommand;
 import com.mycity.runwal.identity.application.command.RevokeRoleCommand;
 import com.mycity.runwal.identity.application.command.VerifyOtpCommand;
+import com.mycity.runwal.identity.application.port.OtpCodeSource;
 import com.mycity.runwal.identity.application.query.ListPendingRegistrationsQuery;
 import com.mycity.runwal.identity.application.query.OtpSentView;
 import com.mycity.runwal.identity.application.query.RoleView;
@@ -50,7 +51,17 @@ class IdentityServicesTest {
     private int codes;
 
     private final OtpLoginService login = new OtpLoginService(challenges, users,
-            phone -> String.format("%06d", 111111 * (++codes % 9 + 1)),
+            new OtpCodeSource() {
+                @Override
+                public String newCode(PhoneNumber phone) {
+                    return String.format("%06d", 111111 * (++codes % 9 + 1));
+                }
+
+                @Override
+                public boolean isDemo(PhoneNumber phone) {
+                    return phone.equals(PhoneNumber.parse("9000000001"));
+                }
+            },
             (phone, code) -> "hash(" + phone.value() + ":" + code + ")",
             sms::put,
             (user, issuedAt, expiresAt) -> "token-for-" + user.id().value() + "-" + user.status(),
@@ -122,6 +133,15 @@ class IdentityServicesTest {
     void verifyWithoutRequestingFails() {
         assertThatThrownBy(() -> login.verify(new VerifyOtpCommand(PHONE, "111111")))
                 .isInstanceOf(LoginFailedException.class);
+    }
+
+    /** The demo numbers may belong to real people, who must not receive a code for a demo account. */
+    @Test
+    void nothingIsSentToDemoNumbers() {
+        login.requestOtp(new RequestOtpCommand("9000000001"));
+
+        assertThat(sms).isEmpty();
+        assertThat(challenges.stored).containsKey(PhoneNumber.parse("9000000001"));
     }
 
     @Test

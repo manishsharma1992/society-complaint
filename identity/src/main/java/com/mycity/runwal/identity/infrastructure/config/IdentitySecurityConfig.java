@@ -79,8 +79,8 @@ class IdentitySecurityConfig {
     }
 
     @Bean
-    OtpSender otpSender(RandomOtpCodeSource codeSource) {
-        return new LogOtpSender(codeSource::isDemo);
+    OtpSender otpSender() {
+        return new LogOtpSender();
     }
 
     private SecretKey derivedKey(String purpose) {

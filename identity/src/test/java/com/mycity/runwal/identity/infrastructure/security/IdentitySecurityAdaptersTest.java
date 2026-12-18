@@ -113,11 +113,12 @@ class IdentitySecurityAdaptersTest {
     }
 
     @Test
-    void withoutDemoCodeThereAreNoDemoNumbers() {
+    void withoutDemoCodeDemoNumbersGetARandomCodeThatIsNeverSent() {
         PhoneNumber demo = PhoneNumber.parse("9000000004");
         RandomOtpCodeSource codes = new RandomOtpCodeSource(Set.of(demo), "");
 
-        assertThat(codes.isDemo(demo)).isFalse();
+        assertThat(codes.isDemo(demo)).isTrue();
+        assertThat(codes.newCode(demo)).matches("\\d{6}");
         assertThatThrownBy(() -> new RandomOtpCodeSource(Set.of(demo), "1234"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
