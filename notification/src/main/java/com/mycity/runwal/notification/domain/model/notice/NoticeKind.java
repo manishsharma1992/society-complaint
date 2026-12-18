@@ -19,8 +19,12 @@ public enum NoticeKind {
     /** To the feed's moderators, when a post waits for review: no params, no author, no text. */
     FEED_POST_WAITING;
 
-    /** The template's name in WhatsApp Manager, e.g. "complaint_resolved". */
+    /**
+     * The template's name in WhatsApp Manager, e.g. "complaint_resolved_v2". The complaint ones are _v2 because Meta
+     * tied the first names to the Marketing category.
+     */
     public String template() {
-        return name().toLowerCase(Locale.ROOT);
+        String name = name().toLowerCase(Locale.ROOT);
+        return this == FEED_POST_WAITING ? name : name + "_v2";
     }
 }

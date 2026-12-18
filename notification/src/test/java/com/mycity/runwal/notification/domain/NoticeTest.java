@@ -25,8 +25,9 @@ class NoticeTest {
 
     @Test
     void eachKindNamesItsTemplate() {
-        assertThat(NoticeKind.COMPLAINT_ASSIGNED.template()).isEqualTo("complaint_assigned");
-        assertThat(NoticeKind.JOB_ASSIGNED.template()).isEqualTo("job_assigned");
-        assertThat(NoticeKind.COMPLAINT_COMMENT.template()).isEqualTo("complaint_comment");
+        assertThat(NoticeKind.COMPLAINT_ASSIGNED.template()).isEqualTo("complaint_assigned_v2");
+        assertThat(NoticeKind.JOB_ASSIGNED.template()).isEqualTo("job_assigned_v2");
+        assertThat(NoticeKind.COMPLAINT_COMMENT.template()).isEqualTo("complaint_comment_v2");
+        assertThat(NoticeKind.FEED_POST_WAITING.template()).isEqualTo("feed_post_waiting");
     }
 }

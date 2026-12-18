@@ -42,7 +42,7 @@ class NotificationServiceTest {
     void anOptedInUserIsToldInTheirLanguage() {
         service.tell(new UserId(10), new Notice(NoticeKind.COMPLAINT_RESOLVED, 42, List.of("Leak")));
 
-        assertThat(sent).containsExactly(new Sent(new Recipient("919876543210", "mr"), "complaint_resolved",
+        assertThat(sent).containsExactly(new Sent(new Recipient("919876543210", "mr"), "complaint_resolved_v2",
                 List.of("Leak"), "42"));
     }
 
