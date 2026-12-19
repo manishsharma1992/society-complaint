@@ -4,12 +4,12 @@ The Privacy Policy must list everything the app stores.
 """
 
 UI = {
-    "en": {"title": "Legal", "updated": "Last updated: 19 November 2026", "note": "", "english": "", "signin": "Sign in",
+    "en": {"title": "Legal", "updated": "Last updated: 19 December 2026", "note": "", "english": "", "signin": "Sign in",
            "meta": "Terms of Use, Privacy Policy and Grievance Redressal of Garden City Seva."},
-    "hi": {"title": "कानूनी जानकारी", "updated": "अंतिम अपडेट: 19 नवंबर 2026",
+    "hi": {"title": "कानूनी जानकारी", "updated": "अंतिम अपडेट: 19 दिसंबर 2026",
            "note": "यह अंग्रेज़ी पाठ का अनुवाद है। दोनों में अंतर होने पर अंग्रेज़ी पाठ मान्य होगा।", "english": "अंग्रेज़ी पाठ", "signin": "साइन इन",
            "meta": "गार्डन सिटी सेवा की उपयोग की शर्तें, गोपनीयता नीति और शिकायत निवारण।"},
-    "mr": {"title": "कायदेशीर माहिती", "updated": "शेवटचा बदल: 19 नोव्हेंबर 2026",
+    "mr": {"title": "कायदेशीर माहिती", "updated": "शेवटचा बदल: 19 डिसेंबर 2026",
            "note": "हा इंग्रजी मजकुराचा अनुवाद आहे. दोन्हींत फरक असल्यास इंग्रजी मजकूर ग्राह्य धरला जाईल.", "english": "इंग्रजी मजकूर", "signin": "साइन इन",
            "meta": "गार्डन सिटी सेवाच्या वापराच्या अटी, गोपनीयता धोरण आणि तक्रार निवारण."},
 }
@@ -49,7 +49,7 @@ Garden City Seva collects only the personal data needed to confirm that you are 
 
 - A complaint about a flat is seen by that flat’s household, the person who raised it, the staff and the administrators.
 - A complaint about a common area is seen by everyone in the society.
-- Other users see names, never mobile numbers. Mobile numbers are visible only to the society administrator who reviews a sign-up.
+- Other users see names, never mobile numbers. Mobile numbers are visible only to those who review a sign-up: the society administrators and the platform owner. They may receive a new sign-up (name, flat and mobile number) on WhatsApp.
 - Shift selfies are seen by the tower and society administrators, who compare them to confirm a shift. There is no automatic face matching.
 
 **Photographs**: Photographs are resized and their location data removed on your phone before upload.
@@ -62,7 +62,7 @@ Garden City Seva collects only the personal data needed to confirm that you are 
 
 **Retention**: Mobile numbers are kept only as long as needed for verification and account management. Complaints are kept as the society’s maintenance record. Staff selfies and locations are deleted automatically 90 days after the shift started; shift times and reviews are kept. You may request deletion by contacting the Grievance Officer below.
 
-**Sharing**: We do not sell or share personal data with third parties except as required by law or court order. Sign-in codes and, if you switched them on, complaint updates are sent on WhatsApp: your number and the message are passed to WhatsApp (Meta) only to deliver them. Text that someone asks to translate is passed to the translation service only to translate it (see Translation above).
+**Sharing**: We do not sell or share personal data with third parties except as required by law or court order. Sign-in codes and, if you switched them on, complaint updates are sent on WhatsApp: your number and the message are passed to WhatsApp (Meta) only to deliver them. So are the details of a sign-up, when those who review it are told on WhatsApp. Text that someone asks to translate is passed to the translation service only to translate it (see Translation above).
 
 **Your rights**: You may request access, correction, or erasure of your personal data by writing to the Grievance Officer below.
 
@@ -112,7 +112,7 @@ Grievances about this app or these policies will be acknowledged within 24 hours
 
 - किसी फ़्लैट की शिकायत उस फ़्लैट का परिवार, उसे दर्ज करने वाला व्यक्ति, स्टाफ़ और एडमिन देखते हैं।
 - कॉमन एरिया की शिकायत सोसाइटी के सभी लोग देखते हैं।
-- दूसरे उपयोगकर्ता नाम देखते हैं, मोबाइल नंबर कभी नहीं। मोबाइल नंबर केवल साइन-अप की जाँच करने वाले सोसाइटी एडमिन को दिखते हैं।
+- दूसरे उपयोगकर्ता नाम देखते हैं, मोबाइल नंबर कभी नहीं। मोबाइल नंबर केवल साइन-अप की जाँच करने वालों को दिखते हैं: सोसाइटी एडमिन और प्लेटफ़ॉर्म के मालिक। नया साइन-अप (नाम, फ़्लैट और मोबाइल नंबर) उन्हें WhatsApp पर मिल सकता है।
 - शिफ़्ट की सेल्फ़ी टावर और सोसाइटी एडमिन देखते हैं, जो शिफ़्ट की पुष्टि के लिए उनकी तुलना करते हैं। चेहरों का कोई स्वचालित मिलान नहीं होता।
 
 **फ़ोटो**: अपलोड से पहले आपके फ़ोन पर ही फ़ोटो छोटी की जाती हैं और उनका लोकेशन डेटा हटाया जाता है।
@@ -125,7 +125,7 @@ Grievances about this app or these policies will be acknowledged within 24 hours
 
 **अवधि**: मोबाइल नंबर केवल तब तक रखे जाते हैं जब तक पुष्टि और खाते के प्रबंधन के लिए ज़रूरी हों। शिकायतें सोसाइटी के मेंटेनेंस रिकॉर्ड के रूप में रखी जाती हैं। स्टाफ़ की सेल्फ़ी और लोकेशन शिफ़्ट शुरू होने के 90 दिन बाद अपने आप हटा दी जाती हैं; शिफ़्ट का समय और समीक्षाएँ रखी जाती हैं। हटाने का अनुरोध आप नीचे दिए गए शिकायत अधिकारी से कर सकते हैं।
 
-**साझा करना**: हम निजी डेटा न बेचते हैं, न किसी तीसरे पक्ष से साझा करते हैं, सिवाय कानून या न्यायालय के आदेश के। साइन-इन कोड और, अगर आपने चालू किए हैं, तो शिकायत के अपडेट WhatsApp पर भेजे जाते हैं: आपका नंबर और संदेश केवल उन्हें पहुँचाने के लिए WhatsApp (Meta) को दिए जाते हैं। जिस टेक्स्ट का अनुवाद माँगा जाता है, वह केवल अनुवाद के लिए अनुवाद सेवा को दिया जाता है (ऊपर अनुवाद देखें)।
+**साझा करना**: हम निजी डेटा न बेचते हैं, न किसी तीसरे पक्ष से साझा करते हैं, सिवाय कानून या न्यायालय के आदेश के। साइन-इन कोड और, अगर आपने चालू किए हैं, तो शिकायत के अपडेट WhatsApp पर भेजे जाते हैं: आपका नंबर और संदेश केवल उन्हें पहुँचाने के लिए WhatsApp (Meta) को दिए जाते हैं। साइन-अप की जानकारी भी, जब उसकी जाँच करने वालों को WhatsApp पर बताया जाता है। जिस टेक्स्ट का अनुवाद माँगा जाता है, वह केवल अनुवाद के लिए अनुवाद सेवा को दिया जाता है (ऊपर अनुवाद देखें)।
 
 **आपके अधिकार**: आप नीचे दिए गए शिकायत अधिकारी को लिखकर अपने निजी डेटा तक पहुँच, सुधार या उसे मिटाने का अनुरोध कर सकते हैं।
 
@@ -175,7 +175,7 @@ Grievances about this app or these policies will be acknowledged within 24 hours
 
 - फ्लॅटची तक्रार त्या फ्लॅटचे कुटुंब, ती नोंदवणारी व्यक्ती, कर्मचारी आणि ॲडमिन पाहतात.
 - कॉमन एरियाची तक्रार सोसायटीतील सर्वजण पाहतात.
-- इतर वापरकर्त्यांना नावे दिसतात, मोबाइल नंबर कधीच नाही. मोबाइल नंबर फक्त साइन-अप तपासणाऱ्या सोसायटी ॲडमिनना दिसतात.
+- इतर वापरकर्त्यांना नावे दिसतात, मोबाइल नंबर कधीच नाही. मोबाइल नंबर फक्त साइन-अप तपासणाऱ्यांना दिसतात: सोसायटी ॲडमिन आणि प्लॅटफॉर्मचे मालक. नवीन साइन-अप (नाव, फ्लॅट आणि मोबाइल नंबर) त्यांना WhatsApp वर मिळू शकते.
 - शिफ्टचे सेल्फी टॉवर आणि सोसायटी ॲडमिन पाहतात, आणि शिफ्टच्या पुष्टीसाठी त्यांची तुलना करतात. चेहऱ्यांची कोणतीही स्वयंचलित जुळवणी होत नाही.
 
 **फोटो**: अपलोडपूर्वी तुमच्या फोनवरच फोटो लहान केले जातात आणि त्यांचा लोकेशन डेटा काढला जातो.
@@ -188,7 +188,7 @@ Grievances about this app or these policies will be acknowledged within 24 hours
 
 **कालावधी**: मोबाइल नंबर फक्त पडताळणी आणि खाते व्यवस्थापनासाठी आवश्यक असेपर्यंत ठेवले जातात. तक्रारी सोसायटीच्या मेंटेनन्स नोंदी म्हणून ठेवल्या जातात. कर्मचाऱ्यांचे सेल्फी आणि ठिकाण शिफ्ट सुरू झाल्यापासून 90 दिवसांनी आपोआप काढून टाकले जातात; शिफ्टच्या वेळा आणि पुनरावलोकने ठेवली जातात. काढून टाकण्याची विनंती तुम्ही खाली दिलेल्या तक्रार अधिकाऱ्याकडे करू शकता.
 
-**माहिती देणे**: आम्ही वैयक्तिक माहिती विकत नाही किंवा कोणत्याही त्रयस्थ पक्षाला देत नाही, कायद्याने किंवा न्यायालयाच्या आदेशाने आवश्यक असेल तेव्हा सोडून. साइन-इन कोड आणि, तुम्ही सुरू केले असतील तर, तक्रारीचे अपडेट WhatsApp वर पाठवले जातात: तुमचा नंबर आणि संदेश फक्त ते पोहोचवण्यासाठी WhatsApp (Meta) ला दिले जातात. ज्या मजकुराचे भाषांतर मागितले जाते, तो फक्त भाषांतरासाठी भाषांतर सेवेला दिला जातो (वर भाषांतर पाहा).
+**माहिती देणे**: आम्ही वैयक्तिक माहिती विकत नाही किंवा कोणत्याही त्रयस्थ पक्षाला देत नाही, कायद्याने किंवा न्यायालयाच्या आदेशाने आवश्यक असेल तेव्हा सोडून. साइन-इन कोड आणि, तुम्ही सुरू केले असतील तर, तक्रारीचे अपडेट WhatsApp वर पाठवले जातात: तुमचा नंबर आणि संदेश फक्त ते पोहोचवण्यासाठी WhatsApp (Meta) ला दिले जातात. साइन-अपची माहितीही, जेव्हा ते तपासणाऱ्यांना WhatsApp वर कळवले जाते. ज्या मजकुराचे भाषांतर मागितले जाते, तो फक्त भाषांतरासाठी भाषांतर सेवेला दिला जातो (वर भाषांतर पाहा).
 
 **तुमचे अधिकार**: खाली दिलेल्या तक्रार अधिकाऱ्याला लिहून तुम्ही तुमच्या वैयक्तिक माहितीत प्रवेश, दुरुस्ती किंवा ती पुसून टाकण्याची विनंती करू शकता.
 

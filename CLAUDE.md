@@ -105,10 +105,11 @@ Maven multi-module (see the poms): `shared` (kernel), `architecture-rules`, one 
 - Residency is seeded with Runwal MyCity: 10 towers, flats labelled "<tower code>-<floor><unit>", e.g. B2-503.
 - `com.mycity.runwal.integration` (in each app) holds the in-process anticorruption adapters between contexts (e.g.
   `InProcessFlatDirectory`: complaint's FlatDirectory port -> Residency); it is the only code that may see two contexts.
-- `notification` tells people on WhatsApp; it has no schema. In `app`: complaint updates and login codes from the Seva
-  number, no REST API. In `feed-app`: an alert to the moderators when a post is submitted and the login by message
-  (below), from the feed's own number and Meta app (`WHATSAPP_ALERT_PHONES`); its only REST API is Meta's webhook
-  `/notification/whatsapp/webhook` (public in `feed-app`; Seva answers incoming messages with nothing). The two apps
+- `notification` tells people on WhatsApp; it has no schema. In `app`: complaint updates, login codes and new
+  sign-ups from the Seva number; whoever reviews sign-ups approves one by tapping its buttons (each tap is checked
+  against the stored user with the sender's number; typed messages get no answer). In `feed-app`: an alert to the moderators when a post is submitted and the login by message
+  (below), from the feed's own number and Meta app (`WHATSAPP_ALERT_PHONES`). Its only REST API is Meta's webhook
+  `/notification/whatsapp/webhook` (public in both apps; it checks Meta's signature). The two apps
   never share a number or token.
 
 ## Bounded contexts (Evans, Part IV: Strategic Design)
@@ -191,7 +192,7 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
   or a new role takes effect without a new code.
 - Who lives in a flat (flat members) is shown only to the admins of its tower; everyone else gets flats without
   members (DPDP: show personal data only to those who need it). Names of other users are shown, phone numbers never
-  (except to the society admin reviewing a sign-up).
+  (except to the society admin or the platform owner reviewing a sign-up, in the app or on WhatsApp).
 - Public Feed authors are anonymous to the public: see **Public Feed** below.
 
 ## Other design rules

@@ -44,6 +44,14 @@ Meta refuses a body that ends with a variable, so the reason sits inside quotes 
 - hi: शिकायत "{{1}}" पर नई टिप्पणी आई है। पढ़ने और जवाब देने के लिए इसे खोलें।
 - mr: "{{1}}" या तक्रारीवर नवीन टिप्पणी आली आहे. वाचण्यासाठी आणि उत्तर देण्यासाठी ती उघडा.
 
+## signup_waiting (to the society admins and the platform owner): {{1}} name, {{2}} flat, {{3}} phone number
+Samples: "Asha Patil", "B2-503", "+919876543210". Not the button above but two others, in this order: a **quick reply**
+(en "Approve", hi "मंज़ूर करें", mr "मंजूर करा"), then a **URL button** with the fixed address
+`https://gardencityseva.com/signups` (en "Open in app", hi "ऐप में खोलें", mr "ॲपमध्ये उघडा"). `\n` is a new line.
+- en: A new sign-up is waiting for your approval.\nName: {{1}}\nFlat: {{2}}\nPhone: {{3}}\nPlease check the details before approving.
+- hi: एक नया पंजीकरण आपकी मंज़ूरी का इंतज़ार कर रहा है।\nनाम: {{1}}\nफ़्लैट: {{2}}\nफ़ोन: {{3}}\nमंज़ूर करने से पहले जानकारी जाँच लें।
+- mr: एक नवीन नोंदणी तुमच्या मंजुरीच्या प्रतीक्षेत आहे.\nनाव: {{1}}\nफ्लॅट: {{2}}\nफोन: {{3}}\nमंजूर करण्यापूर्वी माहिती तपासा.
+
 ## login_code (after Meta business verification)
 Category **Authentication**, language **en**, "Copy code" button; Meta writes the text itself ("{{1}} is your
 verification code."). Add the security disclaimer and a 5-minute expiry. Then set `WHATSAPP_LOGIN_CODES=true`.

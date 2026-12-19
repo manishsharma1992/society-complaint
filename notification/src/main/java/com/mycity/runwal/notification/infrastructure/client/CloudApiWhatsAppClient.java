@@ -2,6 +2,7 @@ package com.mycity.runwal.notification.infrastructure.client;
 
 import com.mycity.runwal.notification.application.port.WhatsApp;
 import com.mycity.runwal.notification.domain.model.notice.Recipient;
+import com.mycity.runwal.notification.domain.model.notice.ReplyButton;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -47,14 +48,25 @@ public class CloudApiWhatsAppClient implements WhatsApp {
 
     @Override
     public void sendTemplate(Recipient to, String template, List<String> bodyParams, String buttonParam) {
+        sendTemplate(to, template, bodyParams, buttonParam == null ? null
+                : Map.of("type", "button", "sub_type", "url", "index", "0", "parameters", List.of(text(buttonParam))));
+    }
+
+    @Override
+    public void sendTemplateWithReplyButton(Recipient to, String template, List<String> bodyParams,
+                                            String buttonValue) {
+        sendTemplate(to, template, bodyParams, Map.of("type", "button", "sub_type", "quick_reply", "index", "0",
+                "parameters", List.of(Map.of("type", "payload", "payload", buttonValue))));
+    }
+
+    private void sendTemplate(Recipient to, String template, List<String> bodyParams, Map<String, Object> button) {
         List<Map<String, Object>> components = new ArrayList<>();
         if (!bodyParams.isEmpty()) {
             components.add(Map.of("type", "body",
                     "parameters", bodyParams.stream().map(CloudApiWhatsAppClient::text).toList()));
         }
-        if (buttonParam != null) {
-            components.add(Map.of("type", "button", "sub_type", "url", "index", "0",
-                    "parameters", List.of(text(buttonParam))));
+        if (button != null) {
+            components.add(button);
         }
         Map<String, Object> templateBody = new LinkedHashMap<>();
         templateBody.put("name", template);
@@ -62,31 +74,34 @@ public class CloudApiWhatsAppClient implements WhatsApp {
         if (!components.isEmpty()) {
             templateBody.put("components", components); // Meta refuses empty component lists
         }
-        Map<String, Object> body = Map.of(
-                "messaging_product", "whatsapp",
-                "to", to.phone(),
-                "type", "template",
-                "template", templateBody);
-        try {
-            restClient.post().uri("/{phoneNumberId}/messages", phoneNumberId)
-                    .contentType(MediaType.APPLICATION_JSON).body(body).retrieve().toBodilessEntity();
-        } catch (RestClientException e) {
-            log.warn("WhatsApp {} to {} was not sent: {}", template, masked(to.phone()), e.getMessage());
-        }
+        send(to, "template", templateBody, template);
+    }
+
+    @Override
+    public void sendButtons(Recipient to, String text, List<ReplyButton> buttons) {
+        send(to, "interactive", Map.of(
+                "type", "button",
+                "body", Map.of("text", text),
+                "action", Map.of("buttons", buttons.stream().map(button -> Map.of("type", "reply",
+                        "reply", Map.of("id", button.value(), "title", button.title()))).toList())), "buttons");
     }
 
     @Override
     public void sendText(Recipient to, String text) {
+        send(to, "text", Map.of("body", text), "text");
+    }
+
+    private void send(Recipient to, String type, Map<String, Object> content, String nameInLog) {
         Map<String, Object> body = Map.of(
                 "messaging_product", "whatsapp",
                 "to", to.phone(),
-                "type", "text",
-                "text", Map.of("body", text));
+                "type", type,
+                type, content);
         try {
             restClient.post().uri("/{phoneNumberId}/messages", phoneNumberId)
                     .contentType(MediaType.APPLICATION_JSON).body(body).retrieve().toBodilessEntity();
         } catch (RestClientException e) {
-            log.warn("WhatsApp text to {} was not sent: {}", masked(to.phone()), e.getMessage());
+            log.warn("WhatsApp {} to {} was not sent: {}", nameInLog, masked(to.phone()), e.getMessage());
         }
     }
 

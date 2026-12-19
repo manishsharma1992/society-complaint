@@ -135,7 +135,7 @@
     },
     "whatsapp": "WhatsApp updates",
     "whatsappOn": "Send me complaint updates on WhatsApp",
-    "whatsappExplain": "Only about complaints you raised or jobs given to you. Turn it off here any time."
+    "whatsappExplain": "Only about complaints you raised, jobs given to you and, if you approve sign-ups, new sign-ups. Turn it off here any time."
   },
   "role": {
     "RESIDENT": "Resident",

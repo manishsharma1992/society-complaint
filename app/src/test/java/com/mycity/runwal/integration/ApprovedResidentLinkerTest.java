@@ -37,18 +37,18 @@ class ApprovedResidentLinkerTest {
     void approvedResidentIsLinkedToTheClaimedFlat() {
         given(transactions.getTransaction(any())).willReturn(new SimpleTransactionStatus());
         AddFlatMemberCommand expected = new AddFlatMemberCommand(1, 667, 100, "TENANT");
-        given(memberships.addMember(expected))
+        given(memberships.addApprovedMember(expected, new UserId(1)))
                 .willReturn(Optional.of(new FlatView(667, 7, "B2", 5, 503, "B2-503", List.of())));
 
         linker.on(APPROVED);
 
-        verify(memberships).addMember(expected);
+        verify(memberships).addApprovedMember(expected, new UserId(1));
     }
 
     @Test
     void linkingProblemDoesNotUndoTheApproval() {
         given(transactions.getTransaction(any())).willReturn(new SimpleTransactionStatus());
-        given(memberships.addMember(any())).willThrow(new InvalidResidencyException("already linked"));
+        given(memberships.addApprovedMember(any(), any())).willThrow(new InvalidResidencyException("already linked"));
 
         assertThatCode(() -> linker.on(APPROVED)).doesNotThrowAnyException();
     }

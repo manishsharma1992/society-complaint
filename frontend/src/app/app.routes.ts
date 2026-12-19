@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { signedIn, signedOut } from './core/guards';
-import { adminOnly, adminOrStaff, complaintsOn, goHome, notActive, settingsAccess, societyAdminOnly, staffOnly } from './core/roles';
+import { adminOnly, adminOrStaff, complaintsOn, goHome, notActive, settingsAccess, signUpReviewerOnly, staffOnly } from './core/roles';
 
 export const routes: Routes = [
   { path: 'login', canActivate: [signedOut], loadComponent: () => import('./features/login/login.page') },
@@ -21,7 +21,7 @@ export const routes: Routes = [
       { path: 'staff', canActivate: [complaintsOn, adminOrStaff], loadComponent: () => import('./features/staff-report/staff-report.page') },
       { path: 'shifts', canActivate: [complaintsOn, adminOnly], loadComponent: () => import('./features/shifts/shifts.page') },
       { path: 'settings', canActivate: [settingsAccess], loadComponent: () => import('./features/settings/settings.page') },
-      { path: 'signups', canActivate: [societyAdminOnly], loadComponent: () => import('./features/signups/signups.page') },
+      { path: 'signups', canActivate: [signUpReviewerOnly], loadComponent: () => import('./features/signups/signups.page') },
       { path: 'profile', loadComponent: () => import('./features/profile/profile.page') },
       { path: 'help', loadComponent: () => import('./features/help/help.page') },
     ],

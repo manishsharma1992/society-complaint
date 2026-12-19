@@ -14,6 +14,7 @@ import java.util.List;
 public class NotificationService {
 
     private static final String LOGIN_CODE_TEMPLATE = "login_code";
+    private static final String SIGN_UP_TEMPLATE = "signup_waiting";
 
     private final Recipients recipients;
     private final WhatsApp whatsApp;
@@ -36,6 +37,16 @@ public class NotificationService {
     public void tell(UserId user, Notice notice) {
         recipients.optedIn(user).ifPresent(to -> whatsApp.sendTemplate(to, notice.kind().template(), notice.params(),
                 String.valueOf(notice.complaintId())));
+    }
+
+    /**
+     * Tells someone who reviews sign-ups about a new one; sends nothing if they did not agree to WhatsApp updates.
+     *
+     * @param approveValue comes back when they tap Approve
+     */
+    public void tellOfSignUp(UserId reviewer, String name, String flat, String phone, String approveValue) {
+        recipients.optedIn(reviewer).ifPresent(to -> whatsApp.sendTemplateWithReplyButton(to, SIGN_UP_TEMPLATE,
+                List.of(Notice.onOneLine(name), flat, phone), approveValue));
     }
 
     /** @param phone e.g. +919876543210; the user asked for the code, so no opt-in is needed */

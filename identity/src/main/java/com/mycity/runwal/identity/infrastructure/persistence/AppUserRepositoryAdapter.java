@@ -67,4 +67,11 @@ class AppUserRepositoryAdapter implements AppUserRepository {
                 .map(IdentityMapper::toDomain)
                 .toList();
     }
+
+    @Override
+    public List<AppUser> findPlatformOwners() {
+        return jpaRepository.findByPlatformOwnerTrueAndStatusOrderById(UserStatus.ACTIVE).stream()
+                .map(IdentityMapper::toDomain)
+                .toList();
+    }
 }

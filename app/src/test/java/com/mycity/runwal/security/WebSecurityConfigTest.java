@@ -52,6 +52,12 @@ class WebSecurityConfigTest {
     }
 
     @Test
+    void metasWebhookNeedsNoToken() throws Exception {
+        mockMvc.perform(get("/notification/whatsapp/webhook")).andExpect(status().isNotFound()); // not in this slice
+        mockMvc.perform(get("/notification/other")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void everythingElseNeedsAToken() throws Exception {
         mockMvc.perform(get("/complaint/probe")).andExpect(status().isUnauthorized());
     }

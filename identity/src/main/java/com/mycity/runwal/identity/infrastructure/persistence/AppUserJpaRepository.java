@@ -21,6 +21,8 @@ interface AppUserJpaRepository extends JpaRepository<AppUserJpaEntity, Long> {
     List<AppUserJpaEntity> findWithRole(@Param("role") Role role, @Param("societyId") long societyId,
                                         @Param("status") UserStatus status);
 
+    List<AppUserJpaEntity> findByPlatformOwnerTrueAndStatusOrderById(UserStatus status);
+
     @Query(value = "select nextval('identity.app_user_id_seq')", nativeQuery = true)
     long nextId();
 }

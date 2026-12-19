@@ -48,6 +48,19 @@ public class FlatMembershipService {
                 flat.addMember(new UserId(command.userId()), type, actor.userId(), now));
     }
 
+    /**
+     * For other contexts (no caller check): links a resident whose sign-up Identity has approved. Whoever approved it
+     * may have answered a WhatsApp message, without a login.
+     */
+    @Transactional
+    public Optional<FlatView> addApprovedMember(AddFlatMemberCommand command, UserId approvedBy) {
+        MembershipType type = MembershipType.from(command.type());
+        return flats.findById(new SocietyId(command.societyId()), new FlatId(command.flatId())).map(flat -> {
+            flat.addMember(new UserId(command.userId()), type, approvedBy, clock.instant());
+            return saved(flat);
+        });
+    }
+
     @Transactional
     public Optional<FlatView> removeMember(RemoveFlatMemberCommand command) {
         return change(command.societyId(), command.flatId(), (flat, actor, now) ->
@@ -62,10 +75,14 @@ public class FlatMembershipService {
                         "Only the society admin or this tower's admin can change who is linked to a flat");
             }
             action.apply(flat, actor, clock.instant());
-            flats.save(flat);
-            eventPublisher.publish(flat.pullDomainEvents());
-            return FlatView.of(flat, towers.findById(flat.societyId(), flat.towerId()).orElseThrow());
+            return saved(flat);
         });
+    }
+
+    private FlatView saved(Flat flat) {
+        flats.save(flat);
+        eventPublisher.publish(flat.pullDomainEvents());
+        return FlatView.of(flat, towers.findById(flat.societyId(), flat.towerId()).orElseThrow());
     }
 
     @FunctionalInterface

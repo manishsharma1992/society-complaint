@@ -1,5 +1,7 @@
 package com.mycity.runwal.notification.interfaces.rest;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -146,6 +148,41 @@ class WhatsAppWebhookControllerTest {
 
     private static String textWithId(String id) {
         return TEXT.replace("wamid.X", id);
+    }
+
+    private static final String TEXT_PART = """
+            "type":"text",
+                          "text":{"body":"Log me in to runwalltdfakepromises.com: K7P2-9XQM"}""";
+
+    private static String tap(String id, String content) {
+        String tap = TEXT.replace(TEXT_PART, content).replace("wamid.X", id);
+        assertThat(tap).contains(content);
+        return tap;
+    }
+
+    @Test
+    void tapsUnderATemplateAndUnderAReplyAreHandedOnOnce() throws Exception {
+        String template = tap("wamid.T1", "\"type\":\"button\",\"button\":{\"payload\":\"ask\",\"text\":\"Approve\"}");
+        signedPost(template).andExpect(status().isOk());
+        signedPost(template).andExpect(status().isOk());
+        signedPost(tap("wamid.T2", "\"type\":\"interactive\",\"interactive\":{\"type\":\"button_reply\","
+                + "\"button_reply\":{\"id\":\"yes\",\"title\":\"Yes\"}}")).andExpect(status().isOk());
+
+        verify(messages, times(1)).receiveTap("919000000001", "ask");
+        verify(messages, times(1)).receiveTap("919000000001", "yes");
+        verifyNoMoreInteractions(messages);
+    }
+
+    @Test
+    void aTapWithABadSignatureOrWithoutAValueDoesNothing() throws Exception {
+        mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).header(SIGNATURE, "sha256=bad")
+                        .content(tap("wamid.T3", "\"type\":\"button\",\"button\":{\"payload\":\"ask\"}")))
+                .andExpect(status().isForbidden());
+        signedPost(tap("wamid.T4", "\"type\":\"button\"")).andExpect(status().isOk());
+        signedPost(tap("wamid.T5", "\"type\":\"interactive\",\"interactive\":{\"type\":\"list_reply\"}"))
+                .andExpect(status().isOk());
+
+        verifyNoInteractions(messages);
     }
 
     @Test

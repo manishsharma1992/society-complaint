@@ -72,9 +72,13 @@ class WhatsAppWebhookController {
                         continue;
                     }
                     for (Message m : orEmpty(change.value().messages())) {
-                        if ("text".equals(m.type()) && m.from() != null && !m.from().isBlank()
-                                && m.text() != null && m.text().body() != null) {
-                            handOn(m);
+                        if (m.from() == null || m.from().isBlank()) {
+                            continue;
+                        }
+                        if ("text".equals(m.type()) && m.text() != null && m.text().body() != null) {
+                            handOn(m, () -> messages.receive(m.from(), m.text().body()));
+                        } else if (m.tappedValue() != null) {
+                            handOn(m, () -> messages.receiveTap(m.from(), m.tappedValue()));
                         }
                     }
                 }
@@ -86,12 +90,12 @@ class WhatsAppWebhookController {
     }
 
     /** One bad message must not fail the post (Meta would resend all of it); log the class only, never the content. */
-    private void handOn(Message m) {
+    private void handOn(Message m, Runnable handle) {
         if (!seen.firstTime(m.id())) {
             return;
         }
         try {
-            messages.receive(m.from(), m.text().body());
+            handle.run();
         } catch (RuntimeException e) {
             log.warn("Incoming WhatsApp message was not handled: {}", e.getClass().getSimpleName());
         }
@@ -111,7 +115,23 @@ class WhatsAppWebhookController {
 
     record Metadata(@JsonProperty("phone_number_id") String phoneNumberId) { }
 
-    record Message(String from, String id, String type, Text text) { }
+    record Message(String from, String id, String type, Text text, Button button, Interactive interactive) {
+
+        /** The value of the button of ours they tapped: "button" under a template, "interactive" under a reply. */
+        String tappedValue() {
+            if ("button".equals(type) && button != null) {
+                return button.payload();
+            }
+            return "interactive".equals(type) && interactive != null && interactive.buttonReply() != null
+                    ? interactive.buttonReply().id() : null;
+        }
+    }
+
+    record Button(String payload) { }
+
+    record Interactive(@JsonProperty("button_reply") ButtonReply buttonReply) { }
+
+    record ButtonReply(String id) { }
 
     record Text(String body) { }
 }

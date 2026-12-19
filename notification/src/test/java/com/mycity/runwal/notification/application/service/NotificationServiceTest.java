@@ -6,6 +6,7 @@ import com.mycity.runwal.notification.application.port.WhatsApp;
 import com.mycity.runwal.notification.domain.model.notice.Notice;
 import com.mycity.runwal.notification.domain.model.notice.NoticeKind;
 import com.mycity.runwal.notification.domain.model.notice.Recipient;
+import com.mycity.runwal.notification.domain.model.notice.ReplyButton;
 import com.mycity.runwal.shared.id.UserId;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +26,16 @@ class NotificationServiceTest {
             @Override
             public void sendTemplate(Recipient to, String template, List<String> params, String button) {
                 sent.add(new Sent(to, template, params, button));
+            }
+
+            @Override
+            public void sendTemplateWithReplyButton(Recipient to, String template, List<String> params,
+                                                    String value) {
+                sent.add(new Sent(to, template, params, "reply:" + value));
+            }
+
+            @Override
+            public void sendButtons(Recipient to, String text, List<ReplyButton> buttons) {
             }
 
             @Override
@@ -51,6 +62,15 @@ class NotificationServiceTest {
         service.tell(new UserId(11), new Notice(NoticeKind.COMPLAINT_RESOLVED, 42, List.of("Leak")));
 
         assertThat(sent).isEmpty();
+    }
+
+    @Test
+    void aReviewerWhoOptedInIsToldOfASignUp() {
+        service.tellOfSignUp(new UserId(10), "Asha\n\tPatil ", "B2-503", "+919000000007", "signup:ask:1:100:667");
+        service.tellOfSignUp(new UserId(11), "Asha Patil", "B2-503", "+919000000007", "signup:ask:1:100:667");
+
+        assertThat(sent).containsExactly(new Sent(new Recipient("919876543210", "mr"), "signup_waiting",
+                List.of("Asha Patil", "B2-503", "+919000000007"), "reply:signup:ask:1:100:667"));
     }
 
     @Test

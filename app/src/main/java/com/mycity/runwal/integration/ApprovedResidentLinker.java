@@ -2,7 +2,6 @@ package com.mycity.runwal.integration;
 
 import com.mycity.runwal.identity.domain.event.RegistrationApproved;
 import com.mycity.runwal.residency.application.command.AddFlatMemberCommand;
-import com.mycity.runwal.residency.application.service.ActionNotAllowedException;
 import com.mycity.runwal.residency.application.service.FlatMembershipService;
 import com.mycity.runwal.shared.ddd.DomainException;
 import org.slf4j.Logger;
@@ -36,13 +35,12 @@ class ApprovedResidentLinker {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void on(RegistrationApproved approved) {
         // Identity's OWNER/TENANT translated into Residency's membership types (same names today)
-        // runs on the approving admin's request, so Residency sees the society admin as the one linking
         AddFlatMemberCommand link = new AddFlatMemberCommand(approved.claim().societyId().value(),
                 approved.claim().flatId().value(), approved.userId().value(), approved.claim().occupancy().name());
         try {
-            newTransaction.executeWithoutResult(status -> memberships.addMember(link)
+            newTransaction.executeWithoutResult(status -> memberships.addApprovedMember(link, approved.approvedBy())
                     .orElseThrow(() -> new IllegalStateException("Flat " + link.flatId() + " no longer exists")));
-        } catch (DomainException | IllegalStateException | ActionNotAllowedException e) {
+        } catch (DomainException | IllegalStateException e) {
             log.warn("Approved user {} could not be linked to flat {}: {}", link.userId(), link.flatId(),
                     e.getMessage());
         }

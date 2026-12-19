@@ -14,7 +14,12 @@ public record Notice(NoticeKind kind, long complaintId, List<String> params) {
 
     public Notice {
         Objects.requireNonNull(kind, "kind");
-        params = params.stream().map(value -> value.strip().replaceAll("\\s+", " "))
-                .map(value -> value.isEmpty() ? "-" : value).toList();
+        params = params.stream().map(Notice::onOneLine).toList();
+    }
+
+    /** The value as WhatsApp accepts it in a template. */
+    public static String onOneLine(String value) {
+        String folded = value.strip().replaceAll("\\s+", " ");
+        return folded.isEmpty() ? "-" : folded;
     }
 }

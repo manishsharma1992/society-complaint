@@ -8,8 +8,8 @@ import com.mycity.runwal.identity.domain.model.user.UserStatus;
 import com.mycity.runwal.shared.id.SocietyId;
 
 /**
- * Only an active society admin reviews sign-ups and grants roles. Checked against the stored user, not the token,
- * so taking the role away takes effect immediately.
+ * Only an active society admin grants roles; sign-ups are also reviewed by the platform owner. Checked against the
+ * stored user, not the token, so taking the role away takes effect immediately.
  */
 final class SocietyAdminCheck {
 
@@ -25,6 +25,18 @@ final class SocietyAdminCheck {
         return users.findById(currentUser.userId())
                 .filter(user -> user.status() == UserStatus.ACTIVE && user.hasRoleIn(Role.SOCIETY_ADMIN, societyId))
                 .orElseThrow(() -> new ActionNotAllowedException("Only the society admin can " + action));
+    }
+
+    AppUser requireReviewer(SocietyId societyId, String action) {
+        return users.findById(currentUser.userId())
+                .filter(user -> reviewsSignUps(user, societyId))
+                .orElseThrow(() -> new ActionNotAllowedException(
+                        "Only the society admin or the platform owner can " + action));
+    }
+
+    static boolean reviewsSignUps(AppUser user, SocietyId societyId) {
+        return user.status() == UserStatus.ACTIVE
+                && (user.isPlatformOwner() || user.hasRoleIn(Role.SOCIETY_ADMIN, societyId));
     }
 
     AppUser requirePlatformOwner(String action) {

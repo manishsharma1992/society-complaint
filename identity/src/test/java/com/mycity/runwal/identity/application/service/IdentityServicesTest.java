@@ -3,6 +3,7 @@ package com.mycity.runwal.identity.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.mycity.runwal.identity.application.command.ApproveFromPhoneCommand;
 import com.mycity.runwal.identity.application.command.ApproveRegistrationCommand;
 import com.mycity.runwal.identity.application.command.GrantRoleCommand;
 import com.mycity.runwal.identity.application.command.RegisterCommand;
@@ -17,6 +18,7 @@ import com.mycity.runwal.identity.application.query.OtpSentView;
 import com.mycity.runwal.identity.application.query.RoleView;
 import com.mycity.runwal.identity.application.query.SessionView;
 import com.mycity.runwal.identity.application.query.UserView;
+import com.mycity.runwal.identity.application.query.WaitingSignUpQuery;
 import com.mycity.runwal.identity.domain.event.RegistrationApproved;
 import com.mycity.runwal.identity.domain.event.RoleGranted;
 import com.mycity.runwal.identity.domain.exception.InvalidIdentityException;
@@ -26,6 +28,7 @@ import com.mycity.runwal.identity.domain.model.user.Role;
 import com.mycity.runwal.identity.domain.model.user.RoleAssignment;
 import com.mycity.runwal.identity.domain.model.user.UserStatus;
 import com.mycity.runwal.shared.id.SocietyId;
+import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
 import com.mycity.runwal.shared.ddd.DomainEvent;
 import java.time.Clock;
@@ -211,7 +214,7 @@ class IdentityServicesTest {
 
         assertThatThrownBy(() -> registrations.approve(new ApproveRegistrationCommand(1, userId)))
                 .isInstanceOf(ActionNotAllowedException.class)
-                .hasMessage("Only the society admin can approve registrations");
+                .hasMessage("Only the society admin or the platform owner can approve registrations");
         assertThatThrownBy(() -> registrations.pending(new ListPendingRegistrationsQuery(1)))
                 .isInstanceOf(ActionNotAllowedException.class);
         assertThatThrownBy(() -> roles.grant(new GrantRoleCommand(1, userId, "SOCIETY_ADMIN", null)))
@@ -219,6 +222,83 @@ class IdentityServicesTest {
         asAdmin();
         assertThatThrownBy(() -> registrations.approve(new ApproveRegistrationCommand(2, userId)))
                 .isInstanceOf(ActionNotAllowedException.class);
+    }
+
+    private static final SocietyId RUNWAL = new SocietyId(1);
+
+    private void addUser(long id, String phone, UserStatus status, boolean owner, RoleAssignment... roles) {
+        users.save(new AppUser(new UserId(id), PhoneNumber.parse(phone), START, "User " + id, status, null, null,
+                List.of(roles), owner));
+    }
+
+    @Test
+    void thePlatformOwnerReviewsSignUpsToo() {
+        long userId = loggedInUser();
+        registrations.register(new RegisterCommand("Manish", 1, 667, "OWNER"));
+        addUser(5, "9000000005", UserStatus.ACTIVE, true);
+        caller = 5;
+
+        assertThat(registrations.pending(new ListPendingRegistrationsQuery(1))).hasSize(1);
+        assertThat(registrations.approve(new ApproveRegistrationCommand(1, userId)))
+                .hasValueSatisfying(u -> assertThat(u.status()).isEqualTo("ACTIVE"));
+    }
+
+    @Test
+    void everyReviewerIsListedOnce() {
+        addUser(5, "9000000005", UserStatus.ACTIVE, true, RoleAssignment.societyWide(Role.SOCIETY_ADMIN, RUNWAL));
+        addUser(6, "9000000006", UserStatus.ACTIVE, true);
+        addUser(7, "9000000007", UserStatus.ACTIVE, false, RoleAssignment.societyWide(Role.RESIDENT, RUNWAL));
+
+        assertThat(registrations.reviewers(RUNWAL))
+                .containsExactlyInAnyOrder(new UserId(1), new UserId(5), new UserId(6));
+    }
+
+    @Test
+    void aReviewerApprovesFromTheirPhoneOnce() {
+        long userId = loggedInUser();
+        registrations.register(new RegisterCommand("Manish", 1, 667, "OWNER"));
+        caller = -1; // nobody is logged in
+        published.clear();
+        ApproveFromPhoneCommand approve = new ApproveFromPhoneCommand("919000000001", 1, userId, 667);
+
+        assertThat(registrations.waiting(new WaitingSignUpQuery(1, userId, 667))).isPresent();
+        assertThat(registrations.approveFromPhone(approve))
+                .hasValueSatisfying(u -> assertThat(u.status()).isEqualTo("ACTIVE"));
+        assertThat(published).singleElement().isInstanceOfSatisfying(RegistrationApproved.class,
+                approved -> assertThat(approved.approvedBy()).isEqualTo(new UserId(1)));
+        assertThat(registrations.approveFromPhone(approve)).isEmpty();
+        assertThat(registrations.waiting(new WaitingSignUpQuery(1, userId, 667))).isEmpty();
+    }
+
+    @Test
+    void anOldMessageDoesNotApproveASignUpForAnotherFlatOrSociety() {
+        long userId = loggedInUser();
+        registrations.register(new RegisterCommand("Manish", 1, 667, "OWNER"));
+        addUser(5, "9000000005", UserStatus.ACTIVE, true);
+
+        assertThat(registrations.approveFromPhone(new ApproveFromPhoneCommand("919000000005", 1, userId, 668))).isEmpty();
+        assertThat(registrations.approveFromPhone(new ApproveFromPhoneCommand("919000000005", 2, userId, 667))).isEmpty();
+        assertThat(users.findById(new UserId(userId)).orElseThrow().status()).isEqualTo(UserStatus.PENDING);
+    }
+
+    @Test
+    void nobodyElseApprovesFromTheirPhone() {
+        long userId = loggedInUser();
+        registrations.register(new RegisterCommand("Manish", 1, 667, "OWNER"));
+        addUser(6, "9000000006", UserStatus.ACTIVE, false, new RoleAssignment(Role.TOWER_ADMIN, RUNWAL, new TowerId(7)));
+        addUser(7, "9000000007", UserStatus.ACTIVE, false, RoleAssignment.societyWide(Role.RESIDENT, RUNWAL));
+        addUser(8, "9000000008", UserStatus.ACTIVE, false,
+                RoleAssignment.societyWide(Role.SOCIETY_ADMIN, new SocietyId(2)));
+        addUser(9, "9000000009", UserStatus.REJECTED, true, RoleAssignment.societyWide(Role.SOCIETY_ADMIN, RUNWAL));
+
+        // a tower admin, a resident, another society's admin, an owner no longer active, a stranger, a foreign number
+        for (String phone : List.of("919000000006", "919000000007", "919000000008", "919000000009", "919123456789",
+                "447911123456")) {
+            assertThat(registrations.reviewer(phone, RUNWAL)).as(phone).isEmpty();
+            assertThatThrownBy(() -> registrations.approveFromPhone(new ApproveFromPhoneCommand(phone, 1, userId, 667)))
+                    .as(phone).isInstanceOf(ActionNotAllowedException.class);
+        }
+        assertThat(users.findById(new UserId(userId)).orElseThrow().status()).isEqualTo(UserStatus.PENDING);
     }
 
     @Test

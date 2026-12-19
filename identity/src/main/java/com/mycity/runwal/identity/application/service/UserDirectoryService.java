@@ -103,7 +103,6 @@ public class UserDirectoryService {
     /** How to reach a user, with no caller check: in-process only (notices), never over REST. */
     @Transactional(readOnly = true)
     public Optional<ContactView> contactOf(UserId userId) {
-        return users.findById(userId).map(user -> new ContactView(user.phone().value(), user.name().orElse(null),
-                user.whatsappUpdatesSince().isPresent(), user.language().code()));
+        return users.findById(userId).map(ContactView::of);
     }
 }

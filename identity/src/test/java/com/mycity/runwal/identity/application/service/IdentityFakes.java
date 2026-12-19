@@ -70,6 +70,13 @@ final class IdentityFakes {
                     .sorted(Comparator.comparing(u -> u.name().orElse("")))
                     .toList();
         }
+
+        @Override
+        public List<AppUser> findPlatformOwners() {
+            return stored.values().stream()
+                    .filter(u -> u.status() == UserStatus.ACTIVE && u.isPlatformOwner())
+                    .toList();
+        }
     }
 
     static final class Challenges implements OtpChallengeRepository {

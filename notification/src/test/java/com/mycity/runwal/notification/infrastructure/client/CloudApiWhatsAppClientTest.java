@@ -11,6 +11,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.mycity.runwal.notification.domain.model.notice.Recipient;
+import com.mycity.runwal.notification.domain.model.notice.ReplyButton;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -48,6 +49,41 @@ class CloudApiWhatsAppClientTest {
                 .andRespond(withSuccess());
 
         client.sendTemplate(ASHA, "complaint_resolved", List.of("Leaking tap"), "42");
+
+        server.verify();
+    }
+
+    @Test
+    void sendsATemplateWhoseButtonAnswersUs() {
+        server.expect(requestTo(MESSAGES_URL))
+                .andExpect(content().json("""
+                        {"messaging_product": "whatsapp", "to": "919876543210", "type": "template",
+                         "template": {"name": "signup_waiting", "language": {"code": "mr"},
+                           "components": [
+                             {"type": "body", "parameters": [{"type": "text", "text": "Ravi"}]},
+                             {"type": "button", "sub_type": "quick_reply", "index": "0",
+                              "parameters": [{"type": "payload", "payload": "signup:ask:1:100:667"}]}]}}""",
+                        JsonCompareMode.STRICT))
+                .andRespond(withSuccess());
+
+        client.sendTemplateWithReplyButton(ASHA, "signup_waiting", List.of("Ravi"), "signup:ask:1:100:667");
+
+        server.verify();
+    }
+
+    @Test
+    void sendsATextWithButtons() {
+        server.expect(requestTo(MESSAGES_URL))
+                .andExpect(content().json("""
+                        {"messaging_product": "whatsapp", "to": "919876543210", "type": "interactive",
+                         "interactive": {"type": "button", "body": {"text": "Sure?"},
+                           "action": {"buttons": [
+                             {"type": "reply", "reply": {"id": "yes", "title": "Yes, approve"}},
+                             {"type": "reply", "reply": {"id": "no", "title": "Cancel"}}]}}}""",
+                        JsonCompareMode.STRICT))
+                .andRespond(withSuccess());
+
+        client.sendButtons(ASHA, "Sure?", List.of(new ReplyButton("yes", "Yes, approve"), new ReplyButton("no", "Cancel")));
 
         server.verify();
     }

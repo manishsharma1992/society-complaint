@@ -29,7 +29,8 @@ class WebSecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers("/identity/login/**", "/error").permitAll()
+                        // Meta's webhook carries no token: the notification context checks its signature
+                        .requestMatchers("/identity/login/**", "/notification/whatsapp/webhook", "/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()))
                 .build();

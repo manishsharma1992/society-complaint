@@ -128,6 +128,23 @@ class ResidencyServicesTest {
     }
 
     @Test
+    void anApprovedResidentIsLinkedWithoutALogin() {
+        FlatMembershipService noLogin = new FlatMembershipService(flatRepository, towerRepository,
+                () -> { throw new IllegalStateException("nobody is logged in"); }, published::addAll,
+                Clock.fixed(NOW, ZoneOffset.UTC));
+        ResidencyQueryService noLoginQueries = new ResidencyQueryService(societyRepository, towerRepository,
+                flatRepository, () -> { throw new IllegalStateException("nobody is logged in"); });
+
+        noLogin.addApprovedMember(new AddFlatMemberCommand(1, 795, 10, "OWNER"), new UserId(5));
+
+        assertThat(queries.flat(new GetFlatQuery(1, 795)))
+                .hasValueSatisfying(f -> assertThat(f.members()).hasSize(1));
+        assertThat(published).hasSize(1);
+        assertThat(noLoginQueries.flatLabel(new GetFlatQuery(1, 795))).contains("B2-503");
+        assertThat(noLoginQueries.flatLabel(new GetFlatQuery(1, 1))).isEmpty();
+    }
+
+    @Test
     void onlyAdminsOfThatTowerChangeMembers() {
         caller = actor(21, ActorRole.Part.TOWER_ADMIN, 8L);
         assertThatThrownBy(() -> memberships.addMember(new AddFlatMemberCommand(1, 795, 10, "OWNER")))

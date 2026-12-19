@@ -72,3 +72,7 @@ notification:
     access-token: ${WHATSAPP_ACCESS_TOKEN:}
     phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
     login-codes: ${WHATSAPP_LOGIN_CODES:false}
+    # Meta's webhook, for the buttons that approve a sign-up: the app secret signs every POST (without it nothing is
+    # accepted); the verify token answers Meta's one-time GET check.
+    app-secret: ${WHATSAPP_APP_SECRET:}
+    verify-token: ${WHATSAPP_VERIFY_TOKEN:}

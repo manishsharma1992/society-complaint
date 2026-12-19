@@ -1,5 +1,6 @@
 package com.mycity.runwal.identity.application.service;
 
+import com.mycity.runwal.identity.application.command.ApproveFromPhoneCommand;
 import com.mycity.runwal.identity.application.command.ApproveRegistrationCommand;
 import com.mycity.runwal.identity.application.command.RegisterCommand;
 import com.mycity.runwal.identity.application.command.SetWhatsAppUpdatesCommand;
@@ -7,14 +8,19 @@ import com.mycity.runwal.identity.application.command.RejectRegistrationCommand;
 import com.mycity.runwal.identity.application.port.CurrentUser;
 import com.mycity.runwal.identity.application.port.DomainEventPublisher;
 import com.mycity.runwal.identity.application.port.FlatDirectory;
+import com.mycity.runwal.identity.application.query.ContactView;
 import com.mycity.runwal.identity.application.query.ListPendingRegistrationsQuery;
 import com.mycity.runwal.identity.application.query.UserView;
+import com.mycity.runwal.identity.application.query.WaitingSignUpQuery;
 import com.mycity.runwal.identity.domain.exception.InvalidIdentityException;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
 import com.mycity.runwal.identity.domain.model.user.AppUserRepository;
 import com.mycity.runwal.identity.domain.model.user.FlatClaim;
 import com.mycity.runwal.identity.domain.model.user.Language;
 import com.mycity.runwal.identity.domain.model.user.Occupancy;
+import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
+import com.mycity.runwal.identity.domain.model.user.Role;
+import com.mycity.runwal.identity.domain.model.user.UserStatus;
 import com.mycity.runwal.shared.ddd.annotation.ApplicationService;
 import com.mycity.runwal.shared.id.FlatId;
 import com.mycity.runwal.shared.id.SocietyId;
@@ -24,10 +30,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Self sign-up: the logged-in (verified) user registers for a flat, the society admin approves or rejects.
+ * Self sign-up: the logged-in (verified) user registers for a flat, the society admin or the
+ * platform owner approves or rejects, in the app or (approving only) by answering a WhatsApp message.
  * Approval publishes RegistrationApproved, which links the user to the flat in Residency.
  * Approve/reject return empty when the user has no registration in that society.
  */
@@ -75,7 +83,7 @@ public class RegistrationService {
     @Transactional(readOnly = true)
     public List<UserView> pending(ListPendingRegistrationsQuery query) {
         SocietyId societyId = new SocietyId(query.societyId());
-        societyAdmin.require(societyId, "see pending registrations");
+        societyAdmin.requireReviewer(societyId, "see pending registrations");
         return users.findPendingRegistrations(societyId).stream().map(UserView::of).toList();
     }
 
@@ -95,15 +103,62 @@ public class RegistrationService {
 
     @Transactional
     public Optional<UserView> approve(ApproveRegistrationCommand command) {
-        AppUser admin = societyAdmin.require(new SocietyId(command.societyId()), "approve registrations");
+        AppUser admin = societyAdmin.requireReviewer(new SocietyId(command.societyId()), "approve registrations");
         return decide(command.societyId(), command.userId(), (user, now) -> user.approveRegistration(admin.id(), now));
     }
 
     @Transactional
     public Optional<UserView> reject(RejectRegistrationCommand command) {
-        AppUser admin = societyAdmin.require(new SocietyId(command.societyId()), "reject registrations");
+        AppUser admin = societyAdmin.requireReviewer(new SocietyId(command.societyId()), "reject registrations");
         return decide(command.societyId(), command.userId(), (user, now) ->
                 user.rejectRegistration(admin.id(), command.reason(), now));
+    }
+
+    /** For other contexts (no caller check): who reviews this society's sign-ups, each person once. */
+    @Transactional(readOnly = true)
+    public List<UserId> reviewers(SocietyId societyId) {
+        return Stream.concat(users.findWithRole(Role.SOCIETY_ADMIN, societyId).stream(),
+                users.findPlatformOwners().stream()).map(AppUser::id).distinct().toList();
+    }
+
+    /** The person with this number, only if they review this society's sign-ups right now. */
+    @Transactional(readOnly = true)
+    public Optional<ContactView> reviewer(String phoneDigits, SocietyId societyId) {
+        return findReviewer(phoneDigits, societyId).map(ContactView::of);
+    }
+
+    /** For other contexts (no caller check). */
+    @Transactional(readOnly = true)
+    public Optional<UserView> waiting(WaitingSignUpQuery query) {
+        return findWaiting(query.societyId(), query.userId(), query.flatId()).map(UserView::of);
+    }
+
+    /** The sender's number takes the place of a login. Empty when that sign-up no longer waits. */
+    @Transactional
+    public Optional<UserView> approveFromPhone(ApproveFromPhoneCommand command) {
+        AppUser admin = findReviewer(command.phoneDigits(), new SocietyId(command.societyId()))
+                .orElseThrow(() -> new ActionNotAllowedException("This number cannot approve registrations"));
+        return findWaiting(command.societyId(), command.userId(), command.flatId()).map(user -> {
+            user.approveRegistration(admin.id(), clock.instant());
+            return saveAndPublish(user);
+        });
+    }
+
+    private Optional<AppUser> findReviewer(String phoneDigits, SocietyId societyId) {
+        PhoneNumber phone;
+        try {
+            phone = new PhoneNumber("+" + phoneDigits);
+        } catch (InvalidIdentityException e) {
+            return Optional.empty(); // a foreign number: nobody here has one
+        }
+        return users.findByPhone(phone).filter(user -> SocietyAdminCheck.reviewsSignUps(user, societyId));
+    }
+
+    private Optional<AppUser> findWaiting(long societyId, long userId, long flatId) {
+        return users.findById(new UserId(userId))
+                .filter(user -> user.status() == UserStatus.PENDING)
+                .filter(user -> user.claim().filter(claim -> claim.societyId().value() == societyId
+                        && claim.flatId().value() == flatId).isPresent());
     }
 
     private Optional<UserView> decide(long societyId, long userId, BiConsumer<AppUser, Instant> decision) {

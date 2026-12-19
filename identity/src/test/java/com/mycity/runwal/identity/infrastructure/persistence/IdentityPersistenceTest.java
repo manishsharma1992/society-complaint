@@ -72,6 +72,7 @@ class IdentityPersistenceTest {
         assertThat(users.findWithRole(Role.STAFF, RUNWAL)).extracting(u -> u.name().orElseThrow())
                 .containsExactly("Demo Staff");
         assertThat(users.findWithRole(Role.STAFF, new SocietyId(2))).isEmpty();
+        assertThat(users.findPlatformOwners()).isNotEmpty().allMatch(AppUser::isPlatformOwner);
     }
 
     @Test

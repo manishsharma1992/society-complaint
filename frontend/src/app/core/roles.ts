@@ -26,6 +26,9 @@ export class Roles {
   /** Runs the platform (above any society): decides which add-ons a society may use. */
   readonly isPlatformOwner = computed(() => this.user()?.status === 'ACTIVE' && this.user()?.platformOwner === true);
 
+  /** Approves or turns down new residents. */
+  readonly reviewsSignUps = computed(() => this.isSocietyAdmin() || this.isPlatformOwner());
+
   /** A society admin manages everything; a tower admin manages complaints in their tower. */
   manages(towerId: number | null): boolean {
     return this.isSocietyAdmin() || (towerId !== null && this.adminTowers().includes(towerId));
@@ -53,6 +56,7 @@ export const notActive: CanActivateFn = () =>
 export const staffOnly: CanActivateFn = () => inject(Roles).isStaff() || inject(Router).createUrlTree(['/']);
 export const adminOnly: CanActivateFn = () => inject(Roles).isAdmin() || inject(Router).createUrlTree(['/']);
 export const societyAdminOnly: CanActivateFn = () => inject(Roles).isSocietyAdmin() || inject(Router).createUrlTree(['/']);
+export const signUpReviewerOnly: CanActivateFn = () => inject(Roles).reviewsSignUps() || inject(Router).createUrlTree(['/']);
 export const adminOrStaff: CanActivateFn = () =>
   inject(Roles).isAdmin() || inject(Roles).isStaff() || inject(Router).createUrlTree(['/']);
 

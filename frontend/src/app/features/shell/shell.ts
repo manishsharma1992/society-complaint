@@ -155,7 +155,7 @@ export default class Shell {
       ...(complaints && this.roles.isAdmin() ? [{ path: '/assign', label: 'nav.assign', icon: 'lucideInbox' }] : []),
       ...(complaints && this.roles.isStaff() ? [{ path: '/jobs', label: 'nav.jobs', icon: 'lucideWrench' }] : []),
       ...(complaints ? [{ path: '/complaints', label: 'nav.complaints', icon: 'lucideListChecks' }] : []),
-      ...(this.roles.isSocietyAdmin() ? [{ path: '/signups', label: 'nav.signups', icon: 'lucideUserRoundCheck' }] : []),
+      ...(this.roles.reviewsSignUps() ? [{ path: '/signups', label: 'nav.signups', icon: 'lucideUserRoundCheck' }] : []),
       { path: '/profile', label: 'nav.profile', icon: 'lucideUserRound' },
     ];
     // an admin who is also staff: sign-ups move under Profile rather than squeezing a sixth tab in

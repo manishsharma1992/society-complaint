@@ -103,6 +103,13 @@ public class ResidencyQueryService {
         return flats.findById(societyId, new FlatId(query.flatId())).map(flat -> forCaller(viewOf(flat), flat));
     }
 
+    /** For other contexts (no caller check): the flat's label, e.g. "B2-503". */
+    @Transactional(readOnly = true)
+    public Optional<String> flatLabel(GetFlatQuery query) {
+        return flats.findById(new SocietyId(query.societyId()), new FlatId(query.flatId()))
+                .map(flat -> viewOf(flat).label());
+    }
+
     /** Which flats someone is linked to: only for that person themself or an admin. */
     @Transactional(readOnly = true)
     public List<FlatView> flatsOfMember(FlatsOfMemberQuery query) {

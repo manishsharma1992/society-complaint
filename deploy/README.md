@@ -83,7 +83,12 @@ feed's number in digits with 91, for the wa.me link). Login answers 503 until th
 `WHATSAPP_ACCESS_TOKEN` it still works, but the replies are only logged. In the feed Meta app: WhatsApp,
 Configuration, Webhook: callback URL `https://runwalltdfakepromises.com/api/notification/whatsapp/webhook`, verify
 token as in the env; subscribe the `messages` field; probably switch the app from Development to Live (needs the
-privacy policy URL, which the feed has). Seva ignores incoming messages and keeps that path behind login.
+privacy policy URL, which the feed has).
+
+Approving sign-ups on WhatsApp (Seva): the template `signup_waiting` (docs/whatsapp-templates.md) and, in Seva's
+`complaint.env`, `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN`, as for the feed but from Seva's own Meta app. Its
+webhook is `https://gardencityseva.com/api/notification/whatsapp/webhook`, field `messages`. Only button taps are
+answered, never typed messages. To undo: unsubscribe the webhook; the message still opens the Sign-ups screen.
 
 HTTPS: at the domain's DNS provider set the `A` record `@` to the static IP (`www` is a CNAME to `@`), wait until
 `dig +short <domain>` shows the static IP, then once:

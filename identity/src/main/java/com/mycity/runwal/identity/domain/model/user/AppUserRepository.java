@@ -26,4 +26,7 @@ public interface AppUserRepository {
 
     /** Active users with this role in the society (any tower), by name. */
     List<AppUser> findWithRole(Role role, SocietyId societyId);
+
+    /** Active users who run the platform, oldest first. */
+    List<AppUser> findPlatformOwners();
 }
