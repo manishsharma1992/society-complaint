@@ -7,7 +7,7 @@ public enum NoticeKind {
     /** To the resident: params title, assigned staff member's name. */
     COMPLAINT_ASSIGNED,
     /** To the assignee: param title. */
-    JOB_ASSIGNED,
+    COMPLAINT_HANDED_TO_YOU,
     /** To the resident: param title. */
     COMPLAINT_WORK_STARTED,
     /** To the resident, asking them to check and close: param title. */

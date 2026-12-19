@@ -8,7 +8,7 @@ has the footer "Turn these updates off any time in Profile."
 
 No body may start or end with a `{{n}}` (Meta rejects it). Every complaint template: category **Utility**, one
 **URL button** with a dynamic suffix:
-`https://gardencityseva.com/complaints/{{1}}` (sample: `42`). Button text: en "Open complaint",
+`https://gardencityseva.com/complaints/{{1}}` (sample: `42`). In WhatsApp Manager type the URL without `{{1}}`: it adds it. Button text: en "Open complaint",
 hi "शिकायत खोलें", mr "तक्रार उघडा". Body samples: `{{1}}` = "Leaking tap in the kitchen", `{{2}}` as noted.
 No promotional words: Meta moves such templates to Marketing (costlier) or suspends the number.
 
@@ -17,10 +17,11 @@ No promotional words: Meta moves such templates to Marketing (costlier) or suspe
 - hi: आपकी शिकायत "{{1}}" {{2}} देखेंगे। काम शुरू होते ही हम आपको फिर बताएँगे।
 - mr: तुमची तक्रार "{{1}}" {{2}} पाहतील. काम सुरू झाले की आम्ही पुन्हा कळवू.
 
-## job_assigned_v2 (to the staff member or tower manager): {{1}} title
-- en: New job for you: "{{1}}". Open it to see the flat or area and what needs fixing.
-- hi: आपके लिए नया काम: "{{1}}"। कौन-सा फ़्लैट या जगह है और क्या ठीक करना है, यह देखने के लिए इसे खोलें।
-- mr: तुमच्यासाठी नवीन काम: "{{1}}". कोणता फ्लॅट किंवा जागा आणि काय दुरुस्त करायचे ते पाहण्यासाठी ते उघडा.
+## complaint_handed_to_you_v2 (to the staff member or tower manager): {{1}} title
+Says "complaint", not "job": Meta filed the "New job for you" wording as Marketing. No footer in any language.
+- en: The complaint "{{1}}" has been assigned to you. Open it to see the flat or area and the details.
+- hi: शिकायत "{{1}}" आपको सौंपी गई है। फ़्लैट या जगह और पूरी जानकारी देखने के लिए इसे खोलें।
+- mr: तक्रार "{{1}}" तुम्हाला सोपवली आहे. फ्लॅट किंवा जागा आणि संपूर्ण माहिती पाहण्यासाठी ती उघडा.
 
 ## complaint_work_started_v2 (to the resident): {{1}} title
 - en: Work on your complaint "{{1}}" has started.

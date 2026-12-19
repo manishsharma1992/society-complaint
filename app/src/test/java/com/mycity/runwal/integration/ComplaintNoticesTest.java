@@ -55,7 +55,7 @@ class ComplaintNoticesTest {
         notices.on(new ComplaintAssigned(LEAK, SOCIETY, STAFF, ADMIN, AT));
 
         verify(notifications).tell(RESIDENT, new Notice(NoticeKind.COMPLAINT_ASSIGNED, 42, List.of("Leaking tap", "Raju")));
-        verify(notifications).tell(STAFF, new Notice(NoticeKind.JOB_ASSIGNED, 42, List.of("Leaking tap")));
+        verify(notifications).tell(STAFF, new Notice(NoticeKind.COMPLAINT_HANDED_TO_YOU, 42, List.of("Leaking tap")));
     }
 
     @Test
@@ -65,7 +65,7 @@ class ComplaintNoticesTest {
         notices.on(new ComplaintAssigned(LEAK, SOCIETY, STAFF, STAFF, AT));
 
         verify(notifications).tell(RESIDENT, new Notice(NoticeKind.COMPLAINT_ASSIGNED, 42, List.of("Leaking tap", "Raju")));
-        verify(notifications, never()).tell(STAFF, new Notice(NoticeKind.JOB_ASSIGNED, 42, List.of("Leaking tap")));
+        verify(notifications, never()).tell(STAFF, new Notice(NoticeKind.COMPLAINT_HANDED_TO_YOU, 42, List.of("Leaking tap")));
     }
 
     @Test
@@ -75,7 +75,7 @@ class ComplaintNoticesTest {
         notices.on(new ComplaintAssigned(LEAK, SOCIETY, STAFF, null, AT));
 
         verify(notifications).tell(RESIDENT, new Notice(NoticeKind.COMPLAINT_ASSIGNED, 42, List.of("Leaking tap", "Raju")));
-        verify(notifications).tell(STAFF, new Notice(NoticeKind.JOB_ASSIGNED, 42, List.of("Leaking tap")));
+        verify(notifications).tell(STAFF, new Notice(NoticeKind.COMPLAINT_HANDED_TO_YOU, 42, List.of("Leaking tap")));
     }
 
     @Test

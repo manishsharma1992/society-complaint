@@ -51,7 +51,7 @@ class ComplaintNotices {
             String staffName = users.contactOf(event.assignee()).map(ContactView::name).orElse(null);
             tell(c.raisedBy(), event.assignedBy(), c, NoticeKind.COMPLAINT_ASSIGNED,
                     c.title(), Objects.requireNonNullElse(staffName, ""));
-            tell(event.assignee(), event.assignedBy(), c, NoticeKind.JOB_ASSIGNED, c.title());
+            tell(event.assignee(), event.assignedBy(), c, NoticeKind.COMPLAINT_HANDED_TO_YOU, c.title());
         });
     }
 
