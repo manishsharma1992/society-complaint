@@ -1,6 +1,5 @@
 package com.mycity.runwal.identity.infrastructure.persistence;
 
-import com.mycity.runwal.identity.domain.model.user.Occupancy;
 import com.mycity.runwal.identity.domain.model.user.UserStatus;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -41,9 +40,9 @@ class AppUserJpaEntity {
     @Column(name = "claim_flat_id")
     Long claimFlatId;
 
-    @Enumerated(EnumType.STRING)
+    /** OWNER or TENANT with a flat, or STAFF without one. */
     @Column(name = "claim_occupancy", length = 10)
-    Occupancy claimOccupancy;
+    String claimOccupancy;
 
     @Column(name = "rejection_reason", length = 500)
     String rejectionReason;

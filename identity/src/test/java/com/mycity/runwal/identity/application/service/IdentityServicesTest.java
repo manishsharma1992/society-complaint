@@ -13,6 +13,7 @@ import com.mycity.runwal.identity.application.command.RequestOtpCommand;
 import com.mycity.runwal.identity.application.command.RevokeRoleCommand;
 import com.mycity.runwal.identity.application.command.VerifyOtpCommand;
 import com.mycity.runwal.identity.application.port.OtpCodeSource;
+import com.mycity.runwal.identity.application.query.FlatClaimView;
 import com.mycity.runwal.identity.application.query.ListPendingRegistrationsQuery;
 import com.mycity.runwal.identity.application.query.OtpSentView;
 import com.mycity.runwal.identity.application.query.RoleView;
@@ -156,20 +157,42 @@ class IdentityServicesTest {
     }
 
     @Test
+    void staffSignUpWithoutAFlatAndAreApprovedForTheirTowers() {
+        long userId = loggedInUser();
+        assertThatThrownBy(() -> registrations.register(new RegisterCommand("Ramesh Patil", 1, 667L, "STAFF")))
+                .isInstanceOf(InvalidIdentityException.class);
+        assertThatThrownBy(() -> registrations.register(new RegisterCommand("Ramesh Patil", 1, null, "OWNER")))
+                .isInstanceOf(InvalidIdentityException.class);
+
+        UserView pending = registrations.register(new RegisterCommand("Ramesh Patil", 1, null, "STAFF"))
+                .orElseThrow();
+        assertThat(pending.claim()).isEqualTo(new FlatClaimView(1, null, "STAFF"));
+        assertThat(registrations.waiting(new WaitingSignUpQuery(1, userId, null))).isPresent();
+        assertThat(registrations.waiting(new WaitingSignUpQuery(1, userId, 667L))).isEmpty();
+        asAdmin();
+        assertThatThrownBy(() -> registrations.approve(new ApproveRegistrationCommand(1, userId, null)))
+                .isInstanceOf(InvalidIdentityException.class);
+
+        UserView active = registrations.approve(new ApproveRegistrationCommand(1, userId, List.of(3L))).orElseThrow();
+        assertThat(active.status()).isEqualTo("ACTIVE");
+        assertThat(active.roles()).containsExactly(new RoleView("STAFF", 1, 3L));
+    }
+
+    @Test
     void signUpApproveAndLogInAsResident() {
         long userId = loggedInUser();
 
-        UserView pending = registrations.register(new RegisterCommand("Manish Sharma", 1, 667, "OWNER"))
+        UserView pending = registrations.register(new RegisterCommand("Manish Sharma", 1, 667L, "OWNER"))
                 .orElseThrow();
         assertThat(pending.status()).isEqualTo("PENDING");
-        assertThat(pending.claim().flatId()).isEqualTo(667);
+        assertThat(pending.claim().flatId()).isEqualTo(667L);
         asAdmin();
         assertThat(registrations.pending(new ListPendingRegistrationsQuery(1)))
                 .extracting(UserView::name).containsExactly("Manish Sharma");
         assertThatThrownBy(() -> registrations.pending(new ListPendingRegistrationsQuery(2)))
                 .isInstanceOf(ActionNotAllowedException.class);
 
-        UserView active = registrations.approve(new ApproveRegistrationCommand(1, userId)).orElseThrow();
+        UserView active = registrations.approve(new ApproveRegistrationCommand(1, userId, null)).orElseThrow();
         assertThat(active.status()).isEqualTo("ACTIVE");
         assertThat(active.roles()).containsExactly(new RoleView("RESIDENT", 1, null));
         assertThat(published).last().isInstanceOf(RegistrationApproved.class);
@@ -188,7 +211,7 @@ class IdentityServicesTest {
     void registrationNeedsAnExistingFlat() {
         long userId = loggedInUser();
 
-        assertThatThrownBy(() -> registrations.register(new RegisterCommand("Manish", 1, 99999, "OWNER")))
+        assertThatThrownBy(() -> registrations.register(new RegisterCommand("Manish", 1, 99999L, "OWNER")))
                 .isInstanceOf(InvalidIdentityException.class)
                 .hasMessage("Society 1 has no flat 99999");
     }
@@ -196,12 +219,12 @@ class IdentityServicesTest {
     @Test
     void registrationIsDecidedOnlyInItsOwnSociety() {
         long userId = loggedInUser();
-        registrations.register(new RegisterCommand("Manish", 1, 667, "TENANT"));
+        registrations.register(new RegisterCommand("Manish", 1, 667L, "TENANT"));
         users.save(new AppUser(new UserId(2), PhoneNumber.parse("9000000009"), START, "Other admin",
                 UserStatus.ACTIVE, null, null, List.of(RoleAssignment.societyWide(Role.SOCIETY_ADMIN, new SocietyId(2)))));
         caller = 2;
 
-        assertThat(registrations.approve(new ApproveRegistrationCommand(2, userId))).isEmpty();
+        assertThat(registrations.approve(new ApproveRegistrationCommand(2, userId, null))).isEmpty();
         asAdmin();
         assertThat(registrations.reject(new RejectRegistrationCommand(1, userId, "Not a tenant here")))
                 .hasValueSatisfying(u -> assertThat(u.status()).isEqualTo("REJECTED"));
@@ -210,9 +233,9 @@ class IdentityServicesTest {
     @Test
     void onlyTheSocietyAdminDecidesAndGrants() {
         long userId = loggedInUser();
-        registrations.register(new RegisterCommand("Manish", 1, 667, "OWNER"));
+        registrations.register(new RegisterCommand("Manish", 1, 667L, "OWNER"));
 
-        assertThatThrownBy(() -> registrations.approve(new ApproveRegistrationCommand(1, userId)))
+        assertThatThrownBy(() -> registrations.approve(new ApproveRegistrationCommand(1, userId, null)))
                 .isInstanceOf(ActionNotAllowedException.class)
                 .hasMessage("Only the society admin or the platform owner can approve registrations");
         assertThatThrownBy(() -> registrations.pending(new ListPendingRegistrationsQuery(1)))
@@ -220,7 +243,7 @@ class IdentityServicesTest {
         assertThatThrownBy(() -> roles.grant(new GrantRoleCommand(1, userId, "SOCIETY_ADMIN", null)))
                 .isInstanceOf(ActionNotAllowedException.class);
         asAdmin();
-        assertThatThrownBy(() -> registrations.approve(new ApproveRegistrationCommand(2, userId)))
+        assertThatThrownBy(() -> registrations.approve(new ApproveRegistrationCommand(2, userId, null)))
                 .isInstanceOf(ActionNotAllowedException.class);
     }
 
@@ -234,12 +257,12 @@ class IdentityServicesTest {
     @Test
     void thePlatformOwnerReviewsSignUpsToo() {
         long userId = loggedInUser();
-        registrations.register(new RegisterCommand("Manish", 1, 667, "OWNER"));
+        registrations.register(new RegisterCommand("Manish", 1, 667L, "OWNER"));
         addUser(5, "9000000005", UserStatus.ACTIVE, true);
         caller = 5;
 
         assertThat(registrations.pending(new ListPendingRegistrationsQuery(1))).hasSize(1);
-        assertThat(registrations.approve(new ApproveRegistrationCommand(1, userId)))
+        assertThat(registrations.approve(new ApproveRegistrationCommand(1, userId, null)))
                 .hasValueSatisfying(u -> assertThat(u.status()).isEqualTo("ACTIVE"));
     }
 
@@ -256,24 +279,25 @@ class IdentityServicesTest {
     @Test
     void aReviewerApprovesFromTheirPhoneOnce() {
         long userId = loggedInUser();
-        registrations.register(new RegisterCommand("Manish", 1, 667, "OWNER"));
+        registrations.register(new RegisterCommand("Manish", 1, 667L, "OWNER"));
         caller = -1; // nobody is logged in
         published.clear();
         ApproveFromPhoneCommand approve = new ApproveFromPhoneCommand("919000000001", 1, userId, 667);
 
-        assertThat(registrations.waiting(new WaitingSignUpQuery(1, userId, 667))).isPresent();
+        assertThat(registrations.waiting(new WaitingSignUpQuery(1, userId, 667L))).isPresent();
+        assertThat(registrations.waiting(new WaitingSignUpQuery(1, userId, null))).isEmpty(); // not staff
         assertThat(registrations.approveFromPhone(approve))
                 .hasValueSatisfying(u -> assertThat(u.status()).isEqualTo("ACTIVE"));
         assertThat(published).singleElement().isInstanceOfSatisfying(RegistrationApproved.class,
                 approved -> assertThat(approved.approvedBy()).isEqualTo(new UserId(1)));
         assertThat(registrations.approveFromPhone(approve)).isEmpty();
-        assertThat(registrations.waiting(new WaitingSignUpQuery(1, userId, 667))).isEmpty();
+        assertThat(registrations.waiting(new WaitingSignUpQuery(1, userId, 667L))).isEmpty();
     }
 
     @Test
     void anOldMessageDoesNotApproveASignUpForAnotherFlatOrSociety() {
         long userId = loggedInUser();
-        registrations.register(new RegisterCommand("Manish", 1, 667, "OWNER"));
+        registrations.register(new RegisterCommand("Manish", 1, 667L, "OWNER"));
         addUser(5, "9000000005", UserStatus.ACTIVE, true);
 
         assertThat(registrations.approveFromPhone(new ApproveFromPhoneCommand("919000000005", 1, userId, 668))).isEmpty();
@@ -284,7 +308,7 @@ class IdentityServicesTest {
     @Test
     void nobodyElseApprovesFromTheirPhone() {
         long userId = loggedInUser();
-        registrations.register(new RegisterCommand("Manish", 1, 667, "OWNER"));
+        registrations.register(new RegisterCommand("Manish", 1, 667L, "OWNER"));
         addUser(6, "9000000006", UserStatus.ACTIVE, false, new RoleAssignment(Role.TOWER_ADMIN, RUNWAL, new TowerId(7)));
         addUser(7, "9000000007", UserStatus.ACTIVE, false, RoleAssignment.societyWide(Role.RESIDENT, RUNWAL));
         addUser(8, "9000000008", UserStatus.ACTIVE, false,

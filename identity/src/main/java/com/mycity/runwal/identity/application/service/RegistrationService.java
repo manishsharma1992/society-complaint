@@ -16,6 +16,8 @@ import com.mycity.runwal.identity.domain.exception.InvalidIdentityException;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
 import com.mycity.runwal.identity.domain.model.user.AppUserRepository;
 import com.mycity.runwal.identity.domain.model.user.FlatClaim;
+import com.mycity.runwal.identity.domain.model.user.SignUpClaim;
+import com.mycity.runwal.identity.domain.model.user.StaffClaim;
 import com.mycity.runwal.identity.domain.model.user.Language;
 import com.mycity.runwal.identity.domain.model.user.Occupancy;
 import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
@@ -24,12 +26,16 @@ import com.mycity.runwal.identity.domain.model.user.UserStatus;
 import com.mycity.runwal.shared.ddd.annotation.ApplicationService;
 import com.mycity.runwal.shared.id.FlatId;
 import com.mycity.runwal.shared.id.SocietyId;
+import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -89,12 +95,7 @@ public class RegistrationService {
 
     @Transactional
     public Optional<UserView> register(RegisterCommand command) {
-        SocietyId societyId = new SocietyId(command.societyId());
-        FlatId flatId = new FlatId(command.flatId());
-        if (!flatDirectory.exists(societyId, flatId)) {
-            throw new InvalidIdentityException("Society " + societyId.value() + " has no flat " + flatId.value());
-        }
-        FlatClaim claim = new FlatClaim(societyId, flatId, Occupancy.from(command.occupancy()));
+        SignUpClaim claim = claimOf(command);
         return users.findById(currentUser.userId()).map(user -> {
             user.register(command.name(), claim, clock.instant());
             return saveAndPublish(user);
@@ -104,7 +105,14 @@ public class RegistrationService {
     @Transactional
     public Optional<UserView> approve(ApproveRegistrationCommand command) {
         AppUser admin = societyAdmin.requireReviewer(new SocietyId(command.societyId()), "approve registrations");
-        return decide(command.societyId(), command.userId(), (user, now) -> user.approveRegistration(admin.id(), now));
+        return decide(command.societyId(), command.userId(), (user, now) -> {
+            if (command.staffTowerIds() == null) {
+                user.approveRegistration(admin.id(), now);
+            } else {
+                Set<TowerId> towers = command.staffTowerIds().stream().map(TowerId::new).collect(Collectors.toSet());
+                user.approveAsStaff(towers, admin.id(), now);
+            }
+        });
     }
 
     @Transactional
@@ -154,11 +162,32 @@ public class RegistrationService {
         return users.findByPhone(phone).filter(user -> SocietyAdminCheck.reviewsSignUps(user, societyId));
     }
 
-    private Optional<AppUser> findWaiting(long societyId, long userId, long flatId) {
+    /** @param flatId the flat the sign-up claims; null for a staff sign-up */
+    private Optional<AppUser> findWaiting(long societyId, long userId, Long flatId) {
         return users.findById(new UserId(userId))
                 .filter(user -> user.status() == UserStatus.PENDING)
                 .filter(user -> user.claim().filter(claim -> claim.societyId().value() == societyId
-                        && claim.flatId().value() == flatId).isPresent());
+                        && (claim instanceof FlatClaim flat ? flat.flatId().value() == Objects.requireNonNullElse(flatId, 0L)
+                                : flatId == null))
+                        .isPresent());
+    }
+
+    private SignUpClaim claimOf(RegisterCommand command) {
+        SocietyId societyId = new SocietyId(command.societyId());
+        if ("STAFF".equals(command.occupancy())) {
+            if (command.flatId() != null) {
+                throw new InvalidIdentityException("Staff sign up without a flat");
+            }
+            return new StaffClaim(societyId);
+        }
+        if (command.flatId() == null) {
+            throw new InvalidIdentityException("A resident signs up for a flat");
+        }
+        FlatId flatId = new FlatId(command.flatId());
+        if (!flatDirectory.exists(societyId, flatId)) {
+            throw new InvalidIdentityException("Society " + societyId.value() + " has no flat " + flatId.value());
+        }
+        return new FlatClaim(societyId, flatId, Occupancy.from(command.occupancy()));
     }
 
     private Optional<UserView> decide(long societyId, long userId, BiConsumer<AppUser, Instant> decision) {

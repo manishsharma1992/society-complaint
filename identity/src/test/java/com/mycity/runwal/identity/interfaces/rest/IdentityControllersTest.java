@@ -49,9 +49,9 @@ import org.springframework.test.web.servlet.MockMvc;
 class IdentityControllersTest {
 
     private static final UserView PENDING = new UserView(100, "+919876543210", "Manish Sharma", "PENDING", List.of(),
-            new FlatClaimView(1, 667, "OWNER"), null, false, false, "en");
+            new FlatClaimView(1, 667L, "OWNER"), null, false, false, "en");
     private static final UserView ACTIVE = new UserView(100, "+919876543210", "Manish Sharma", "ACTIVE",
-            List.of(new RoleView("RESIDENT", 1, null)), new FlatClaimView(1, 667, "OWNER"), null, false, false, "en");
+            List.of(new RoleView("RESIDENT", 1, null)), new FlatClaimView(1, 667L, "OWNER"), null, false, false, "en");
 
     @Autowired
     private MockMvc mockMvc;
@@ -115,7 +115,7 @@ class IdentityControllersTest {
     @Test
     void meAndSelfSignUp() throws Exception {
         given(registrationService.me()).willReturn(Optional.of(PENDING));
-        given(registrationService.register(new RegisterCommand("Manish Sharma", 1, 667, "OWNER")))
+        given(registrationService.register(new RegisterCommand("Manish Sharma", 1, 667L, "OWNER")))
                 .willReturn(Optional.of(PENDING));
 
         mockMvc.perform(get("/identity/me"))
@@ -125,6 +125,11 @@ class IdentityControllersTest {
                                 {"name": "Manish Sharma", "societyId": 1, "flatId": 667, "occupancy": "OWNER"}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.claim.flatId").value(667));
+        given(registrationService.register(new RegisterCommand("Ramesh Patil", 1, null, "STAFF")))
+                .willReturn(Optional.of(PENDING));
+        mockMvc.perform(post("/identity/me/registration").contentType(MediaType.APPLICATION_JSON).content("""
+                                {"name": "Ramesh Patil", "societyId": 1, "occupancy": "STAFF"}"""))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -158,8 +163,8 @@ class IdentityControllersTest {
     @Test
     void reviewRegistrations() throws Exception {
         given(registrationService.pending(new ListPendingRegistrationsQuery(1))).willReturn(List.of(PENDING));
-        given(registrationService.approve(new ApproveRegistrationCommand(1, 100))).willReturn(Optional.of(ACTIVE));
-        given(registrationService.approve(new ApproveRegistrationCommand(1, 404))).willReturn(Optional.empty());
+        given(registrationService.approve(new ApproveRegistrationCommand(1, 100, null))).willReturn(Optional.of(ACTIVE));
+        given(registrationService.approve(new ApproveRegistrationCommand(1, 404, null))).willReturn(Optional.empty());
 
         mockMvc.perform(get("/identity/societies/1/registrations"))
                 .andExpect(status().isOk())
@@ -167,8 +172,21 @@ class IdentityControllersTest {
         mockMvc.perform(post("/identity/societies/1/registrations/100/approve"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
+        mockMvc.perform(post("/identity/societies/1/registrations/100/approve").contentType(MediaType.APPLICATION_JSON)
+                        .content("{}")) // what the web app sends for a resident
+                .andExpect(status().isOk());
         mockMvc.perform(post("/identity/societies/1/registrations/404/approve"))
                 .andExpect(status().isNotFound());
+        given(registrationService.approve(new ApproveRegistrationCommand(1, 101, List.of(3L, 4L))))
+                .willReturn(Optional.of(ACTIVE));
+        mockMvc.perform(post("/identity/societies/1/registrations/101/approve").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"towerIds": [3, 4]}"""))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/identity/societies/1/registrations/101/approve").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"towerIds": [0]}"""))
+                .andExpect(status().isBadRequest());
         mockMvc.perform(post("/identity/societies/1/registrations/100/reject").contentType(MediaType.APPLICATION_JSON).content("""
                                 {"reason": " "}"""))
                 .andExpect(status().isBadRequest());

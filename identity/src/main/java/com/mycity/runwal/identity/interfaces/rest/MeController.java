@@ -61,7 +61,7 @@ class MeController {
     }
 
     record RegistrationRequest(@NotBlank @Size(max = 100) String name, @NotNull @Positive Long societyId,
-                               @NotNull @Positive Long flatId,
-                               @NotNull @Pattern(regexp = "OWNER|TENANT") String occupancy) {
+                               @Positive Long flatId,
+                               @NotNull @Pattern(regexp = "OWNER|TENANT|STAFF") String occupancy) {
     }
 }

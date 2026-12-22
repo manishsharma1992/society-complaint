@@ -19,7 +19,8 @@ export interface User {
   name: string | null;
   status: UserStatus;
   roles: Role[];
-  claim: { societyId: number; flatId: number; occupancy: 'OWNER' | 'TENANT' } | null;
+  /** A flat with OWNER or TENANT, or STAFF without a flat. */
+  claim: { societyId: number; flatId: number | null; occupancy: 'OWNER' | 'TENANT' | 'STAFF' } | null;
   rejectionReason: string | null;
   /** runs the platform: decides which add-ons each society may use */
   platformOwner?: boolean;
@@ -95,8 +96,8 @@ export class SessionStore {
     return this.http.post<Session>(`${API}/identity/me/session`, {}).pipe(tap((session) => this.store(session)));
   }
 
-  /** Self sign-up: who they are and which flat they live in, for the society admin to approve. */
-  register(registration: { name: string; flatId: number; occupancy: 'OWNER' | 'TENANT' }): Observable<User> {
+  /** Self sign-up: who they are and which flat they live in (staff: none), for the society admin to approve. */
+  register(registration: { name: string; flatId?: number; occupancy: 'OWNER' | 'TENANT' | 'STAFF' }): Observable<User> {
     return this.http
       .post<User>(`${API}/identity/me/registration`, { ...registration, societyId: SOCIETY_ID })
       .pipe(tap((user) => this.store({ ...this.session()!, user })));

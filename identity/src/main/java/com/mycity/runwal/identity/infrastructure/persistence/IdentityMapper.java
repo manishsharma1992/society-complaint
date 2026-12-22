@@ -4,8 +4,11 @@ import com.mycity.runwal.identity.domain.model.otp.OtpChallenge;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
 import com.mycity.runwal.identity.domain.model.user.FlatClaim;
 import com.mycity.runwal.identity.domain.model.user.Language;
+import com.mycity.runwal.identity.domain.model.user.Occupancy;
 import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
 import com.mycity.runwal.identity.domain.model.user.RoleAssignment;
+import com.mycity.runwal.identity.domain.model.user.SignUpClaim;
+import com.mycity.runwal.identity.domain.model.user.StaffClaim;
 import com.mycity.runwal.shared.id.FlatId;
 import com.mycity.runwal.shared.id.SocietyId;
 import com.mycity.runwal.shared.id.TowerId;
@@ -15,12 +18,16 @@ import java.util.List;
 /** Maps the Identity aggregates to and from their JPA entities. */
 final class IdentityMapper {
 
+    private static final String STAFF = "STAFF";
+
     private IdentityMapper() {
     }
 
     static AppUser toDomain(AppUserJpaEntity entity) {
-        FlatClaim claim = entity.claimSocietyId == null ? null : new FlatClaim(new SocietyId(entity.claimSocietyId),
-                new FlatId(entity.claimFlatId), entity.claimOccupancy);
+        SignUpClaim claim = entity.claimSocietyId == null ? null
+                : STAFF.equals(entity.claimOccupancy) ? new StaffClaim(new SocietyId(entity.claimSocietyId))
+                : new FlatClaim(new SocietyId(entity.claimSocietyId), new FlatId(entity.claimFlatId),
+                        Occupancy.valueOf(entity.claimOccupancy));
         return new AppUser(new UserId(entity.id), new PhoneNumber(entity.phone), entity.createdAt, entity.name,
                 entity.status, claim, entity.rejectionReason,
                 entity.roles.stream().map(IdentityMapper::toRole).toList(), entity.platformOwner,
@@ -41,8 +48,10 @@ final class IdentityMapper {
         entity.name = user.name().orElse(null);
         entity.status = user.status();
         entity.claimSocietyId = user.claim().map(c -> c.societyId().value()).orElse(null);
-        entity.claimFlatId = user.claim().map(c -> c.flatId().value()).orElse(null);
-        entity.claimOccupancy = user.claim().map(FlatClaim::occupancy).orElse(null);
+        entity.claimFlatId = user.claim().filter(FlatClaim.class::isInstance).map(c -> ((FlatClaim) c).flatId().value())
+                .orElse(null);
+        entity.claimOccupancy = user.claim()
+                .map(c -> c instanceof FlatClaim flat ? flat.occupancy().name() : STAFF).orElse(null);
         entity.rejectionReason = user.rejectionReason().orElse(null);
         entity.whatsappUpdatesAt = user.whatsappConsentGivenAt().orElse(null);
         entity.whatsappStoppedAt = user.whatsappUpdatesStoppedAt().orElse(null);

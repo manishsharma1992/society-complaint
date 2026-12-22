@@ -1,10 +1,14 @@
 package com.mycity.runwal.identity.application.query;
 
 import com.mycity.runwal.identity.domain.model.user.FlatClaim;
+import com.mycity.runwal.identity.domain.model.user.SignUpClaim;
 
-public record FlatClaimView(long societyId, long flatId, String occupancy) {
+/** A sign-up's claim: a flat with OWNER or TENANT, or occupancy STAFF and no flat. */
+public record FlatClaimView(long societyId, Long flatId, String occupancy) {
 
-    static FlatClaimView of(FlatClaim claim) {
-        return new FlatClaimView(claim.societyId().value(), claim.flatId().value(), claim.occupancy().name());
+    static FlatClaimView of(SignUpClaim claim) {
+        return claim instanceof FlatClaim flat
+                ? new FlatClaimView(flat.societyId().value(), flat.flatId().value(), flat.occupancy().name())
+                : new FlatClaimView(claim.societyId().value(), null, "STAFF");
     }
 }

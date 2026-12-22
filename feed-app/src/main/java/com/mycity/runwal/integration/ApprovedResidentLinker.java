@@ -1,6 +1,7 @@
 package com.mycity.runwal.integration;
 
 import com.mycity.runwal.identity.domain.event.RegistrationApproved;
+import com.mycity.runwal.identity.domain.model.user.FlatClaim;
 import com.mycity.runwal.residency.application.command.AddFlatMemberCommand;
 import com.mycity.runwal.residency.application.service.FlatMembershipService;
 import com.mycity.runwal.shared.ddd.DomainException;
@@ -34,9 +35,12 @@ class ApprovedResidentLinker {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void on(RegistrationApproved approved) {
+        if (!(approved.claim() instanceof FlatClaim claim)) {
+            return; // staff live in no flat
+        }
         // Identity's OWNER/TENANT translated into Residency's membership types (same names today)
-        AddFlatMemberCommand link = new AddFlatMemberCommand(approved.claim().societyId().value(),
-                approved.claim().flatId().value(), approved.userId().value(), approved.claim().occupancy().name());
+        AddFlatMemberCommand link = new AddFlatMemberCommand(claim.societyId().value(),
+                claim.flatId().value(), approved.userId().value(), claim.occupancy().name());
         try {
             newTransaction.executeWithoutResult(status -> memberships.addApprovedMember(link, approved.approvedBy())
                     .orElseThrow(() -> new IllegalStateException("Flat " + link.flatId() + " no longer exists")));

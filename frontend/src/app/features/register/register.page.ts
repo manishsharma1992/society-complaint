@@ -15,7 +15,8 @@ type Step = 1 | 2 | 3;
 
 /**
  * Self sign-up: a name, the flat, owner or tenant; the society admin then approves. Only what the admin needs to
- * check that someone lives there is asked (India DPDP Act). While waiting, this page shows the request.
+ * check that someone lives there is asked (India DPDP Act). On Seva staff sign up too, with no flat: the admin
+ * picks their towers. While waiting, this page shows the request.
  */
 @Component({
   selector: 'app-register-page',
@@ -33,7 +34,11 @@ export default class RegisterPage {
 
   protected readonly step = signal<Step>(1);
   protected readonly direction = signal<'forward' | 'back'>('forward');
-  protected readonly name = signal(this.user()?.name ?? '');
+  // One name is stored; a rejected person trying again gets theirs back, split at the last space.
+  private readonly storedName = (this.user()?.name ?? '').trim();
+  protected readonly firstName = signal(this.storedName.includes(' ') ? this.storedName.slice(0, this.storedName.lastIndexOf(' ')) : this.storedName);
+  protected readonly lastName = signal(this.storedName.includes(' ') ? this.storedName.slice(this.storedName.lastIndexOf(' ') + 1) : '');
+  protected readonly name = computed(() => `${this.firstName().trim()} ${this.lastName().trim()}`);
   protected readonly towers = signal<Tower[]>([]);
   protected readonly towerId = signal<number | null>(null);
   protected readonly flats = signal<Flat[]>([]);
@@ -47,21 +52,30 @@ export default class RegisterPage {
   protected readonly whatsapp = signal(false);
   /** Seva only: a compile-time constant, so the feed build drops these texts entirely. */
   protected readonly whatsappTexts = HAS_COMPLAINTS ? { on: 'profile.whatsappOn', explain: 'profile.whatsappExplain' } : null;
+  /** Seva only, like the texts above: staff sign up there; the feed is for residents. */
+  protected readonly staffTexts = HAS_COMPLAINTS
+    ? { iAm: 'register.iAm', resident: 'register.resident', residentHelp: 'register.residentHelp', staff: 'signups.STAFF',
+        staffHelp: 'register.staffHelp', title: 'register.staffTitle', reviewNote: 'register.staffReviewNote' }
+    : null;
+  protected readonly staff = signal(this.user()?.claim?.occupancy === 'STAFF');
+  /** Staff skip the flat (step 2). */
+  protected readonly steps = computed<Step[]>(() => (this.staff() ? [1, 3] : [1, 2, 3]));
+  protected readonly position = computed(() => this.steps().indexOf(this.step()) + 1);
   private readonly language = inject(LanguageService);
   protected readonly error = signal<string | null>(null);
   protected readonly checking = signal(false);
   protected readonly stillWaiting = signal(false);
 
   protected readonly waiting = computed(() => this.user()?.status === 'PENDING');
-  protected readonly nameValid = computed(() => this.name().trim().length > 1 && this.name().trim().length <= 100);
+  protected readonly nameValid = computed(() => this.firstName().trim().length > 0 && this.lastName().trim().length > 0 && this.name().length <= 100);
   protected readonly floors = computed(() => [...new Set(this.flats().map((f) => f.floor))].sort((a, b) => a - b));
   protected readonly flatsOnFloor = computed(() => this.flats().filter((f) => f.floor === this.floor()).sort((a, b) => a.number - b.number));
   protected readonly chosenFlat = computed(() => this.flats().find((f) => f.id === this.flatId()) ?? null);
 
   constructor() {
     this.residency.towers().subscribe({ next: (towers) => this.towers.set(towers), error: () => {} });
-    const claim = this.user()?.claim;
-    if (claim) this.residency.ensureFlatLabels([claim.flatId]);
+    const flatId = this.user()?.claim?.flatId;
+    if (flatId != null) this.residency.ensureFlatLabels([flatId]);
   }
 
   protected chooseTower(towerId: number): void {
@@ -91,22 +105,26 @@ export default class RegisterPage {
   protected next(): void {
     this.error.set(null);
     this.direction.set('forward');
-    this.step.update((s) => (s < 3 ? ((s + 1) as Step) : s));
+    this.step.set(this.steps()[Math.min(this.position(), this.steps().length - 1)]);
   }
 
   protected back(): void {
     this.error.set(null);
     this.direction.set('back');
-    this.step.update((s) => (s > 1 ? ((s - 1) as Step) : s));
+    this.step.set(this.steps()[Math.max(this.position() - 2, 0)]);
   }
 
   protected send(): void {
     const flatId = this.flatId();
     const occupancy = this.occupancy();
-    if (flatId === null || occupancy === null || !this.nameValid() || this.sending()) return;
+    if (!this.nameValid() || this.sending()) return;
+    if (!this.staff() && (flatId === null || occupancy === null)) return;
     this.sending.set(true);
     this.error.set(null);
-    this.session.register({ name: this.name().trim(), flatId, occupancy }).subscribe({
+    const registration = this.staff()
+      ? { name: this.name(), occupancy: 'STAFF' as const }
+      : { name: this.name(), flatId: flatId!, occupancy: occupancy! };
+    this.session.register(registration).subscribe({
       next: () => {
         this.sending.set(false);
         // the sign-up is in; a failed opt-in can be redone from Profile

@@ -44,7 +44,7 @@ Meta refuses a body that ends with a variable, so the reason sits inside quotes 
 - hi: शिकायत "{{1}}" पर नई टिप्पणी आई है। पढ़ने और जवाब देने के लिए इसे खोलें।
 - mr: "{{1}}" या तक्रारीवर नवीन टिप्पणी आली आहे. वाचण्यासाठी आणि उत्तर देण्यासाठी ती उघडा.
 
-## signup_waiting (to the society admins and the platform owner): {{1}} name, {{2}} flat, {{3}} phone number
+## signup_waiting (to the society admins and the platform owner): {{1}} name, {{2}} flat (for a staff sign-up "Staff", "स्टाफ़" or "कर्मचारी"; staff are approved in the app, where their towers are picked), {{3}} phone number
 Samples: "Asha Patil", "B2-503", "+919876543210". Not the button above but two others, in this order: a **quick reply**
 (en "Approve", hi "मंज़ूर करें", mr "मंजूर करा"), then a **URL button** with the fixed address
 `https://gardencityseva.com/signups` (en "Open in app", hi "ऐप में खोलें", mr "ॲपमध्ये उघडा"). `\n` is a new line.

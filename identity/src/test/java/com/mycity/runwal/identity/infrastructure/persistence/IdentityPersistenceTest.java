@@ -12,6 +12,7 @@ import com.mycity.runwal.identity.domain.model.user.Occupancy;
 import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
 import com.mycity.runwal.identity.domain.model.user.Role;
 import com.mycity.runwal.identity.domain.model.user.RoleAssignment;
+import com.mycity.runwal.identity.domain.model.user.StaffClaim;
 import com.mycity.runwal.identity.domain.model.user.UserStatus;
 import com.mycity.runwal.shared.id.FlatId;
 import com.mycity.runwal.shared.id.SocietyId;
@@ -19,6 +20,7 @@ import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
+import java.util.Set;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -107,6 +109,24 @@ class IdentityPersistenceTest {
         flushAndClear();
         assertThat(users.findById(user.id()).orElseThrow().roles())
                 .containsExactly(RoleAssignment.societyWide(Role.RESIDENT, RUNWAL));
+    }
+
+    @Test
+    void staffSignUpIsStoredWithoutAFlat() {
+        AppUser user = AppUser.verified(users.nextId(), PhoneNumber.parse("9876543211"), NOW);
+        user.register("Ramesh Patil", new StaffClaim(RUNWAL), NOW);
+        users.save(user);
+        flushAndClear();
+        assertThat(users.findPendingRegistrations(RUNWAL)).extracting(AppUser::id).containsExactly(user.id());
+
+        AppUser pending = users.findById(user.id()).orElseThrow();
+        assertThat(pending.claim()).contains(new StaffClaim(RUNWAL));
+        pending.approveAsStaff(Set.of(new TowerId(7)), new UserId(1), NOW);
+        users.save(pending);
+        flushAndClear();
+
+        assertThat(users.findById(user.id()).orElseThrow().roles())
+                .containsExactly(new RoleAssignment(Role.STAFF, RUNWAL, new TowerId(7)));
     }
 
     @Test

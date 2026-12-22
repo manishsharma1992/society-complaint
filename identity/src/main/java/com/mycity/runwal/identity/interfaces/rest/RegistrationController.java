@@ -6,6 +6,8 @@ import com.mycity.runwal.identity.application.query.ListPendingRegistrationsQuer
 import com.mycity.runwal.identity.application.service.RegistrationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
@@ -35,8 +37,11 @@ class RegistrationController {
     }
 
     @PostMapping("/{userId}/approve")
-    ResponseEntity<UserResponse> approve(@PathVariable long societyId, @PathVariable long userId) {
-        return ResponseEntity.of(registrationService.approve(new ApproveRegistrationCommand(societyId, userId))
+    ResponseEntity<UserResponse> approve(@PathVariable long societyId, @PathVariable long userId,
+                                         @Valid @RequestBody(required = false) ApprovalRequest request) {
+        List<Long> staffTowerIds = request == null ? null : request.towerIds();
+        return ResponseEntity.of(registrationService.approve(
+                        new ApproveRegistrationCommand(societyId, userId, staffTowerIds))
                 .map(UserResponse::from));
     }
 
@@ -49,5 +54,9 @@ class RegistrationController {
     }
 
     record RejectionRequest(@NotBlank @Size(max = 500) String reason) {
+    }
+
+    /** Only for a staff sign-up: the towers they work in; an empty list means all towers. No list: a resident. */
+    record ApprovalRequest(List<@NotNull @Positive Long> towerIds) {
     }
 }

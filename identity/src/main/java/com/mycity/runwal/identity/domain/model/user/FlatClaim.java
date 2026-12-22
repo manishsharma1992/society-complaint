@@ -7,7 +7,7 @@ import java.util.Objects;
 
 /** The flat a resident says they live in when registering; checked by the society before approval. */
 @ValueObject
-public record FlatClaim(SocietyId societyId, FlatId flatId, Occupancy occupancy) {
+public record FlatClaim(SocietyId societyId, FlatId flatId, Occupancy occupancy) implements SignUpClaim {
 
     public FlatClaim {
         Objects.requireNonNull(societyId, "societyId");

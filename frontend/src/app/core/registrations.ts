@@ -6,7 +6,7 @@ import { User } from './session';
 
 const BASE = `${API}/identity/societies/${SOCIETY_ID}/registrations`;
 
-/** People who signed up and claimed a flat, waiting for the society admin. */
+/** People who signed up (residents of a flat, or staff), waiting for the society admin. */
 @Injectable({ providedIn: 'root' })
 export class RegistrationsApi {
   private readonly http = inject(HttpClient);
@@ -15,8 +15,9 @@ export class RegistrationsApi {
     return this.http.get<User[]>(BASE);
   }
 
-  approve(userId: number): Observable<User> {
-    return this.http.post<User>(`${BASE}/${userId}/approve`, {});
+  /** @param staffTowerIds for staff only: the towers they work in, empty for all towers */
+  approve(userId: number, staffTowerIds?: number[]): Observable<User> {
+    return this.http.post<User>(`${BASE}/${userId}/approve`, staffTowerIds ? { towerIds: staffTowerIds } : {});
   }
 
   reject(userId: number, reason: string): Observable<User> {

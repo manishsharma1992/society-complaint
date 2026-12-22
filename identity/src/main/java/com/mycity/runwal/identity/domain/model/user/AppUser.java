@@ -9,17 +9,19 @@ import com.mycity.runwal.identity.domain.exception.InvalidIdentityException;
 import com.mycity.runwal.shared.ddd.AbstractAggregateRoot;
 import com.mycity.runwal.shared.ddd.annotation.AggregateRoot;
 import com.mycity.runwal.shared.id.SocietyId;
+import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * A person who uses the app, known by their verified phone number. Self sign-up:
- * VERIFIED (phone proved by OTP) -> register for a flat -> PENDING -> approved: ACTIVE resident, or REJECTED
- * (may register again). Staff and admins become ACTIVE when the society grants them a role.
+ * VERIFIED (phone proved by OTP) -> register for a flat, or as staff -> PENDING -> approved: ACTIVE resident or
+ * staff, or REJECTED (may register again). Staff and admins also become ACTIVE when the society grants them a role.
  * Personal data is limited to what the society needs: phone number and name (India DPDP Act).
  */
 @AggregateRoot
@@ -34,14 +36,14 @@ public class AppUser extends AbstractAggregateRoot {
     private final List<RoleAssignment> roles;
     private String name;
     private UserStatus status;
-    private FlatClaim claim;
+    private SignUpClaim claim;
     private String rejectionReason;
     private final boolean platformOwner;
     private Instant whatsappUpdatesAt;
     private Instant whatsappStoppedAt;
     private Language language;
 
-    public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, FlatClaim claim,
+    public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, SignUpClaim claim,
                    String rejectionReason, List<RoleAssignment> roles) {
         this(id, phone, createdAt, name, status, claim, rejectionReason, roles, false);
     }
@@ -50,7 +52,7 @@ public class AppUser extends AbstractAggregateRoot {
      * @param platformOwner runs the platform itself (above any society): decides which add-ons a society may use.
      *                      Set in the database only; there is no way to grant it in the app.
      */
-    public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, FlatClaim claim,
+    public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, SignUpClaim claim,
                    String rejectionReason, List<RoleAssignment> roles, boolean platformOwner) {
         this(id, phone, createdAt, name, status, claim, rejectionReason, roles, platformOwner, null, null, Language.EN);
     }
@@ -59,7 +61,7 @@ public class AppUser extends AbstractAggregateRoot {
      * @param whatsappUpdatesAt when the user last agreed to WhatsApp updates; null if they never did
      * @param whatsappStoppedAt when they turned them off after that; null while they are on
      */
-    public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, FlatClaim claim,
+    public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, SignUpClaim claim,
                    String rejectionReason, List<RoleAssignment> roles, boolean platformOwner,
                    Instant whatsappUpdatesAt, Instant whatsappStoppedAt, Language language) {
         this.platformOwner = platformOwner;
@@ -81,25 +83,42 @@ public class AppUser extends AbstractAggregateRoot {
         return new AppUser(id, phone, at, null, UserStatus.VERIFIED, null, null, List.of());
     }
 
-    /** Asks the society to accept this user as a resident of the claimed flat. */
-    public void register(String fullName, FlatClaim flatClaim, Instant at) {
-        Objects.requireNonNull(flatClaim, "flatClaim");
+    /** Asks the society to accept this user as a resident of the claimed flat, or as its staff. */
+    public void register(String fullName, SignUpClaim signUpClaim, Instant at) {
+        Objects.requireNonNull(signUpClaim, "signUpClaim");
         if (status != UserStatus.VERIFIED && status != UserStatus.REJECTED) {
             throw new InvalidIdentityException("Only a new or rejected user can register, but this user is " + status);
         }
         this.name = checkedName(fullName);
-        this.claim = flatClaim;
+        this.claim = signUpClaim;
         this.rejectionReason = null;
         this.status = UserStatus.PENDING;
-        recordEvent(new RegistrationSubmitted(id, flatClaim, at));
+        recordEvent(new RegistrationSubmitted(id, signUpClaim, at));
     }
 
+    /** Accepts a resident's sign-up. Staff are approved with {@link #approveAsStaff}, which says their towers. */
     public void approveRegistration(UserId approvedBy, Instant at) {
         requirePending();
-        RoleAssignment resident = RoleAssignment.societyWide(Role.RESIDENT, claim.societyId());
-        if (!roles.contains(resident)) {
-            roles.add(resident);
+        if (!(claim instanceof FlatClaim)) {
+            throw new InvalidIdentityException("Staff are approved with the towers they work in");
         }
+        approve(List.of(RoleAssignment.societyWide(Role.RESIDENT, claim.societyId())), approvedBy, at);
+    }
+
+    /** Accepts a staff sign-up for these towers; no towers means all of the society's towers. */
+    public void approveAsStaff(Set<TowerId> towers, UserId approvedBy, Instant at) {
+        requirePending();
+        if (!(claim instanceof StaffClaim)) {
+            throw new InvalidIdentityException("Only a staff sign-up is approved with towers");
+        }
+        approve(towers.isEmpty()
+                ? List.of(RoleAssignment.societyWide(Role.STAFF, claim.societyId()))
+                : towers.stream().map(tower -> new RoleAssignment(Role.STAFF, claim.societyId(), tower)).toList(),
+                approvedBy, at);
+    }
+
+    private void approve(List<RoleAssignment> given, UserId approvedBy, Instant at) {
+        given.stream().filter(role -> !roles.contains(role)).forEach(roles::add);
         status = UserStatus.ACTIVE;
         recordEvent(new RegistrationApproved(id, claim, Objects.requireNonNull(approvedBy, "approvedBy"), at));
     }
@@ -212,7 +231,7 @@ public class AppUser extends AbstractAggregateRoot {
         return status;
     }
 
-    public Optional<FlatClaim> claim() {
+    public Optional<SignUpClaim> claim() {
         return Optional.ofNullable(claim);
     }
 

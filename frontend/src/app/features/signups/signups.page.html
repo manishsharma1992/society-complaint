@@ -24,10 +24,17 @@
         <ul class="people" role="list">
           @for (user of pending(); track user.id) {
             <li class="person stock" [attr.data-decided]="decided()[user.id]">
-              <h2>{{ user.name }}</h2>
+              <div class="who">
+                <h2>{{ user.name }}</h2>
+                @if (staffTexts; as s) {
+                  <span class="badge" [attr.data-staff]="isStaff(user)">{{ t(isStaff(user) ? s.staff : s.resident) }}</span>
+                }
+              </div>
               <dl class="facts ruled">
-                <div><dt>{{ t('signups.flat') }}</dt><dd class="num">{{ user.claim ? flatLabels()[user.claim.flatId] ?? '…' : '–' }}</dd></div>
-                <div><dt>{{ t('signups.as') }}</dt><dd>{{ user.claim ? t('signups.' + user.claim.occupancy) : '–' }}</dd></div>
+                @if (!isStaff(user)) {
+                  <div><dt>{{ t('signups.flat') }}</dt><dd class="num">{{ user.claim?.flatId != null ? flatLabels()[user.claim.flatId] ?? '…' : '–' }}</dd></div>
+                  <div><dt>{{ t('signups.as') }}</dt><dd>{{ user.claim ? t('signups.' + user.claim.occupancy) : '–' }}</dd></div>
+                }
                 <div><dt>{{ t('profile.phone') }}</dt><dd class="num"><a [href]="'tel:' + user.phone">{{ user.phone }}</a></dd></div>
               </dl>
 
@@ -50,8 +57,24 @@
                       <button hlmBtn variant="destructive" size="lg" type="button" (click)="reject(user)" [disabled]="!reasonValid() || busy() === user.id">{{ t('signups.reject') }}</button>
                     </div>
                   } @else {
+                    @if (isStaff(user) && staffTexts; as s) {
+                      <fieldset class="towers">
+                        <legend class="label">{{ t(s.towers) }}</legend>
+                        <div class="chips">
+                          <button type="button" class="chip" [attr.aria-pressed]="picks()[user.id] === 'ALL'" (click)="toggleAll(user)">{{ t(s.all) }}</button>
+                          @if (picks()[user.id] !== 'ALL') {
+                            @for (tower of towers(); track tower.id) {
+                              <button type="button" class="chip" [attr.aria-pressed]="picked(user, tower.id)" (click)="toggleTower(user, tower.id)">
+                                <span class="num">{{ tower.code }}</span> {{ tower.name }}
+                              </button>
+                            }
+                          }
+                        </div>
+                        <p class="help">{{ t(s.help) }}</p>
+                      </fieldset>
+                    }
                     <div class="row">
-                      <button hlmBtn size="lg" type="button" class="grow" (click)="approve(user)" [disabled]="busy() !== null">
+                      <button hlmBtn size="lg" type="button" class="grow" (click)="approve(user)" [disabled]="busy() !== null || !canApprove(user)">
                         @if (busy() === user.id) { <hlm-spinner aria-hidden="true" /> }
                         {{ t('signups.approve') }}
                       </button>

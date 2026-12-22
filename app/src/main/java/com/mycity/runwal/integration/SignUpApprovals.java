@@ -43,6 +43,12 @@ class SignUpApprovals implements IncomingMessages {
     }
 
     private Reply answer(String fromDigits, SignUpButton button, Texts texts) {
+        if (button.staff()) {
+            // the reviewer picks the towers staff work in, which a button cannot ask
+            return registrations.waiting(new WaitingSignUpQuery(button.societyId(), button.userId(), null))
+                    .map(signUp -> new Reply(texts.staffInApp.formatted(signUp.name()), List.of()))
+                    .orElse(new Reply(texts.noLongerWaiting, List.of()));
+        }
         Optional<UserView> signUp = button.step() == SignUpButton.Step.YES
                 ? registrations.approveFromPhone(new ApproveFromPhoneCommand(fromDigits, button.societyId(),
                         button.userId(), button.flatId()))
@@ -66,13 +72,19 @@ class SignUpApprovals implements IncomingMessages {
 
     private enum Texts {
         EN("Approve %s for flat %s?", "Yes, approve", "Cancel", "Approved. %s can now use Seva.",
-                "Not approved. The sign-up is still waiting.", "This sign-up is no longer waiting."),
+                "Not approved. The sign-up is still waiting.", "This sign-up is no longer waiting.",
+                "%s signed up as staff. Choose the towers they work in: tap Open in app, or in Seva go to Profile,"
+                        + " Manage, Sign-ups."),
         HI("%s को फ़्लैट %s के लिए मंज़ूर करें?", "हाँ, मंज़ूर करें", "रद्द करें",
                 "मंज़ूर हो गया। %s अब Seva इस्तेमाल कर सकते हैं।",
-                "मंज़ूर नहीं किया गया। पंजीकरण अब भी इंतज़ार में है।", "यह पंजीकरण अब इंतज़ार में नहीं है।"),
+                "मंज़ूर नहीं किया गया। पंजीकरण अब भी इंतज़ार में है।", "यह पंजीकरण अब इंतज़ार में नहीं है।",
+                "%s ने स्टाफ़ के रूप में पंजीकरण किया है। वे किन टावरों में काम करते हैं, यह चुनें: ऐप में खोलें दबाएँ,"
+                        + " या Seva में प्रोफ़ाइल, प्रबंधन, पंजीकरण पर जाएँ।"),
         MR("%s यांना फ्लॅट %s साठी मंजूर करायचे?", "होय, मंजूर करा", "रद्द करा",
                 "मंजूर झाले. %s आता Seva वापरू शकतात.",
-                "मंजूर केले नाही. नोंदणी अजून प्रतीक्षेत आहे.", "ही नोंदणी आता प्रतीक्षेत नाही.");
+                "मंजूर केले नाही. नोंदणी अजून प्रतीक्षेत आहे.", "ही नोंदणी आता प्रतीक्षेत नाही.",
+                "%s यांनी कर्मचारी म्हणून नोंदणी केली आहे. ते कोणत्या टॉवरमध्ये काम करतात ते निवडा: ॲपमध्ये उघडा दाबा,"
+                        + " किंवा Seva मध्ये प्रोफाइल, व्यवस्थापन, नोंदणी येथे जा.");
 
         private final String ask;
         private final String yes;
@@ -80,14 +92,17 @@ class SignUpApprovals implements IncomingMessages {
         private final String approved;
         private final String notApproved;
         private final String noLongerWaiting;
+        private final String staffInApp;
 
-        Texts(String ask, String yes, String cancel, String approved, String notApproved, String noLongerWaiting) {
+        Texts(String ask, String yes, String cancel, String approved, String notApproved, String noLongerWaiting,
+              String staffInApp) {
             this.ask = ask;
             this.yes = yes;
             this.cancel = cancel;
             this.approved = approved;
             this.notApproved = notApproved;
             this.noLongerWaiting = noLongerWaiting;
+            this.staffInApp = staffInApp;
         }
 
         static Texts in(String language) {

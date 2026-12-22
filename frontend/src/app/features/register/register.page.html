@@ -11,8 +11,12 @@
       @if (user()?.claim; as claim) {
         <dl class="facts ruled stock">
           <div><dt>{{ t('register.nameLabel') }}</dt><dd>{{ user()?.name }}</dd></div>
-          <div><dt>{{ t('signups.flat') }}</dt><dd class="num">{{ flatLabels()[claim.flatId] ?? '…' }}</dd></div>
-          <div><dt>{{ t('signups.as') }}</dt><dd>{{ t('signups.' + claim.occupancy) }}</dd></div>
+          @if (claim.flatId !== null) {
+            <div><dt>{{ t('signups.flat') }}</dt><dd class="num">{{ flatLabels()[claim.flatId] ?? '…' }}</dd></div>
+            <div><dt>{{ t('signups.as') }}</dt><dd>{{ t('signups.' + claim.occupancy) }}</dd></div>
+          } @else if (staffTexts; as s) {
+            <div><dt>{{ t(s.iAm) }}</dt><dd>{{ t(s.staff) }}</dd></div>
+          }
         </dl>
       }
       @if (stillWaiting()) {
@@ -26,11 +30,11 @@
     </main>
   } @else {
     <div class="progress" aria-hidden="true">
-      @for (n of [1, 2, 3]; track n) {
+      @for (n of steps(); track n) {
         <span [class.on]="n <= step()"></span>
       }
     </div>
-    <p class="count num" aria-live="polite">{{ t('raise.step', { n: step() }) }}</p>
+    <p class="count num" aria-live="polite">{{ t('register.step', { n: position(), total: steps().length }) }}</p>
 
     <main class="body">
       @switch (step()) {
@@ -42,9 +46,25 @@
             } @else {
               <p class="lead">{{ t('register.welcome') }}</p>
             }
-            <label class="label" for="name">{{ t('register.nameLabel') }}</label>
-            <input id="name" class="field" type="text" maxlength="100" autocomplete="name" enterkeyhint="next"
-                   [value]="name()" (input)="name.set($any($event.target).value)" aria-describedby="name-help" />
+            @if (staffTexts; as s) {
+              <p class="label" id="i-am">{{ t(s.iAm) }}</p>
+              <div class="choices" role="radiogroup" aria-labelledby="i-am">
+                <button type="button" role="radio" class="choice press" [attr.aria-checked]="!staff()" (click)="staff.set(false)">
+                  <span class="name">{{ t(s.resident) }}</span>
+                  <span class="sub">{{ t(s.residentHelp) }}</span>
+                </button>
+                <button type="button" role="radio" class="choice press" [attr.aria-checked]="staff()" (click)="staff.set(true)">
+                  <span class="name">{{ t(s.staff) }}</span>
+                  <span class="sub">{{ t(s.staffHelp) }}</span>
+                </button>
+              </div>
+            }
+            <label class="label" for="first-name">{{ t('register.firstNameLabel') }}</label>
+            <input id="first-name" class="field" type="text" maxlength="99" autocomplete="given-name" enterkeyhint="next"
+                   [value]="firstName()" (input)="firstName.set($any($event.target).value)" aria-describedby="name-help" />
+            <label class="label" for="last-name">{{ t('register.lastNameLabel') }}</label>
+            <input id="last-name" class="field" type="text" maxlength="99" autocomplete="family-name" enterkeyhint="next"
+                   [value]="lastName()" (input)="lastName.set($any($event.target).value)" aria-describedby="name-help" />
             <p class="help" id="name-help">{{ t('register.nameHelp') }}</p>
           </section>
         }
@@ -88,17 +108,21 @@
         }
         @case (3) {
           <section class="pane" [attr.data-direction]="direction()" aria-labelledby="as-title">
-            <h1 id="as-title">{{ t('register.asTitle', { flat: chosenFlat()?.label }) }}</h1>
-            <div class="choices" role="radiogroup" aria-labelledby="as-title">
-              <button type="button" role="radio" class="choice press" [attr.aria-checked]="occupancy() === 'OWNER'" (click)="occupancy.set('OWNER')">
-                <span class="name">{{ t('signups.OWNER') }}</span>
-                <span class="sub">{{ t('register.ownerHelp') }}</span>
-              </button>
-              <button type="button" role="radio" class="choice press" [attr.aria-checked]="occupancy() === 'TENANT'" (click)="occupancy.set('TENANT')">
-                <span class="name">{{ t('signups.TENANT') }}</span>
-                <span class="sub">{{ t('register.tenantHelp') }}</span>
-              </button>
-            </div>
+            @if (staff() && staffTexts; as s) {
+              <h1 id="as-title">{{ t(s.title) }}</h1>
+            } @else {
+              <h1 id="as-title">{{ t('register.asTitle', { flat: chosenFlat()?.label }) }}</h1>
+              <div class="choices" role="radiogroup" aria-labelledby="as-title">
+                <button type="button" role="radio" class="choice press" [attr.aria-checked]="occupancy() === 'OWNER'" (click)="occupancy.set('OWNER')">
+                  <span class="name">{{ t('signups.OWNER') }}</span>
+                  <span class="sub">{{ t('register.ownerHelp') }}</span>
+                </button>
+                <button type="button" role="radio" class="choice press" [attr.aria-checked]="occupancy() === 'TENANT'" (click)="occupancy.set('TENANT')">
+                  <span class="name">{{ t('signups.TENANT') }}</span>
+                  <span class="sub">{{ t('register.tenantHelp') }}</span>
+                </button>
+              </div>
+            }
             @if (whatsappTexts; as w) {
               <label class="switch">
                 <input type="checkbox" [checked]="whatsapp()" (change)="whatsapp.set($any($event.target).checked)" />
@@ -106,7 +130,11 @@
               </label>
               <p class="help">{{ t(w.explain) }}</p>
             }
-            <p class="help">{{ t('register.reviewNote') }}</p>
+            @if (staff() && staffTexts; as s) {
+              <p class="help">{{ t(s.reviewNote) }}</p>
+            } @else {
+              <p class="help">{{ t('register.reviewNote') }}</p>
+            }
           </section>
         }
       }
@@ -127,7 +155,7 @@
           <button hlmBtn size="xl" type="button" class="grow" (click)="next()" [disabled]="flatId() === null">{{ t('raise.next') }}</button>
         }
         @case (3) {
-          <button hlmBtn size="xl" type="button" class="grow" (click)="send()" [disabled]="occupancy() === null || sending()">
+          <button hlmBtn size="xl" type="button" class="grow" (click)="send()" [disabled]="(!staff() && occupancy() === null) || sending()">
             @if (sending()) { <hlm-spinner aria-hidden="true" /> }
             {{ t('register.send') }}
           </button>

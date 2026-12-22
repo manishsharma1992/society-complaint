@@ -18,6 +18,7 @@ import com.mycity.runwal.identity.application.service.UserDirectoryService;
 import com.mycity.runwal.identity.domain.event.RegistrationSubmitted;
 import com.mycity.runwal.identity.domain.model.user.FlatClaim;
 import com.mycity.runwal.identity.domain.model.user.Occupancy;
+import com.mycity.runwal.identity.domain.model.user.StaffClaim;
 import com.mycity.runwal.notification.application.port.IncomingMessages;
 import com.mycity.runwal.notification.application.service.NotificationService;
 import com.mycity.runwal.notification.domain.model.notice.Reply;
@@ -44,7 +45,7 @@ class SignUpApprovalsTest {
     private static final String ADMIN = "919000000001";
     private static final UserView ASHA = new UserView(100, "+919000000007", "Asha Patil", "PENDING", List.of(), null,
             null, false, false, "en");
-    private static final WaitingSignUpQuery WAITING = new WaitingSignUpQuery(1, 100, 667);
+    private static final WaitingSignUpQuery WAITING = new WaitingSignUpQuery(1, 100, 667L);
     private static final ApproveFromPhoneCommand APPROVE = new ApproveFromPhoneCommand(ADMIN, 1, 100, 667);
 
     private final RegistrationService registrations = mock(RegistrationService.class);
@@ -76,6 +77,34 @@ class SignUpApprovalsTest {
             verify(notifications).tellOfSignUp(new UserId(reviewer), "Asha Patil", "B2-503", "+919000000007",
                     "signup:ask:1:100:667");
         }
+    }
+
+    @Test
+    void aStaffSignUpSaysStaffInsteadOfAFlatInEachReviewersLanguage() {
+        given(users.contactOf(new UserId(100)))
+                .willReturn(Optional.of(new ContactView("+919000000008", "Ramesh Patil", false, "en")));
+        given(users.contactOf(new UserId(1))).willReturn(Optional.of(new ContactView("+919000000001", "A", true, "mr")));
+        given(users.contactOf(new UserId(5))).willReturn(Optional.of(new ContactView("+919000000005", "B", true, "en")));
+        given(registrations.reviewers(SOCIETY)).willReturn(List.of(new UserId(1), new UserId(5)));
+
+        alerts.on(new RegistrationSubmitted(new UserId(100), new StaffClaim(SOCIETY), Instant.parse("2026-12-19T08:00:00Z")));
+
+        verify(notifications).tellOfSignUp(new UserId(1), "Ramesh Patil", "कर्मचारी", "+919000000008", "signup:ask:1:100:0");
+        verify(notifications).tellOfSignUp(new UserId(5), "Ramesh Patil", "Staff", "+919000000008", "signup:ask:1:100:0");
+    }
+
+    @Test
+    void aStaffTapSendsTheReviewerToTheAppToChooseTowers() {
+        adminReads("en");
+        given(registrations.waiting(new WaitingSignUpQuery(1, 101, null)))
+                .willReturn(Optional.of(new UserView(101, "+919000000008", "Ramesh Patil", "PENDING", List.of(), null,
+                        null, false, false, "en")));
+
+        for (String value : List.of("signup:ask:1:101:0", "signup:yes:1:101:0")) {
+            assertThat(approvals.replyToTap(ADMIN, value)).contains(new Reply("Ramesh Patil signed up as staff. Choose the"
+                    + " towers they work in: tap Open in app, or in Seva go to Profile, Manage, Sign-ups.", List.of()));
+        }
+        verify(registrations, never()).approveFromPhone(any());
     }
 
     @Test

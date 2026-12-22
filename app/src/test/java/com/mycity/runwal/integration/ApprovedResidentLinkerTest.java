@@ -5,10 +5,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.mycity.runwal.identity.domain.event.RegistrationApproved;
 import com.mycity.runwal.identity.domain.model.user.FlatClaim;
 import com.mycity.runwal.identity.domain.model.user.Occupancy;
+import com.mycity.runwal.identity.domain.model.user.StaffClaim;
 import com.mycity.runwal.residency.application.command.AddFlatMemberCommand;
 import com.mycity.runwal.residency.application.query.FlatView;
 import com.mycity.runwal.residency.application.service.FlatMembershipService;
@@ -51,5 +53,13 @@ class ApprovedResidentLinkerTest {
         given(memberships.addApprovedMember(any(), any())).willThrow(new InvalidResidencyException("already linked"));
 
         assertThatCode(() -> linker.on(APPROVED)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void approvedStaffAreLinkedToNoFlat() {
+        linker.on(new RegistrationApproved(new UserId(101), new StaffClaim(new SocietyId(1)), new UserId(1),
+                Instant.parse("2026-10-25T08:00:00Z")));
+
+        verifyNoInteractions(memberships);
     }
 }

@@ -5,7 +5,7 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** What a button about one sign-up sends back, e.g. "signup:ask:1:100:667" (society, user, flat). */
+/** What a button about one sign-up sends back, e.g. "signup:ask:1:100:667" (society, user, flat; 0: staff). */
 record SignUpButton(Step step, long societyId, long userId, long flatId) {
 
     enum Step { ASK, YES, NO }
@@ -19,6 +19,13 @@ record SignUpButton(Step step, long societyId, long userId, long flatId) {
                 ? Optional.of(new SignUpButton(Step.valueOf(m.group(1).toUpperCase(Locale.ROOT)),
                         Long.parseLong(m.group(2)), Long.parseLong(m.group(3)), Long.parseLong(m.group(4))))
                 : Optional.empty();
+    }
+
+    /** Flat ids start at 1, so 0 marks a staff sign-up. */
+    static final long STAFF = 0;
+
+    boolean staff() {
+        return flatId == STAFF;
     }
 
     SignUpButton with(Step next) {

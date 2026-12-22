@@ -18,6 +18,7 @@ import com.mycity.runwal.identity.domain.model.user.Occupancy;
 import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
 import com.mycity.runwal.identity.domain.model.user.Role;
 import com.mycity.runwal.identity.domain.model.user.RoleAssignment;
+import com.mycity.runwal.identity.domain.model.user.StaffClaim;
 import com.mycity.runwal.identity.domain.model.user.UserStatus;
 import com.mycity.runwal.shared.id.FlatId;
 import com.mycity.runwal.shared.id.SocietyId;
@@ -25,6 +26,7 @@ import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Set;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -125,6 +127,38 @@ class IdentityDomainTest {
                     .isInstanceOf(InvalidIdentityException.class);
             assertThatThrownBy(() -> user.register("Again", B2_503, NOW)).isInstanceOf(InvalidIdentityException.class);
             assertThatThrownBy(() -> newUser().register(" ", B2_503, NOW)).isInstanceOf(InvalidIdentityException.class);
+        }
+
+        @Test
+        void staffAreApprovedForTheTowersTheReviewerPicks() {
+            AppUser user = newUser();
+            StaffClaim staff = new StaffClaim(RUNWAL);
+            user.register("Ramesh Patil", staff, NOW);
+            assertThatThrownBy(() -> user.approveRegistration(ADMIN, NOW)).isInstanceOf(InvalidIdentityException.class);
+
+            user.approveAsStaff(Set.of(new TowerId(3), new TowerId(4)), ADMIN, NOW);
+            assertThat(user.status()).isEqualTo(UserStatus.ACTIVE);
+            assertThat(user.roles()).containsExactlyInAnyOrder(new RoleAssignment(Role.STAFF, RUNWAL, new TowerId(3)),
+                    new RoleAssignment(Role.STAFF, RUNWAL, new TowerId(4)));
+            assertThat(user.pullDomainEvents()).containsExactly(new RegistrationSubmitted(user.id(), staff, NOW),
+                    new RegistrationApproved(user.id(), staff, ADMIN, NOW));
+        }
+
+        @Test
+        void staffForNoTowerInParticularWorkInAllOfThem() {
+            AppUser user = newUser();
+            user.register("Ramesh Patil", new StaffClaim(RUNWAL), NOW);
+
+            user.approveAsStaff(Set.of(), ADMIN, NOW);
+            assertThat(user.roles()).containsExactly(RoleAssignment.societyWide(Role.STAFF, RUNWAL));
+        }
+
+        @Test
+        void residentsAreNotApprovedWithTowers() {
+            AppUser user = newUser();
+            user.register("Manish", B2_503, NOW);
+            assertThatThrownBy(() -> user.approveAsStaff(Set.of(), ADMIN, NOW))
+                    .isInstanceOf(InvalidIdentityException.class);
         }
     }
 

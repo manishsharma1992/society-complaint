@@ -23,7 +23,7 @@ record UserResponse(long id, String phone, String name, String status, List<Role
         }
     }
 
-    record ClaimResponse(long societyId, long flatId, String occupancy) {
+    record ClaimResponse(long societyId, Long flatId, String occupancy) {
 
         static ClaimResponse from(FlatClaimView view) {
             return new ClaimResponse(view.societyId(), view.flatId(), view.occupancy());
