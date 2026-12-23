@@ -85,7 +85,7 @@ import { HAS_COMPLAINTS, HAS_FEED } from '../../site';
     .switch { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; cursor: pointer; }
     .switch input { width: 44px; height: 26px; accent-color: var(--color-brand); cursor: pointer; }
     .sign-out { margin-top: var(--space-md); }
-    .help { min-height: 48px; display: inline-flex; align-items: center; margin-bottom: var(--space-lg); color: var(--color-brand-deep); font-weight: 500; }
+    .help { min-height: 48px; display: flex; width: fit-content; align-items: center; margin-bottom: var(--space-lg); color: var(--color-brand-deep); font-weight: 500; }
     .manage { margin-bottom: var(--space-xl); }
     .manage h2 { font-size: var(--text-lg); margin-bottom: var(--space-xs); }
     .manage ul { list-style: none; margin: 0; padding: 0; }
