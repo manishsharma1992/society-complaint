@@ -46,7 +46,7 @@ Meta refuses a body that ends with a variable, so the reason sits inside quotes 
 - mr: "{{1}}" या तक्रारीवर नवीन टिप्पणी आली आहे. वाचण्यासाठी आणि उत्तर देण्यासाठी ती उघडा.
 
 ## complaint_on_hold_v2 (to the resident): {{1}} title, {{2}} how long, in the resident's language (samples "5 hours", "5 घंटे", "5 तासांसाठी")
-The three below are new and approved by Meta (2026-12-23); Hindi and Marathi await native review. They have no first
+The three below are new and approved by Meta (2026-12-23); Hindi and Marathi reviewed by a native speaker. They have no first
 version: the app adds `_v2` to every complaint template.
 - en: Your complaint "{{1}}" has been put on hold for {{2}}. We'll message you again when it is fixed.
 - hi: आपकी शिकायत "{{1}}" को {{2}} के लिए होल्ड पर रखा गया है। ठीक होते ही हम आपको फिर बताएँगे।
