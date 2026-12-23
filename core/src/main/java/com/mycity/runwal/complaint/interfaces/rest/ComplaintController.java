@@ -2,6 +2,7 @@ package com.mycity.runwal.complaint.interfaces.rest;
 
 import com.mycity.runwal.complaint.application.command.AssignComplaintCommand;
 import com.mycity.runwal.complaint.application.command.CloseComplaintCommand;
+import com.mycity.runwal.complaint.application.command.GiveEstimateCommand;
 import com.mycity.runwal.complaint.application.command.RejectComplaintCommand;
 import com.mycity.runwal.complaint.application.command.ResolveComplaintCommand;
 import com.mycity.runwal.complaint.application.command.StartWorkCommand;
@@ -82,6 +83,15 @@ class ComplaintController {
     @PostMapping("/{complaintId}/start")
     ResponseEntity<ComplaintResponse> startWork(@PathVariable long societyId, @PathVariable long complaintId) {
         return ResponseEntity.of(lifecycleService.startWork(new StartWorkCommand(societyId, complaintId))
+                .map(ComplaintResponse::from));
+    }
+
+    /** How long it will take; the resident is told. */
+    @PostMapping("/{complaintId}/estimate")
+    ResponseEntity<ComplaintResponse> giveEstimate(@PathVariable long societyId, @PathVariable long complaintId,
+                                                   @Valid @RequestBody GiveEstimateRequest request) {
+        return ResponseEntity.of(lifecycleService.giveEstimate(
+                new GiveEstimateCommand(societyId, complaintId, request.estimate()))
                 .map(ComplaintResponse::from));
     }
 

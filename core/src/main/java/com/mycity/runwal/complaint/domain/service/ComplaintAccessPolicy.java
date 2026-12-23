@@ -17,13 +17,13 @@ import java.util.Set;
 @DomainService
 public class ComplaintAccessPolicy {
 
-    /** Residents raise complaints for their own flats; anyone in the society may report a common area. */
+    /** People raise complaints where they live: their own flats, and residents the common areas. Staff fix, not raise. */
     public boolean mayRaise(Actor actor, SocietyId societyId, ComplaintLocation location, Set<FlatId> actorFlats) {
         if (!actor.active() || !actor.belongsTo(societyId)) {
             return false;
         }
-        return location.scope() == ComplaintScope.COMMON_AREA || actor.worksIn(societyId)
-                || actorFlats.contains(location.flatId());
+        return location.scope() == ComplaintScope.COMMON_AREA ? actor.isResidentOf(societyId)
+                : actorFlats.contains(location.flatId());
     }
 
     /** Admins and staff see everything; residents see their flats', their own and all common-area complaints. */
@@ -48,7 +48,7 @@ public class ComplaintAccessPolicy {
         return actor.active() && manages(actor, complaint);
     }
 
-    /** Starting and resolving is done by the assigned staff member (or a manager). */
+    /** Starting, estimating and resolving is done by the assigned staff member (or a manager). */
     public boolean mayWorkOn(Actor actor, Complaint complaint) {
         return actor.active()
                 && (complaint.assignedTo().map(actor::is).orElse(false) || manages(actor, complaint));

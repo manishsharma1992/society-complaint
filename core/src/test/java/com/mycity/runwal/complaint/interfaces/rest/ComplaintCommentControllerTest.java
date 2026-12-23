@@ -34,7 +34,7 @@ class ComplaintCommentControllerTest {
     @Test
     void addsCommentAndReturnsTheConversation() throws Exception {
         ComplaintView view = new ComplaintView(7, 1, "FLAT", 7L, 667L, 1, "Leak", null, "ASSIGNED", 4, 3L, NOW, NOW,
-                List.of(), List.of(), List.of(new CommentView(1, 3, "Plumber at 4 pm", NOW)));
+                List.of(), List.of(), List.of(new CommentView(1, 3, "Plumber at 4 pm", NOW)), null, null);
         given(commentService.comment(new AddCommentCommand(1, 7, "Plumber at 4 pm"))).willReturn(Optional.of(view));
 
         mockMvc.perform(post("/complaint/societies/1/complaints/7/comments")

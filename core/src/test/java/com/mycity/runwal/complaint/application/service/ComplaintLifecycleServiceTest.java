@@ -9,7 +9,10 @@ import com.mycity.runwal.complaint.application.command.CloseComplaintCommand;
 import com.mycity.runwal.complaint.application.command.RejectComplaintCommand;
 import com.mycity.runwal.complaint.application.command.ResolveComplaintCommand;
 import com.mycity.runwal.complaint.application.command.StartWorkCommand;
+import com.mycity.runwal.complaint.application.command.GiveEstimateCommand;
 import com.mycity.runwal.complaint.application.query.ComplaintView;
+import com.mycity.runwal.complaint.application.query.WaitingComplaintView;
+import com.mycity.runwal.complaint.domain.event.ComplaintLeftUnattended;
 import com.mycity.runwal.complaint.application.query.StatusChangeView;
 import com.mycity.runwal.complaint.domain.event.ComplaintAssigned;
 import com.mycity.runwal.complaint.domain.event.ComplaintClosed;
@@ -98,6 +101,35 @@ class ComplaintLifecycleServiceTest {
         assertThat(service.reject(new RejectComplaintCommand(1, 7, "Duplicate of #5")).orElseThrow().status())
                 .isEqualTo("REJECTED");
         assertThat(published).singleElement().isInstanceOf(ComplaintRejected.class);
+    }
+
+    @Test
+    void theAssigneeSaysHowLongItWillTake() {
+        service.assign(new AssignComplaintCommand(1, 7, 3));
+        caller.become(TestActors.staff(4));
+        assertThatThrownBy(() -> service.giveEstimate(new GiveEstimateCommand(1, 7, "ONE_HOUR")))
+                .isInstanceOf(ActionNotAllowedException.class);
+
+        caller.become(TestActors.staff(3));
+        ComplaintView view = service.giveEstimate(new GiveEstimateCommand(1, 7, "ONE_HOUR")).orElseThrow();
+
+        assertThat(view.status()).isEqualTo("ASSIGNED");
+        assertThat(view.estimate()).isEqualTo("ONE_HOUR");
+        assertThat(view.expectedBy()).isEqualTo(NOW.plus(Duration.ofHours(1)));
+    }
+
+    @Test
+    void theReminderGoesOutOnceAndIsListedUntilThen() {
+        ComplaintReminderService reminders = new ComplaintReminderService(complaints, published::addAll,
+                Clock.fixed(NOW, ZoneOffset.UTC));
+        assertThat(reminders.waiting()).containsExactly(
+                new WaitingComplaintView(SOCIETY, new ComplaintId(7), RAISED_AT.plus(Duration.ofMinutes(15))));
+
+        reminders.remindIfDue(SOCIETY, new ComplaintId(7));
+        reminders.remindIfDue(SOCIETY, new ComplaintId(7));
+
+        assertThat(published).singleElement().isInstanceOf(ComplaintLeftUnattended.class);
+        assertThat(reminders.waiting()).isEmpty();
     }
 
     @Test

@@ -3,22 +3,24 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { Flat } from '../../core/models';
+import { People } from '../../core/people';
 import { ResidencyApi } from '../../core/residency';
 import { LanguageService } from '../../core/language';
 import { Roles } from '../../core/roles';
 import { SessionStore } from '../../core/session';
 import { SocietyStore } from '../../core/society';
+import { CommitteeTag } from '../../shared/committee-tag';
 import { LanguageSwitch } from '../../shared/language-switch';
 import { HAS_COMPLAINTS, HAS_FEED } from '../../site';
 
 /** Who is signed in, their flats and roles, the language, and the way out. */
 @Component({
   selector: 'app-profile-page',
-  imports: [TranslocoDirective, HlmButtonImports, LanguageSwitch, RouterLink],
+  imports: [TranslocoDirective, HlmButtonImports, LanguageSwitch, RouterLink, CommitteeTag],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <h1>{{ user()?.name ?? t('profile.title') }}</h1>
+      <h1>{{ user()?.name ?? t('profile.title') }} @if (user(); as me) { <app-committee-tag [userId]="me.id" /> }</h1>
       <dl class="facts ruled">
         <div><dt>{{ t('profile.phone') }}</dt><dd class="num">{{ user()?.phone }}</dd></div>
         <div>
@@ -114,6 +116,8 @@ export default class ProfilePage {
     if (feed && this.roles.isSocietyAdmin()) links.push({ path: '/feed/moderation', label: 'profile.links.moderation' });
     if (complaints && this.roles.isAdmin()) links.push({ path: '/staff', label: 'profile.links.staff' }, { path: '/shifts', label: 'profile.links.shifts' });
     if (this.roles.reviewsSignUps()) links.push({ path: '/signups', label: 'profile.links.signups' });
+    if (this.roles.isPlatformOwner()) links.push({ path: '/residents', label: 'profile.links.residents' });
+    if (HAS_COMPLAINTS && this.roles.isSocietyAdmin()) links.push({ path: '/committee', label: 'profile.links.committee' });
     if (HAS_COMPLAINTS && (this.roles.isSocietyAdmin() || this.roles.isPlatformOwner())) links.push({ path: '/settings', label: 'profile.links.settings' });
     return links;
   });
@@ -121,6 +125,7 @@ export default class ProfilePage {
   constructor() {
     const user = this.user();
     if (user) {
+      if (user.status === 'ACTIVE') inject(People).ensure([user.id]);
       inject(ResidencyApi).flatsOf(user.id).subscribe({ next: (flats) => this.flats.set(flats), error: () => {} });
     }
   }

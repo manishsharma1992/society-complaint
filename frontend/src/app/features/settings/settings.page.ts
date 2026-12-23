@@ -155,7 +155,7 @@ export default class SettingsPage {
       this.complaints.autoAssignment().subscribe({ next: (a) => this.auto.set(a), error: () => this.auto.set(null) });
       this.complaints.categories().subscribe((c) => this.categories.set(c));
       const people = inject(People);
-      forkJoin([people.staff(), people.staff('TOWER_ADMIN')]).subscribe(([staff, managers]) =>
+      forkJoin([people.withRole(), people.withRole('TOWER_ADMIN')]).subscribe(([staff, managers]) =>
         this.staff.set([...staff, ...managers.filter((m) => !staff.some((s) => s.id === m.id))]),
       );
     }

@@ -1,6 +1,7 @@
 package com.mycity.runwal.identity.interfaces.rest;
 
 import com.mycity.runwal.identity.application.service.ActionNotAllowedException;
+import com.mycity.runwal.identity.application.service.FlatFullException;
 import com.mycity.runwal.identity.application.service.LoginFailedException;
 import com.mycity.runwal.identity.application.service.TooManyCodesException;
 import com.mycity.runwal.identity.application.service.WhatsAppLoginUnavailableException;
@@ -25,6 +26,13 @@ class IdentityApiExceptionHandler {
     ProblemDetail handleTooManyCodes(TooManyCodesException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, exception.getMessage());
         problem.setTitle("Too many codes requested");
+        return problem;
+    }
+
+    @ExceptionHandler(FlatFullException.class)
+    ProblemDetail handleFlatFull(FlatFullException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+        problem.setTitle("Flat is full");
         return problem;
     }
 

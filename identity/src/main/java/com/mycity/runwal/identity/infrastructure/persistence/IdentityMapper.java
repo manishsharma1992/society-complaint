@@ -1,5 +1,6 @@
 package com.mycity.runwal.identity.infrastructure.persistence;
 
+import com.mycity.runwal.identity.domain.model.user.CommitteeSeat;
 import com.mycity.runwal.identity.domain.model.otp.OtpChallenge;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
 import com.mycity.runwal.identity.domain.model.user.FlatClaim;
@@ -31,7 +32,9 @@ final class IdentityMapper {
         return new AppUser(new UserId(entity.id), new PhoneNumber(entity.phone), entity.createdAt, entity.name,
                 entity.status, claim, entity.rejectionReason,
                 entity.roles.stream().map(IdentityMapper::toRole).toList(), entity.platformOwner,
-                entity.whatsappUpdatesAt, entity.whatsappStoppedAt, Language.from(entity.language));
+                entity.whatsappUpdatesAt, entity.whatsappStoppedAt, Language.from(entity.language),
+                entity.committeeTitle == null ? null
+                        : new CommitteeSeat(new SocietyId(entity.committeeSocietyId), entity.committeeTitle));
     }
 
     static AppUserJpaEntity toNewEntity(AppUser user) {
@@ -56,6 +59,8 @@ final class IdentityMapper {
         entity.whatsappUpdatesAt = user.whatsappConsentGivenAt().orElse(null);
         entity.whatsappStoppedAt = user.whatsappUpdatesStoppedAt().orElse(null);
         entity.language = user.language().code();
+        entity.committeeSocietyId = user.committeeSeat().map(seat -> seat.societyId().value()).orElse(null);
+        entity.committeeTitle = user.committeeSeat().map(CommitteeSeat::title).orElse(null);
         List<RoleAssignment> roles = user.roles();
         entity.roles.removeIf(stored -> !roles.contains(toRole(stored)));
         List<RoleAssignment> stored = entity.roles.stream().map(IdentityMapper::toRole).toList();

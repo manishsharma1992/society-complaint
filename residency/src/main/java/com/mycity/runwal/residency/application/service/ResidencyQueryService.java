@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Society, towers and flats are visible to every logged-in user (people pick their flat when signing up); who
- * lives in a flat only to the admins of its tower (India DPDP Act: show personal data only to those who need it).
+ * lives in a flat only to the admins of its tower and the platform owner (India DPDP Act: show personal data only to those who need it).
  */
 @ApplicationService
 public class ResidencyQueryService {
@@ -110,6 +110,18 @@ public class ResidencyQueryService {
                 .map(flat -> viewOf(flat).label());
     }
 
+    /** For other contexts (no caller check): whether one more resident fits; false for an unknown flat. */
+    @Transactional(readOnly = true)
+    public boolean flatHasRoom(GetFlatQuery query) {
+        return flats.findById(new SocietyId(query.societyId()), new FlatId(query.flatId())).map(Flat::hasRoom).orElse(false);
+    }
+
+    /** For other contexts (no caller check): whether this person is linked to any flat of the society. */
+    @Transactional(readOnly = true)
+    public boolean livesInSociety(FlatsOfMemberQuery query) {
+        return !flats.findByMember(new SocietyId(query.societyId()), new UserId(query.userId())).isEmpty();
+    }
+
     /** Which flats someone is linked to: only for that person themself or an admin. */
     @Transactional(readOnly = true)
     public List<FlatView> flatsOfMember(FlatsOfMemberQuery query) {
@@ -129,7 +141,7 @@ public class ResidencyQueryService {
 
     private FlatView forCaller(FlatView view, Flat flat) {
         Actor actor = currentActor.actor();
-        return actor.active() && actor.manages(flat.societyId(), flat.towerId()) ? view : view.withoutMembers();
+        return actor.active() && actor.overseesResidents(flat.societyId(), flat.towerId()) ? view : view.withoutMembers();
     }
 
     private FlatView viewOf(Flat flat) {

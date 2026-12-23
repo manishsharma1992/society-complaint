@@ -3,6 +3,7 @@ package com.mycity.runwal.identity.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.mycity.runwal.identity.application.command.SetCommitteeTitleCommand;
 import com.mycity.runwal.identity.application.command.ApproveFromPhoneCommand;
 import com.mycity.runwal.identity.application.command.ApproveRegistrationCommand;
 import com.mycity.runwal.identity.application.command.GrantRoleCommand;
@@ -12,6 +13,7 @@ import com.mycity.runwal.identity.application.command.RejectRegistrationCommand;
 import com.mycity.runwal.identity.application.command.RequestOtpCommand;
 import com.mycity.runwal.identity.application.command.RevokeRoleCommand;
 import com.mycity.runwal.identity.application.command.VerifyOtpCommand;
+import com.mycity.runwal.identity.application.port.FlatDirectory;
 import com.mycity.runwal.identity.application.port.OtpCodeSource;
 import com.mycity.runwal.identity.application.query.FlatClaimView;
 import com.mycity.runwal.identity.application.query.ListPendingRegistrationsQuery;
@@ -28,6 +30,7 @@ import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
 import com.mycity.runwal.identity.domain.model.user.Role;
 import com.mycity.runwal.identity.domain.model.user.RoleAssignment;
 import com.mycity.runwal.identity.domain.model.user.UserStatus;
+import com.mycity.runwal.shared.id.FlatId;
 import com.mycity.runwal.shared.id.SocietyId;
 import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
@@ -71,8 +74,19 @@ class IdentityServicesTest {
             (user, issuedAt, expiresAt) -> "token-for-" + user.id().value() + "-" + user.status(),
             clock);
     private long caller;
+    private boolean flatFull;
     private final RegistrationService registrations = new RegistrationService(users,
-            (societyId, flatId) -> societyId.value() == 1 && flatId.value() == 667, () -> new UserId(caller),
+            new FlatDirectory() {
+                @Override
+                public boolean exists(SocietyId societyId, FlatId flatId) {
+                    return societyId.value() == 1 && flatId.value() == 667;
+                }
+
+                @Override
+                public boolean hasRoom(SocietyId societyId, FlatId flatId) {
+                    return !flatFull;
+                }
+            }, () -> new UserId(caller),
             published::addAll, clock);
     private final RoleService roles = new RoleService(users, () -> new UserId(caller), published::addAll, clock);
     private static final Instant LOGIN_ENDS = START.plus(Duration.ofDays(30));
@@ -208,6 +222,55 @@ class IdentityServicesTest {
     }
 
     @Test
+    void aFullFlatIsRefusedAtSignUpAndAtApproval() {
+        long userId = loggedInUser();
+        flatFull = true;
+        assertThatThrownBy(() -> registrations.register(new RegisterCommand("Manish", 1, 667L, "OWNER")))
+                .isInstanceOf(FlatFullException.class);
+        flatFull = false;
+        registrations.register(new RegisterCommand("Manish", 1, 667L, "OWNER"));
+
+        flatFull = true; // others were approved while this one waited
+        asAdmin();
+        assertThatThrownBy(() -> registrations.approve(new ApproveRegistrationCommand(1, userId, null)))
+                .isInstanceOf(FlatFullException.class);
+        assertThatThrownBy(() -> registrations.approveFromPhone(
+                new ApproveFromPhoneCommand("919000000001", 1, userId, 667))).isInstanceOf(FlatFullException.class);
+        assertThat(users.findById(new UserId(userId)).orElseThrow().status()).isEqualTo(UserStatus.PENDING);
+    }
+
+    @Test
+    void movingOutEndsResidentAccessAndAllowsANewSignUp() {
+        long userId = loggedInUser();
+        registrations.register(new RegisterCommand("Manish", 1, 667L, "TENANT"));
+        asAdmin();
+        registrations.approve(new ApproveRegistrationCommand(1, userId, null));
+
+        registrations.movedOut(RUNWAL, new UserId(userId), new UserId(1));
+
+        AppUser movedOut = users.findById(new UserId(userId)).orElseThrow();
+        assertThat(movedOut.status()).isEqualTo(UserStatus.VERIFIED);
+        assertThat(movedOut.roles()).isEmpty();
+        caller = userId;
+        assertThat(registrations.register(new RegisterCommand("Manish", 1, 667L, "OWNER"))).isPresent();
+    }
+
+    @Test
+    void movingOutKeepsOtherAccess() {
+        RoleAssignment admin = RoleAssignment.societyWide(Role.SOCIETY_ADMIN, RUNWAL);
+        RoleAssignment resident = RoleAssignment.societyWide(Role.RESIDENT, RUNWAL);
+        addUser(5, "9000000005", UserStatus.ACTIVE, true, resident);
+        addUser(6, "9000000006", UserStatus.ACTIVE, false, admin, resident);
+
+        registrations.movedOut(RUNWAL, new UserId(5), new UserId(1));
+        registrations.movedOut(RUNWAL, new UserId(6), new UserId(1));
+
+        assertThat(users.findById(new UserId(5)).orElseThrow().status()).isEqualTo(UserStatus.ACTIVE);
+        assertThat(users.findById(new UserId(6)).orElseThrow().status()).isEqualTo(UserStatus.ACTIVE);
+        assertThat(users.findById(new UserId(6)).orElseThrow().roles()).containsExactly(admin);
+    }
+
+    @Test
     void registrationNeedsAnExistingFlat() {
         long userId = loggedInUser();
 
@@ -323,6 +386,33 @@ class IdentityServicesTest {
                     .as(phone).isInstanceOf(ActionNotAllowedException.class);
         }
         assertThat(users.findById(new UserId(userId)).orElseThrow().status()).isEqualTo(UserStatus.PENDING);
+    }
+
+    @Test
+    void theSocietyAdminLabelsResidentsAsCommittee() {
+        addUser(7, "9000000007", UserStatus.ACTIVE, false, RoleAssignment.societyWide(Role.RESIDENT, RUNWAL));
+        addUser(8, "9000000008", UserStatus.ACTIVE, false, RoleAssignment.societyWide(Role.STAFF, RUNWAL));
+        caller = 7;
+        assertThatThrownBy(() -> roles.setCommitteeTitle(new SetCommitteeTitleCommand(1, 7, "CHAIRMAN")))
+                .isInstanceOf(ActionNotAllowedException.class);
+        asAdmin();
+
+        assertThat(roles.setCommitteeTitle(new SetCommitteeTitleCommand(1, 7, "CHAIRMAN")).orElseThrow().committeeTitle())
+                .isEqualTo("CHAIRMAN");
+        AppUser chairman = users.findById(new UserId(7)).orElseThrow();
+        assertThat(chairman.roles()).containsExactly(RoleAssignment.societyWide(Role.RESIDENT, RUNWAL));
+        assertThat(chairman.committeeTitleIn(new SocietyId(2))).isEmpty();
+        for (String[] refused : new String[][] {{"8", "CHAIRMAN"}, {"7", "KING"}}) {
+            assertThatThrownBy(() -> roles.setCommitteeTitle(
+                    new SetCommitteeTitleCommand(1, Long.parseLong(refused[0]), refused[1])))
+                    .isInstanceOf(InvalidIdentityException.class);
+        }
+
+        assertThat(roles.setCommitteeTitle(new SetCommitteeTitleCommand(1, 7, null)).orElseThrow().committeeTitle())
+                .isNull();
+        roles.setCommitteeTitle(new SetCommitteeTitleCommand(1, 7, "TREASURER"));
+        registrations.movedOut(RUNWAL, new UserId(7), new UserId(1));
+        assertThat(users.findById(new UserId(7)).orElseThrow().committeeSeat()).isEmpty();
     }
 
     @Test

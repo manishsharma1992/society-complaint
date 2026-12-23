@@ -85,6 +85,32 @@ class ResidencyServicesTest {
     }
 
     @Test
+    void aFlatTakesTwoResidents() {
+        assertThat(queries.flatHasRoom(new GetFlatQuery(1, 795))).isTrue();
+        memberships.addMember(new AddFlatMemberCommand(1, 795, 10, "OWNER"));
+        memberships.addMember(new AddFlatMemberCommand(1, 795, 11, "TENANT"));
+
+        assertThat(queries.flatHasRoom(new GetFlatQuery(1, 795))).isFalse();
+        assertThat(queries.flatHasRoom(new GetFlatQuery(1, 99999))).isFalse();
+        assertThatThrownBy(() -> memberships.addMember(new AddFlatMemberCommand(1, 795, 12, "TENANT")))
+                .isInstanceOf(InvalidResidencyException.class);
+        assertThat(flats.get(795L).members()).hasSize(2);
+    }
+
+    @Test
+    void thePlatformOwnerSeesAndRemovesResidentsButDoesNotAddThem() {
+        memberships.addMember(new AddFlatMemberCommand(1, 795, 10, "OWNER"));
+        assertThat(queries.livesInSociety(new FlatsOfMemberQuery(1, 10))).isTrue();
+        caller = new Actor(new UserId(5), true, Set.of(), true);
+
+        assertThat(queries.flats(new ListFlatsQuery(1, 7)).orElseThrow().getFirst().members()).hasSize(1);
+        assertThatThrownBy(() -> memberships.addMember(new AddFlatMemberCommand(1, 795, 11, "OWNER")))
+                .isInstanceOf(ActionNotAllowedException.class);
+        assertThat(memberships.removeMember(new RemoveFlatMemberCommand(1, 795, 10)).orElseThrow().members()).isEmpty();
+        assertThat(queries.livesInSociety(new FlatsOfMemberQuery(1, 10))).isFalse();
+    }
+
+    @Test
     void societyAndTowers() {
         assertThat(queries.society(new GetSocietyQuery(1))).hasValueSatisfying(s -> assertThat(s.name())
                 .isEqualTo("Runwal MyCity"));

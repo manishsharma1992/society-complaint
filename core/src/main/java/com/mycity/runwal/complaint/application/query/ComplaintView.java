@@ -3,6 +3,7 @@ package com.mycity.runwal.complaint.application.query;
 import com.mycity.runwal.complaint.application.port.PhotoStorage;
 import com.mycity.runwal.complaint.domain.model.complaint.Complaint;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintLocation;
+import com.mycity.runwal.complaint.domain.model.complaint.GivenEstimate;
 import com.mycity.runwal.shared.id.UserId;
 import java.time.Instant;
 import java.util.List;
@@ -24,7 +25,9 @@ public record ComplaintView(
         Instant dueAt,
         List<StatusChangeView> history,
         List<PhotoView> photos,
-        List<CommentView> comments) {
+        List<CommentView> comments,
+        String estimate,
+        Instant expectedBy) {
 
     public static ComplaintView of(Complaint complaint, PhotoStorage photoStorage) {
         ComplaintLocation location = complaint.location();
@@ -44,6 +47,8 @@ public record ComplaintView(
                 complaint.dueAt(),
                 complaint.history().stream().map(StatusChangeView::of).toList(),
                 complaint.photos().stream().map(photo -> PhotoView.of(photo, photoStorage)).toList(),
-                complaint.comments().stream().map(CommentView::of).toList());
+                complaint.comments().stream().map(CommentView::of).toList(),
+                complaint.estimate().map(e -> e.estimate().name()).orElse(null),
+                complaint.estimate().map(GivenEstimate::expectedBy).orElse(null));
     }
 }

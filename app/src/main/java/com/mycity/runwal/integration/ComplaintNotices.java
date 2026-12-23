@@ -4,10 +4,13 @@ import com.mycity.runwal.complaint.application.query.ComplaintParticipantsView;
 import com.mycity.runwal.complaint.application.service.ComplaintQueryService;
 import com.mycity.runwal.complaint.domain.event.ComplaintAssigned;
 import com.mycity.runwal.complaint.domain.event.ComplaintCommented;
+import com.mycity.runwal.complaint.domain.event.ComplaintEstimateGiven;
+import com.mycity.runwal.complaint.domain.event.ComplaintLeftUnattended;
 import com.mycity.runwal.complaint.domain.event.ComplaintRejected;
 import com.mycity.runwal.complaint.domain.event.ComplaintResolved;
 import com.mycity.runwal.complaint.domain.event.ComplaintWorkStarted;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintId;
+import com.mycity.runwal.complaint.domain.model.complaint.ResolutionEstimate;
 import com.mycity.runwal.identity.application.query.ContactView;
 import com.mycity.runwal.identity.application.service.UserDirectoryService;
 import com.mycity.runwal.notification.application.service.NotificationService;
@@ -84,6 +87,52 @@ class ComplaintNotices {
             UserId to = event.author().equals(c.raisedBy()) ? c.assignee() : c.raisedBy();
             tell(to, event.author(), c, NoticeKind.COMPLAINT_COMMENT, c.title());
         });
+    }
+
+    @Async
+    @TransactionalEventListener(fallbackExecution = true)
+    void on(ComplaintEstimateGiven event) {
+        about(event.societyId(), event.complaintId(), c -> {
+            String language = users.contactOf(c.raisedBy()).map(ContactView::language).orElse("en");
+            tell(c.raisedBy(), event.givenBy(), c, NoticeKind.COMPLAINT_ON_HOLD, c.title(),
+                    howLong(event.estimate(), language));
+        });
+    }
+
+    @Async
+    @TransactionalEventListener(fallbackExecution = true)
+    void on(ComplaintLeftUnattended event) {
+        about(event.societyId(), event.complaintId(), c -> {
+            if (event.assignee() != null) {
+                tell(event.assignee(), null, c, NoticeKind.COMPLAINT_NEEDS_ESTIMATE, c.title());
+            } else {
+                users.managersOf(event.societyId(), event.towerId())
+                        .forEach(manager -> tell(manager, null, c, NoticeKind.COMPLAINT_UNASSIGNED, c.title()));
+            }
+        });
+    }
+
+    private static String howLong(ResolutionEstimate estimate, String language) {
+        return switch (language) {
+            case "hi" -> switch (estimate) {
+                case THIRTY_MINUTES -> "30 मिनट";
+                case ONE_HOUR -> "1 घंटे";
+                case FIVE_HOURS -> "5 घंटे";
+                case ONE_DAY -> "1 दिन";
+            };
+            case "mr" -> switch (estimate) {
+                case THIRTY_MINUTES -> "30 मिनिटांसाठी";
+                case ONE_HOUR -> "1 तासासाठी";
+                case FIVE_HOURS -> "5 तासांसाठी";
+                case ONE_DAY -> "1 दिवसासाठी";
+            };
+            default -> switch (estimate) {
+                case THIRTY_MINUTES -> "30 minutes";
+                case ONE_HOUR -> "1 hour";
+                case FIVE_HOURS -> "5 hours";
+                case ONE_DAY -> "1 day";
+            };
+        };
     }
 
     private void about(SocietyId societyId, ComplaintId complaintId, Consumer<ComplaintParticipantsView> send) {

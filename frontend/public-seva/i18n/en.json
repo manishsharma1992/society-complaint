@@ -131,7 +131,9 @@
       "staff": "Staff report",
       "shifts": "Review shifts",
       "signups": "Sign-ups",
-      "settings": "Add-ons"
+      "settings": "Add-ons",
+      "residents": "Residents by flat",
+      "committee": "Committee"
     },
     "whatsapp": "WhatsApp updates",
     "whatsappOn": "Send me complaint updates on WhatsApp",
@@ -177,7 +179,16 @@
     "assignedAutomatically": "Assigned automatically",
     "translate": "Translate into English",
     "showOriginal": "Show original",
-    "translateFailed": "Translation is not available right now. Please try again later."
+    "translateFailed": "Translation is not available right now. Please try again later.",
+    "onHold": "On hold for {{time}}. Expected by {{by}}."
+  },
+  "estimate": {
+    "title": "How long will it take?",
+    "body": "The resident is told what you choose. You can change it later.",
+    "THIRTY_MINUTES": "30 minutes",
+    "ONE_HOUR": "1 hour",
+    "FIVE_HOURS": "5 hours",
+    "ONE_DAY": "1 day"
   },
   "queue": {
     "jobs": {
@@ -235,7 +246,37 @@
     "reasonHelp": "They see this reason.",
     "reject": "Do not approve",
     "approved": "Approved. They can now raise complaints.",
-    "rejected": "Not approved. They have been told why."
+    "rejected": "Not approved. They have been told why.",
+    "flatFull": "Not approved: this flat already has two residents."
+  },
+  "residents": {
+    "title": "Residents by flat",
+    "lead": "Who has registered from each flat. A flat can have at most two residents.",
+    "tower": "Tower",
+    "loading": "Loading…",
+    "error": "Could not load the residents.",
+    "summary": "Registered: {{flats}} of {{all}} flats, {{people}} residents",
+    "count": "{{n}} of {{max}}",
+    "over": "{{n}} registered, more than {{max}}",
+    "remove": "Remove",
+    "removeName": "Remove {{name}}",
+    "confirm": "Remove {{name}} from {{flat}}? If this is their only flat, they can no longer use the app as a resident. What they wrote stays."
+  },
+  "committeeTitle": {
+    "CHAIRMAN": "Chairman",
+    "SECRETARY": "Secretary",
+    "TREASURER": "Treasurer",
+    "COMMITTEE_MEMBER": "Committee member"
+  },
+  "committee": {
+    "title": "Committee",
+    "lead": "Choose who is on the society’s committee. Everyone sees the tag beside their name. It does not change what they can do in the app.",
+    "loading": "Loading…",
+    "error": "Could not load the residents.",
+    "find": "Find a resident by name",
+    "nobody": "No resident with this name.",
+    "empty": "Nobody is on the committee yet. Find a resident by name to add them.",
+    "none": "Remove the tag"
   },
   "register": {
     "welcome": "Welcome. Tell us who you are and which flat you live in; the society checks and approves it, usually within a day.",
@@ -267,7 +308,8 @@
     "tryAgain": "You can register again below.",
     "errorFlats": "Could not load the flats of this tower. Try again.",
     "errorGeneric": "Could not send. Check your connection and try again.",
-    "errorRefused": "This request could not be accepted. Check the flat and try again."
+    "errorRefused": "This request could not be accepted. Check the flat and try again.",
+    "errorFlatFull": "This flat already has two registered residents. Ask the society office to remove one who has moved out."
   },
   "shift": {
     "title": "My shift",

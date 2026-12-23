@@ -42,6 +42,8 @@ public class AppUser extends AbstractAggregateRoot {
     private Instant whatsappUpdatesAt;
     private Instant whatsappStoppedAt;
     private Language language;
+    // shortcut: one seat per person, enough while people live in one society; make it a list when someone needs two
+    private CommitteeSeat committeeSeat;
 
     public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, SignUpClaim claim,
                    String rejectionReason, List<RoleAssignment> roles) {
@@ -54,16 +56,19 @@ public class AppUser extends AbstractAggregateRoot {
      */
     public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, SignUpClaim claim,
                    String rejectionReason, List<RoleAssignment> roles, boolean platformOwner) {
-        this(id, phone, createdAt, name, status, claim, rejectionReason, roles, platformOwner, null, null, Language.EN);
+        this(id, phone, createdAt, name, status, claim, rejectionReason, roles, platformOwner, null, null, Language.EN, null);
     }
 
     /**
      * @param whatsappUpdatesAt when the user last agreed to WhatsApp updates; null if they never did
      * @param whatsappStoppedAt when they turned them off after that; null while they are on
+     * @param committeeSeat     null for someone who is not on the committee
      */
     public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, SignUpClaim claim,
                    String rejectionReason, List<RoleAssignment> roles, boolean platformOwner,
-                   Instant whatsappUpdatesAt, Instant whatsappStoppedAt, Language language) {
+                   Instant whatsappUpdatesAt, Instant whatsappStoppedAt, Language language,
+                   CommitteeSeat committeeSeat) {
+        this.committeeSeat = committeeSeat;
         this.platformOwner = platformOwner;
         this.whatsappUpdatesAt = whatsappUpdatesAt;
         this.whatsappStoppedAt = whatsappStoppedAt;
@@ -133,6 +138,45 @@ public class AppUser extends AbstractAggregateRoot {
         rejectionReason = reason.strip();
         recordEvent(new RegistrationRejected(id, claim, rejectionReason,
                 Objects.requireNonNull(rejectedBy, "rejectedBy"), at));
+    }
+
+    /**
+     * They no longer live in any flat of the society, so they stop being its resident. Someone with nothing else to do
+     * here may sign up again, for their new flat; staff, admins and the platform owner keep their access.
+     */
+    public void moveOut(SocietyId societyId, UserId removedBy, Instant at) {
+        RoleAssignment resident = RoleAssignment.societyWide(Role.RESIDENT, societyId);
+        if (!roles.contains(resident)) {
+            return;
+        }
+        revokeRole(resident, removedBy, at);
+        leaveCommittee(societyId);
+        if (roles.isEmpty() && !platformOwner) {
+            status = UserStatus.VERIFIED;
+            claim = null;
+        }
+    }
+
+    /** Puts a resident on the committee, or changes their title. */
+    public void joinCommittee(CommitteeSeat seat) {
+        if (status != UserStatus.ACTIVE || !hasRoleIn(Role.RESIDENT, seat.societyId())) {
+            throw new InvalidIdentityException("Only a resident of the society can be on its committee");
+        }
+        this.committeeSeat = seat;
+    }
+
+    public void leaveCommittee(SocietyId societyId) {
+        if (committeeTitleIn(societyId).isPresent()) {
+            this.committeeSeat = null;
+        }
+    }
+
+    public Optional<CommitteeTitle> committeeTitleIn(SocietyId societyId) {
+        return committeeSeat().filter(seat -> seat.societyId().equals(societyId)).map(CommitteeSeat::title);
+    }
+
+    public Optional<CommitteeSeat> committeeSeat() {
+        return Optional.ofNullable(committeeSeat);
     }
 
     /** Gives a role (staff, admin, ...). The user becomes ACTIVE. A pending registration must be decided first. */

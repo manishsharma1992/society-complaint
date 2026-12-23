@@ -2,6 +2,7 @@ package com.mycity.runwal.complaint.infrastructure.persistence;
 
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintScope;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintStatus;
+import com.mycity.runwal.complaint.domain.model.complaint.ResolutionEstimate;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -62,6 +63,16 @@ class ComplaintJpaEntity {
 
     @Column(name = "due_at", nullable = false)
     Instant dueAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    ResolutionEstimate estimate;
+
+    @Column(name = "estimated_at")
+    Instant estimatedAt;
+
+    @Column(name = "reminded_at")
+    Instant remindedAt;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "complaint_id", nullable = false)

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -6,6 +6,7 @@ import { lucidePlus } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { ComplaintsApi } from '../../core/complaints';
 import { Complaint } from '../../core/models';
+import { Roles } from '../../core/roles';
 import { SessionStore } from '../../core/session';
 import { ComplaintList, ListState } from '../../shared/complaint-list';
 
@@ -24,7 +25,7 @@ export default class ComplaintsPage {
 
   protected readonly state = signal<ListState>('loading');
   protected readonly complaints = signal<Complaint[]>([]);
-  protected readonly canRaise = computed(() => this.user()?.status === 'ACTIVE');
+  protected readonly canRaise = inject(Roles).isResident;
 
   constructor() {
     this.load();

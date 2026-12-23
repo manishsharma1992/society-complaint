@@ -37,6 +37,10 @@ public record Actor(UserId userId, boolean active, Set<ActorRole> roles) {
                 || has(ActorRole.Part.STAFF, societyId);
     }
 
+    public boolean isResidentOf(SocietyId societyId) {
+        return has(ActorRole.Part.RESIDENT, societyId);
+    }
+
     /** Maintenance staff of the society (not an admin). */
     public boolean isStaffIn(SocietyId societyId) {
         return has(ActorRole.Part.STAFF, societyId);

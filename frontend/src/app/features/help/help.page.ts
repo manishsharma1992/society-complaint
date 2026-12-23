@@ -28,7 +28,7 @@ export function sectionsFor(v: Viewer): HelpSection[] {
     [true, { id: 'start', steps: 4 }],
     [v.active && v.feedOn, { id: 'feed', steps: 3 }],
     [v.active && v.feedOn && v.resident, { id: 'post', steps: 4 }],
-    [v.active && v.complaintsOn, { id: 'complaint', steps: 4 }],
+    [v.active && v.complaintsOn && v.resident, { id: 'complaint', steps: 4 }],
     [v.active && v.complaintsOn && v.staff, { id: 'jobs', steps: 3 }],
     [v.active && v.complaintsOn && v.staff, { id: 'shift', steps: 4 }],
     [v.active && v.complaintsOn && v.admin, { id: 'assign', steps: 3 }],

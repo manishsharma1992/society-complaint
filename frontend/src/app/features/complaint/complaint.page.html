@@ -40,6 +40,10 @@
               <p class="waiting" role="status">{{ t('detail.waitingForStaff') }}</p>
             }
 
+            @if (c.estimate && c.expectedBy && (c.status === 'ASSIGNED' || c.status === 'IN_PROGRESS')) {
+              <p class="waiting" role="status">{{ t('detail.onHold', { time: t('estimate.' + c.estimate), by: when(c.expectedBy) }) }}</p>
+            }
+
             @if (c.description) {
               <p class="description" [attr.lang]="translated()?.language">{{ c.description }}</p>
             }
@@ -54,6 +58,18 @@
                 <button hlmBtn variant="outline" size="lg" type="button" [disabled]="translating()" [attr.aria-busy]="translating()" (click)="translate(c.id)">{{ t('detail.translate') }}</button>
                 @if (translateFailed()) { <p class="error" role="alert">{{ t('detail.translateFailed') }}</p> }
               </div>
+            }
+
+            @if (mayEstimate()) {
+              <section class="act stock" aria-labelledby="estimate-title">
+                <h2 id="estimate-title">{{ t('estimate.title') }}</h2>
+                <p>{{ t('estimate.body') }}</p>
+                <div class="choices">
+                  @for (option of estimates; track option) {
+                    <button type="button" class="choice press" [attr.aria-pressed]="c.estimate === option" [disabled]="acting()" (click)="estimate(option)">{{ t('estimate.' + option) }}</button>
+                  }
+                </div>
+              </section>
             }
 
             @if (nextStep() || mayReject()) {
@@ -149,7 +165,7 @@
                 @for (change of history(); track $index) {
                   <li>
                     <p class="what">{{ t('status.' + change.toStatus) }}</p>
-                    <p class="meta">{{ t(who(change.changedBy).key, { name: who(change.changedBy).name }) }}, {{ when(change.changedAt) }}</p>
+                    <p class="meta">{{ t(who(change.changedBy).key, { name: who(change.changedBy).name }) }}<app-committee-tag [userId]="change.changedBy" />, {{ when(change.changedAt) }}</p>
                     @if (change.note) {
                       <p class="note">{{ change.note === 'Assigned automatically' ? t('detail.assignedAutomatically') : change.note }}</p>
                     }
@@ -165,7 +181,7 @@
                   @for (comment of c.comments; track comment.sequence) {
                     <li>
                       <p class="meta">
-                        <span class="author">{{ t(who(comment.authorId).key, { name: who(comment.authorId).name }) }}</span>, {{ when(comment.postedAt) }}
+                        <span class="author">{{ t(who(comment.authorId).key, { name: who(comment.authorId).name }) }}</span><app-committee-tag [userId]="comment.authorId" />, {{ when(comment.postedAt) }}
                       </p>
                       <p class="text">{{ comment.text }}</p>
                     </li>

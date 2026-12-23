@@ -58,6 +58,13 @@ interface ComplaintJpaRepository extends JpaRepository<ComplaintJpaEntity, Long>
                                                          @Param("to") Instant to,
                                                          Pageable pageable);
 
+    @Query("""
+            select c from ComplaintJpaEntity c
+            where c.status = com.mycity.runwal.complaint.domain.model.complaint.ComplaintStatus.OPEN
+               or (c.status = com.mycity.runwal.complaint.domain.model.complaint.ComplaintStatus.ASSIGNED
+                   and c.estimate is null)""")
+    List<ComplaintJpaEntity> findWaiting();
+
     @Query(value = "select nextval('complaint.complaint_id_seq')", nativeQuery = true)
     long nextId();
 }

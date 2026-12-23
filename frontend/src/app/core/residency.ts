@@ -24,6 +24,11 @@ export class ResidencyApi {
     return this.http.get<Flat[]>(`${BASE}/towers/${towerId}/flats`).pipe(tap((flats) => this.remember(flats)));
   }
 
+  /** Someone moved out: unlinks them and ends their resident access. */
+  removeMember(flatId: number, userId: number): Observable<Flat> {
+    return this.http.delete<Flat>(`${BASE}/flats/${flatId}/members/${userId}`);
+  }
+
   flatsOf(userId: number): Observable<Flat[]> {
     return this.http
       .get<Flat[]>(`${BASE}/flats`, { params: { memberId: userId } })

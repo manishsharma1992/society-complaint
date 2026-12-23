@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -31,6 +32,7 @@ export default class SignupsPage {
   protected readonly decided = signal<Record<number, 'ACTIVE' | 'REJECTED'>>({});
   protected readonly busy = signal<number | null>(null);
   protected readonly failed = signal<number | null>(null);
+  protected readonly failure = signal('act.failed');
   protected readonly rejecting = signal<number | null>(null);
   protected readonly reason = signal('');
   protected readonly reasonValid = computed(() => this.reason().trim().length > 0 && this.reason().trim().length <= 500);
@@ -110,8 +112,9 @@ export default class SignupsPage {
         this.rejecting.set(null);
         this.decided.update((d) => ({ ...d, [user.id]: updated.status === 'ACTIVE' ? 'ACTIVE' : 'REJECTED' }));
       },
-      error: () => {
+      error: (e: unknown) => {
         this.busy.set(null);
+        this.failure.set(e instanceof HttpErrorResponse && e.status === 409 ? 'signups.flatFull' : 'act.failed');
         this.failed.set(user.id);
       },
     });

@@ -69,7 +69,8 @@
     "manage": "Manage",
     "links": {
       "moderation": "Feed moderation",
-      "signups": "Sign-ups"
+      "signups": "Sign-ups",
+      "residents": "Residents by flat"
     }
   },
   "role": {
@@ -104,7 +105,27 @@
     "reasonHelp": "They see this reason.",
     "reject": "Do not approve",
     "approved": "Approved. They can now post.",
-    "rejected": "Not approved. They have been told why."
+    "rejected": "Not approved. They have been told why.",
+    "flatFull": "Not approved: this flat already has two residents."
+  },
+  "residents": {
+    "title": "Residents by flat",
+    "lead": "Who has registered from each flat. A flat can have at most two residents.",
+    "tower": "Tower",
+    "loading": "Loading…",
+    "error": "Could not load the residents.",
+    "summary": "Registered: {{flats}} of {{all}} flats, {{people}} residents",
+    "count": "{{n}} of {{max}}",
+    "over": "{{n}} registered, more than {{max}}",
+    "remove": "Remove",
+    "removeName": "Remove {{name}}",
+    "confirm": "Remove {{name}} from {{flat}}? If this is their only flat, they can no longer use the app as a resident. What they wrote stays."
+  },
+  "committeeTitle": {
+    "CHAIRMAN": "Chairman",
+    "SECRETARY": "Secretary",
+    "TREASURER": "Treasurer",
+    "COMMITTEE_MEMBER": "Committee member"
   },
   "register": {
     "welcome": "Welcome. Tell us who you are and which flat you live in; the society checks and approves it, usually within a day.",
@@ -130,7 +151,8 @@
     "tryAgain": "You can register again below.",
     "errorFlats": "Could not load the flats of this tower. Try again.",
     "errorGeneric": "Could not send. Check your connection and try again.",
-    "errorRefused": "This request could not be accepted. Check the flat and try again."
+    "errorRefused": "This request could not be accepted. Check the flat and try again.",
+    "errorFlatFull": "This flat already has two registered residents. Ask the society office to remove one who has moved out."
   },
   "report": {
     "retry": "Try again"

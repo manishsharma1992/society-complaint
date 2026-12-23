@@ -7,6 +7,7 @@ import { LanguageService } from '../../core/language';
 import { People } from '../../core/people';
 import { SessionStore } from '../../core/session';
 import { ClockEvidence, Shift, WorkforceApi } from '../../core/workforce';
+import { CommitteeTag } from '../../shared/committee-tag';
 
 export type Range = 'today' | 'week' | 'month';
 export type Show = 'attention' | 'unreviewed' | 'all';
@@ -36,7 +37,7 @@ export function keeps(show: Show, shift: Shift): boolean {
  */
 @Component({
   selector: 'app-shifts-page',
-  imports: [TranslocoDirective, HlmButtonImports, RouterLink],
+  imports: [TranslocoDirective, HlmButtonImports, RouterLink, CommitteeTag],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shifts.page.html',
   styleUrl: './shifts.page.css',

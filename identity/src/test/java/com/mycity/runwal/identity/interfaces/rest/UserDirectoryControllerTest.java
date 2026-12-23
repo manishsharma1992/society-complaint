@@ -29,7 +29,7 @@ class UserDirectoryControllerTest {
     @Test
     void namesForIds() throws Exception {
         given(directory.names(new UserNamesQuery(1, List.of(4L, 3L))))
-                .willReturn(List.of(new UserNameView(4, "Meera"), new UserNameView(3, "Suresh")));
+                .willReturn(List.of(new UserNameView(4, "Meera", null), new UserNameView(3, "Suresh", null)));
 
         mockMvc.perform(get("/identity/societies/1/users").param("ids", "4,3"))
                 .andExpect(status().isOk())
@@ -39,7 +39,7 @@ class UserDirectoryControllerTest {
 
     @Test
     void staffList() throws Exception {
-        given(directory.withRole(new UsersWithRoleQuery(1, "STAFF"))).willReturn(List.of(new UserNameView(3, "Suresh")));
+        given(directory.withRole(new UsersWithRoleQuery(1, "STAFF"))).willReturn(List.of(new UserNameView(3, "Suresh", null)));
 
         mockMvc.perform(get("/identity/societies/1/users").param("role", "STAFF"))
                 .andExpect(status().isOk())

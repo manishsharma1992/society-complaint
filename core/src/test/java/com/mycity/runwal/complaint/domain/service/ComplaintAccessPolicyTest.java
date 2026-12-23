@@ -16,6 +16,7 @@ import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -48,9 +49,24 @@ class ComplaintAccessPolicyTest {
         assertThat(policy.mayRaise(resident, RUNWAL, b2504, LIVES_IN_503)).isFalse();
         assertThat(policy.mayRaise(resident, RUNWAL, ComplaintLocation.commonArea(null), Set.of())).isTrue();
         assertThat(policy.mayRaise(resident, new SocietyId(2), ComplaintLocation.commonArea(null), Set.of())).isFalse();
-        assertThat(policy.mayRaise(actor(3, ActorRole.Part.STAFF, null), RUNWAL, b2504, Set.of())).isTrue();
         assertThat(policy.mayRaise(new Actor(new UserId(10), false, resident.roles()), RUNWAL, B2_503, LIVES_IN_503))
                 .isFalse();
+    }
+
+    @Test
+    void staffAndAdminsRaiseOnlyWhereTheyLive() {
+        for (ActorRole.Part part : List.of(ActorRole.Part.STAFF, ActorRole.Part.TOWER_ADMIN, ActorRole.Part.SOCIETY_ADMIN)) {
+            Actor worker = actor(3, part, part == ActorRole.Part.TOWER_ADMIN ? 7L : null);
+
+            assertThat(policy.mayRaise(worker, RUNWAL, B2_503, Set.of())).as("%s, a flat", part).isFalse();
+            assertThat(policy.mayRaise(worker, RUNWAL, ComplaintLocation.commonArea(null), Set.of()))
+                    .as("%s, a common area", part).isFalse();
+            assertThat(policy.mayRaise(worker, RUNWAL, B2_503, LIVES_IN_503)).as("%s, own flat", part).isTrue();
+        }
+        Actor residentAdmin = new Actor(new UserId(1), true, Set.of(
+                new ActorRole(ActorRole.Part.SOCIETY_ADMIN, RUNWAL, null),
+                new ActorRole(ActorRole.Part.RESIDENT, RUNWAL, null)));
+        assertThat(policy.mayRaise(residentAdmin, RUNWAL, ComplaintLocation.commonArea(null), LIVES_IN_503)).isTrue();
     }
 
     @Test

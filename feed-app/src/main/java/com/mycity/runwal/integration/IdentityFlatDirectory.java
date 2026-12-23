@@ -7,7 +7,7 @@ import com.mycity.runwal.shared.id.FlatId;
 import com.mycity.runwal.shared.id.SocietyId;
 import org.springframework.stereotype.Component;
 
-/** Anticorruption layer: answers Identity's "does this flat exist?" (self sign-up) from Residency, in-process. */
+/** Anticorruption layer: answers Identity's "does this flat exist, and is there room?" (self sign-up) from Residency, in-process. */
 @Component
 class IdentityFlatDirectory implements FlatDirectory {
 
@@ -20,5 +20,10 @@ class IdentityFlatDirectory implements FlatDirectory {
     @Override
     public boolean exists(SocietyId societyId, FlatId flatId) {
         return residency.flat(new GetFlatQuery(societyId.value(), flatId.value())).isPresent();
+    }
+
+    @Override
+    public boolean hasRoom(SocietyId societyId, FlatId flatId) {
+        return residency.flatHasRoom(new GetFlatQuery(societyId.value(), flatId.value()));
     }
 }

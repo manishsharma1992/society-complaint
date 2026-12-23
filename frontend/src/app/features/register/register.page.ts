@@ -132,7 +132,8 @@ export default class RegisterPage {
       },
       error: (e: unknown) => {
         this.sending.set(false);
-        this.error.set(e instanceof HttpErrorResponse && e.status === 422 ? 'register.errorRefused' : 'register.errorGeneric');
+        const status = e instanceof HttpErrorResponse ? e.status : 0;
+        this.error.set(status === 409 ? 'register.errorFlatFull' : status === 422 ? 'register.errorRefused' : 'register.errorGeneric');
       },
     });
   }

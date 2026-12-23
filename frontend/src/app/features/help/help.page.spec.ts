@@ -10,9 +10,9 @@ const ids = (v: Partial<Viewer>) => sectionsFor({ ...nobody, ...v }).map((s) => 
 describe('help sections', () => {
   it('shows each role its own how-tos', () => {
     expect(ids({ resident: true })).toEqual(['start', 'feed', 'post', 'complaint', 'privacy']);
-    expect(ids({ staff: true })).toEqual(['start', 'feed', 'complaint', 'jobs', 'shift', 'privacy']);
+    expect(ids({ staff: true })).toEqual(['start', 'feed', 'jobs', 'shift', 'privacy']);
     expect(ids({ admin: true, societyAdmin: true })).toEqual(
-      ['start', 'feed', 'complaint', 'assign', 'review', 'moderate', 'signups', 'addons', 'privacy']);
+      ['start', 'feed', 'assign', 'review', 'moderate', 'signups', 'addons', 'privacy']);
   });
 
   it('hides add-ons the society has switched off', () => {

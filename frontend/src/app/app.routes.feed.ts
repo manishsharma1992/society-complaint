@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { signedIn, signedOut } from './core/guards';
-import { activeOnly, feedOn, goHome, notActive, signUpReviewerOnly, societyAdminOnly } from './core/roles';
+import { activeOnly, feedOn, goHome, notActive, platformOwnerOnly, signUpReviewerOnly, societyAdminOnly } from './core/roles';
 
 export const routes: Routes = [
   { path: 'login', canActivate: [signedOut], loadComponent: () => import('./features/login/login.page') },
@@ -28,6 +28,7 @@ export const routes: Routes = [
       { path: 'feed/moderation', canActivate: [feedOn, societyAdminOnly], loadComponent: () => import('./features/feed/moderation.page') },
       { path: 'feed/:slug', canActivate: [feedOn], loadComponent: () => import('./features/feed/post.page') },
       { path: 'signups', canActivate: [signUpReviewerOnly], loadComponent: () => import('./features/signups/signups.page') },
+      { path: 'residents', canActivate: [platformOwnerOnly], loadComponent: () => import('./features/residents/residents.page') },
       { path: 'profile', loadComponent: () => import('./features/profile/profile.page') },
       { path: 'help', loadComponent: () => import('./features/help/help.page') },
     ],

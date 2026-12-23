@@ -7,6 +7,7 @@ import com.mycity.runwal.complaint.domain.model.complaint.ComplaintId;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintLocation;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintPhoto;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintTitle;
+import com.mycity.runwal.complaint.domain.model.complaint.GivenEstimate;
 import com.mycity.runwal.complaint.domain.model.complaint.StatusChangeSnapshot;
 import com.mycity.runwal.shared.id.FlatId;
 import com.mycity.runwal.shared.id.SocietyId;
@@ -41,6 +42,9 @@ final class ComplaintMapper {
     static void updateEntity(Complaint complaint, ComplaintJpaEntity entity) {
         entity.status = complaint.status();
         entity.assignedTo = complaint.assignedTo().map(UserId::value).orElse(null);
+        entity.estimate = complaint.estimate().map(GivenEstimate::estimate).orElse(null);
+        entity.estimatedAt = complaint.estimate().map(GivenEstimate::givenAt).orElse(null);
+        entity.remindedAt = complaint.remindedAt().orElse(null);
         List<StatusChangeSnapshot> history = complaint.history();
         for (StatusChangeSnapshot change : history.subList(entity.history.size(), history.size())) {
             entity.history.add(toEntity(change));
@@ -72,7 +76,9 @@ final class ComplaintMapper {
                 entity.assignedTo == null ? null : new UserId(entity.assignedTo),
                 entity.history.stream().map(ComplaintMapper::toSnapshot).toList(),
                 entity.photos.stream().map(ComplaintMapper::toPhoto).toList(),
-                entity.comments.stream().map(ComplaintMapper::toComment).toList());
+                entity.comments.stream().map(ComplaintMapper::toComment).toList(),
+                entity.estimate == null ? null : new GivenEstimate(entity.estimate, entity.estimatedAt),
+                entity.remindedAt);
     }
 
     private static ComplaintStatusChangeJpaEntity toEntity(StatusChangeSnapshot change) {

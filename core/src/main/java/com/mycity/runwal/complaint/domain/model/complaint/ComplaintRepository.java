@@ -19,6 +19,9 @@ public interface ComplaintRepository {
 
     Optional<Complaint> findById(SocietyId societyId, ComplaintId id);
 
+    /** Complaints of every society that may need a reminder: open, or assigned without an estimate. */
+    List<Complaint> findWaiting();
+
     /**
      * Complaints of one society, newest first.
      *

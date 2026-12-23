@@ -16,6 +16,12 @@ public enum NoticeKind {
     COMPLAINT_REJECTED,
     /** To the other side of the conversation, without the comment's text: param title. */
     COMPLAINT_COMMENT,
+    /** To the resident: params title, how long (in their language). */
+    COMPLAINT_ON_HOLD,
+    /** To the assignee, who has not said how long it will take: param title. */
+    COMPLAINT_NEEDS_ESTIMATE,
+    /** To the managers, while nobody is assigned: param title. */
+    COMPLAINT_UNASSIGNED,
     /** To the feed's moderators, when a post waits for review: no params, no author, no text. */
     FEED_POST_WAITING;
 

@@ -23,7 +23,9 @@ record ComplaintResponse(
         Instant dueAt,
         List<StatusChangeResponse> history,
         List<PhotoResponse> photos,
-        List<CommentResponse> comments) {
+        List<CommentResponse> comments,
+        String estimate,
+        Instant expectedBy) {
 
     static ComplaintResponse from(ComplaintView view) {
         return new ComplaintResponse(view.id(), view.societyId(), view.scope(), view.towerId(), view.flatId(),
@@ -31,7 +33,8 @@ record ComplaintResponse(
                 view.assignedTo(), view.raisedAt(), view.dueAt(),
                 view.history().stream().map(StatusChangeResponse::from).toList(),
                 view.photos().stream().map(PhotoResponse::from).toList(),
-                view.comments().stream().map(CommentResponse::from).toList());
+                view.comments().stream().map(CommentResponse::from).toList(),
+                view.estimate(), view.expectedBy());
     }
 
     record StatusChangeResponse(String fromStatus, String toStatus, long changedBy, Instant changedAt, String note) {

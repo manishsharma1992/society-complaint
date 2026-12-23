@@ -1,10 +1,10 @@
 import { Routes } from '@angular/router';
 import { signedIn, signedOut } from './core/guards';
-import { adminOnly, adminOrStaff, complaintsOn, goHome, notActive, settingsAccess, signUpReviewerOnly, staffOnly } from './core/roles';
+import { adminOnly, adminOrStaff, complaintsOn, goHome, notActive, platformOwnerOnly, residentOnly, settingsAccess, signUpReviewerOnly, societyAdminOnly, staffOnly } from './core/roles';
 
 export const routes: Routes = [
   { path: 'login', canActivate: [signedOut], loadComponent: () => import('./features/login/login.page') },
-  { path: 'raise', canActivate: [signedIn, complaintsOn], loadComponent: () => import('./features/raise/raise.page') },
+  { path: 'raise', canActivate: [signedIn, residentOnly, complaintsOn], loadComponent: () => import('./features/raise/raise.page') },
   { path: 'register', canActivate: [signedIn, notActive], loadComponent: () => import('./features/register/register.page') },
   {
     path: '',
@@ -22,6 +22,8 @@ export const routes: Routes = [
       { path: 'shifts', canActivate: [complaintsOn, adminOnly], loadComponent: () => import('./features/shifts/shifts.page') },
       { path: 'settings', canActivate: [settingsAccess], loadComponent: () => import('./features/settings/settings.page') },
       { path: 'signups', canActivate: [signUpReviewerOnly], loadComponent: () => import('./features/signups/signups.page') },
+      { path: 'committee', canActivate: [societyAdminOnly], loadComponent: () => import('./features/committee/committee.page') },
+      { path: 'residents', canActivate: [platformOwnerOnly], loadComponent: () => import('./features/residents/residents.page') },
       { path: 'profile', loadComponent: () => import('./features/profile/profile.page') },
       { path: 'help', loadComponent: () => import('./features/help/help.page') },
     ],

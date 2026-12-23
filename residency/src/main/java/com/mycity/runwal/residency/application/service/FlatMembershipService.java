@@ -13,6 +13,7 @@ import com.mycity.runwal.residency.domain.model.tower.TowerRepository;
 import com.mycity.runwal.shared.ddd.annotation.ApplicationService;
 import com.mycity.runwal.shared.id.FlatId;
 import com.mycity.runwal.shared.id.SocietyId;
+import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
 import java.time.Clock;
 import java.time.Instant;
@@ -44,7 +45,7 @@ public class FlatMembershipService {
     @Transactional
     public Optional<FlatView> addMember(AddFlatMemberCommand command) {
         MembershipType type = MembershipType.from(command.type());
-        return change(command.societyId(), command.flatId(), (flat, actor, now) ->
+        return change(command.societyId(), command.flatId(), Actor::manages, (flat, actor, now) ->
                 flat.addMember(new UserId(command.userId()), type, actor.userId(), now));
     }
 
@@ -63,16 +64,16 @@ public class FlatMembershipService {
 
     @Transactional
     public Optional<FlatView> removeMember(RemoveFlatMemberCommand command) {
-        return change(command.societyId(), command.flatId(), (flat, actor, now) ->
+        return change(command.societyId(), command.flatId(), Actor::overseesResidents, (flat, actor, now) ->
                 flat.removeMember(new UserId(command.userId()), actor.userId(), now));
     }
 
-    private Optional<FlatView> change(long societyId, long flatId, Action action) {
+    private Optional<FlatView> change(long societyId, long flatId, Permission permission, Action action) {
         Actor actor = currentActor.actor();
         return flats.findById(new SocietyId(societyId), new FlatId(flatId)).map(flat -> {
-            if (!actor.active() || !actor.manages(flat.societyId(), flat.towerId())) {
+            if (!actor.active() || !permission.allows(actor, flat.societyId(), flat.towerId())) {
                 throw new ActionNotAllowedException(
-                        "Only the society admin or this tower's admin can change who is linked to a flat");
+                        "You may not change who is linked to this flat");
             }
             action.apply(flat, actor, clock.instant());
             return saved(flat);
@@ -83,6 +84,11 @@ public class FlatMembershipService {
         flats.save(flat);
         eventPublisher.publish(flat.pullDomainEvents());
         return FlatView.of(flat, towers.findById(flat.societyId(), flat.towerId()).orElseThrow());
+    }
+
+    @FunctionalInterface
+    private interface Permission {
+        boolean allows(Actor actor, SocietyId societyId, TowerId towerId);
     }
 
     @FunctionalInterface

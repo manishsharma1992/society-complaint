@@ -13,6 +13,7 @@ import com.mycity.runwal.identity.application.command.ApproveFromPhoneCommand;
 import com.mycity.runwal.identity.application.query.ContactView;
 import com.mycity.runwal.identity.application.query.UserView;
 import com.mycity.runwal.identity.application.query.WaitingSignUpQuery;
+import com.mycity.runwal.identity.application.service.FlatFullException;
 import com.mycity.runwal.identity.application.service.RegistrationService;
 import com.mycity.runwal.identity.application.service.UserDirectoryService;
 import com.mycity.runwal.identity.domain.event.RegistrationSubmitted;
@@ -135,6 +136,15 @@ class SignUpApprovalsTest {
                 .contains(new Reply("Approved. Asha Patil can now use Seva.", List.of()));
         assertThat(approvals.replyToTap(ADMIN, "signup:yes:1:100:667"))
                 .contains(new Reply("This sign-up is no longer waiting.", List.of()));
+    }
+
+    @Test
+    void aFullFlatIsNotApproved() {
+        adminReads("en");
+        given(registrations.approveFromPhone(APPROVE)).willThrow(new FlatFullException("full"));
+
+        assertThat(approvals.replyToTap(ADMIN, "signup:yes:1:100:667"))
+                .contains(new Reply("Not approved: flat B2-503 already has two residents.", List.of()));
     }
 
     @Test

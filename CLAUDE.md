@@ -190,16 +190,29 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
 - The token carries the user's status and roles. `POST /identity/me/session` renews it from the stored user (it
   ends when the current login ends, so it never extends a login); the web app renews on every load, so an approval
   or a new role takes effect without a new code.
-- Who lives in a flat (flat members) is shown only to the admins of its tower; everyone else gets flats without
+- Who lives in a flat (flat members) is shown only to the admins of its tower and, with names, to the platform owner
+  (`/residents` screen, who may also remove someone who moved out); everyone else gets flats without
   members (DPDP: show personal data only to those who need it). Names of other users are shown, phone numbers never
   (except to the society admin or the platform owner reviewing a sign-up, in the app or on WhatsApp).
 - Public Feed authors are anonymous to the public: see **Public Feed** below.
 
 ## Other design rules
+- A flat has at most 2 residents (`Flat.MAX_MEMBERS`, both apps): a third is refused at sign-up and at approval (409);
+  flats already over it keep theirs. Removing someone from their last flat takes their RESIDENT role; with no other role
+  they go back to VERIFIED and may sign up again (`MovedOutResidents` in `integration`).
 - Multi-tenancy: every complaint and category carries `societyId`; always filter by it.
 - Roles are scoped: RESIDENT, TOWER_ADMIN, SOCIETY_ADMIN, STAFF; a role without `towerId` is society-wide.
-- Complaint scope: FLAT or COMMON_AREA (common-area complaints have no flatId).
+- Committee tags (`identity`): a resident can be labelled CHAIRMAN, SECRETARY, TREASURER or COMMITTEE_MEMBER by the society
+  admin (`PUT /identity/societies/{id}/users/{userId}/committee`, `/committee` screen on Seva). A label, not a `Role`: it
+  gives no permission and is not in the token. It comes with the names API; `app-committee-tag` shows it beside names.
+- Complaint scope: FLAT or COMMON_AREA (common-area complaints have no flatId). People raise only where they live: a flat
+  complaint needs a link to that flat, a common-area one the RESIDENT role; staff and hired managers cannot raise.
 - Complaint lifecycle (inside the Complaint aggregate): OPEN -> ASSIGNED -> IN_PROGRESS -> RESOLVED -> CLOSED, or REJECTED. Invalid transitions throw a domain exception. Every transition is recorded in status history and raises a domain event.
+- Waiting complaints (`core`): 15 minutes after a complaint is raised and still unassigned, or assigned with no answer, one
+  reminder goes to the managers or the assignee (`Complaint.remindIfDue`, one in-memory timer per complaint in
+  `ComplaintReminderTimers`, restored at start-up; never polled). Whoever works on it says how long it takes (30 minutes,
+  1 hour, 5 hours, 1 day; `POST .../complaints/{cid}/estimate`) and the resident is told "on hold for ...". That is only
+  wording: no status, and the SLA deadline (`dueAt`) does not move.
 - Photos go to object storage, never in the DB; only the object key is stored. At most 5 per complaint, JPEG/PNG/WebP,
   at most 5 MB each (the Angular app resizes and re-encodes them, which also strips EXIF GPS data).
 - Residents' personal data: collect only what's needed (India DPDP Act).

@@ -2,6 +2,7 @@ package com.mycity.runwal.complaint.application.service;
 
 import com.mycity.runwal.complaint.application.command.AssignComplaintCommand;
 import com.mycity.runwal.complaint.application.command.CloseComplaintCommand;
+import com.mycity.runwal.complaint.application.command.GiveEstimateCommand;
 import com.mycity.runwal.complaint.application.command.RejectComplaintCommand;
 import com.mycity.runwal.complaint.application.command.ResolveComplaintCommand;
 import com.mycity.runwal.complaint.application.command.StartWorkCommand;
@@ -13,6 +14,7 @@ import com.mycity.runwal.complaint.domain.model.actor.Actor;
 import com.mycity.runwal.complaint.domain.model.complaint.Complaint;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintId;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintRepository;
+import com.mycity.runwal.complaint.domain.model.complaint.ResolutionEstimate;
 import com.mycity.runwal.complaint.domain.service.ComplaintAccessPolicy;
 import com.mycity.runwal.shared.ddd.annotation.ApplicationService;
 import com.mycity.runwal.shared.id.SocietyId;
@@ -60,6 +62,14 @@ public class ComplaintLifecycleService {
         return change(command.societyId(), command.complaintId(), accessPolicy::mayWorkOn,
                 "Only the assigned staff member or an admin can start work", (complaint, actor, now) ->
                         complaint.startWork(actor.userId(), now));
+    }
+
+    @Transactional
+    public Optional<ComplaintView> giveEstimate(GiveEstimateCommand command) {
+        ResolutionEstimate estimate = ResolutionEstimate.from(command.estimate());
+        return change(command.societyId(), command.complaintId(), accessPolicy::mayWorkOn,
+                "Only the assigned staff member or an admin can say how long it will take", (complaint, actor, now) ->
+                        complaint.giveEstimate(estimate, actor.userId(), now));
     }
 
     @Transactional

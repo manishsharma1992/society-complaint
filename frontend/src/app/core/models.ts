@@ -41,7 +41,13 @@ export interface Complaint {
   history: StatusChange[];
   photos: Photo[];
   comments: Comment[];
+  /** how long whoever works on it said it will take, and until when that is; null until they say */
+  estimate: Estimate | null;
+  expectedBy: string | null;
 }
+
+export const ESTIMATES = ['THIRTY_MINUTES', 'ONE_HOUR', 'FIVE_HOURS', 'ONE_DAY'] as const;
+export type Estimate = (typeof ESTIMATES)[number];
 
 export interface Category {
   id: number;
@@ -56,6 +62,12 @@ export interface Tower {
   residentialFloors: number;
 }
 
+export interface FlatMember {
+  userId: number;
+  type: 'OWNER' | 'TENANT';
+  since: string;
+}
+
 export interface Flat {
   id: number;
   towerId: number;
@@ -63,6 +75,8 @@ export interface Flat {
   floor: number;
   number: number;
   label: string;
+  /** who is registered; empty unless the caller may see it (admins of the tower, platform owner) */
+  members: FlatMember[];
 }
 
 /** A complaint is still being worked on until it is closed or rejected. */

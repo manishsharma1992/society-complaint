@@ -81,7 +81,7 @@ class ComplaintPhotoControllerTest {
     void attachesPhotoAndReturnsComplaintWithViewLink() throws Exception {
         ComplaintView view = new ComplaintView(7, 1, "COMMON_AREA", 3L, null, 5, "Lift stuck", null, "OPEN", 10,
                 null, NOW, NOW, List.of(),
-                List.of(new PhotoView("https://bucket/u1?view", "image/jpeg", 250_000, 10, NOW)), List.of());
+                List.of(new PhotoView("https://bucket/u1?view", "image/jpeg", 250_000, 10, NOW)), List.of(), null, null);
         given(photoService.attach(new AttachPhotoCommand(1, 7, KEY))).willReturn(Optional.of(view));
 
         mockMvc.perform(post("/complaint/societies/1/complaints/7/photos")

@@ -44,6 +44,23 @@ Meta refuses a body that ends with a variable, so the reason sits inside quotes 
 - hi: शिकायत "{{1}}" पर नई टिप्पणी आई है। पढ़ने और जवाब देने के लिए इसे खोलें।
 - mr: "{{1}}" या तक्रारीवर नवीन टिप्पणी आली आहे. वाचण्यासाठी आणि उत्तर देण्यासाठी ती उघडा.
 
+## complaint_on_hold_v2 (to the resident): {{1}} title, {{2}} how long, in the resident's language (samples "5 hours", "5 घंटे", "5 तासांसाठी")
+The three below are new (2026-12-23) and wait for approval; Hindi and Marathi await native review. They have no first
+version: the app adds `_v2` to every complaint template.
+- en: Your complaint "{{1}}" has been put on hold for {{2}}. We'll message you again when it is fixed.
+- hi: आपकी शिकायत "{{1}}" को {{2}} के लिए होल्ड पर रखा गया है। ठीक होते ही हम आपको फिर बताएँगे।
+- mr: तुमची तक्रार "{{1}}" {{2}} होल्डवर ठेवली आहे. दुरुस्त झाली की आम्ही पुन्हा कळवू.
+
+## complaint_needs_estimate_v2 (to the staff member or tower manager): {{1}} title
+- en: The complaint "{{1}}" has been waiting for your answer for 15 minutes. Open it and say how long it will take.
+- hi: शिकायत "{{1}}" 15 मिनट से आपके जवाब का इंतज़ार कर रही है। इसे खोलें और बताएँ कि कितना समय लगेगा।
+- mr: तक्रार "{{1}}" 15 मिनिटांपासून तुमच्या उत्तराची वाट पाहत आहे. ती उघडा आणि किती वेळ लागेल ते सांगा.
+
+## complaint_unassigned_v2 (to the society admin and the tower's manager): {{1}} title
+- en: The complaint "{{1}}" has been waiting for 15 minutes and nobody is assigned to it. Open it to assign someone.
+- hi: शिकायत "{{1}}" 15 मिनट से इंतज़ार में है और किसी को सौंपी नहीं गई है। किसी को सौंपने के लिए इसे खोलें।
+- mr: तक्रार "{{1}}" 15 मिनिटांपासून प्रतीक्षेत आहे आणि कोणालाही सोपवलेली नाही. कोणाला तरी सोपवण्यासाठी ती उघडा.
+
 ## signup_waiting (to the society admins and the platform owner): {{1}} name, {{2}} flat (for a staff sign-up "Staff", "स्टाफ़" or "कर्मचारी"; staff are approved in the app, where their towers are picked), {{3}} phone number
 Samples: "Asha Patil", "B2-503", "+919876543210". Not the button above but two others, in this order: a **quick reply**
 (en "Approve", hi "मंज़ूर करें", mr "मंजूर करा"), then a **URL button** with the fixed address

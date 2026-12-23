@@ -1,5 +1,6 @@
 package com.mycity.runwal.identity.application.service;
 
+import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.identity.application.port.CurrentUser;
 import com.mycity.runwal.identity.application.query.ContactView;
 import com.mycity.runwal.identity.application.query.UserNameView;
@@ -39,18 +40,22 @@ public class UserDirectoryService {
         this.currentUser = currentUser;
     }
 
-    /** Any active member of the society may look up names. */
+    /** Any active member of the society may look up names, and the platform owner (who registered from which flat). */
     @Transactional(readOnly = true)
     public List<UserNameView> names(UserNamesQuery query) {
         SocietyId societyId = new SocietyId(query.societyId());
-        requireCaller(societyId, "look up names", Role.values());
+        boolean platformOwner = users.findById(currentUser.userId())
+                .filter(user -> user.status() == UserStatus.ACTIVE && user.isPlatformOwner()).isPresent();
+        if (!platformOwner) {
+            requireCaller(societyId, "look up names", Role.values());
+        }
         if (query.userIds().size() > UserNamesQuery.MAX_IDS) {
             throw new InvalidIdentityException("Ask for at most " + UserNamesQuery.MAX_IDS + " names at a time");
         }
         List<UserId> ids = query.userIds().stream().distinct().map(UserId::new).toList();
         return users.findAllById(ids).stream()
                 .filter(user -> user.roles().stream().anyMatch(r -> r.societyId().equals(societyId)))
-                .map(UserNameView::of)
+                .map(user -> UserNameView.of(user, societyId))
                 .toList();
     }
 
@@ -81,13 +86,23 @@ public class UserDirectoryService {
                 .toList();
     }
 
+    /** For other contexts (no caller check): the society's admins and, for a tower, its tower admins. Each once. */
+    @Transactional(readOnly = true)
+    public List<UserId> managersOf(SocietyId societyId, TowerId towerId) {
+        return Stream.concat(users.findWithRole(Role.SOCIETY_ADMIN, societyId).stream(),
+                        users.findWithRole(Role.TOWER_ADMIN, societyId).stream().filter(user -> towerId != null
+                                && user.roles().contains(new RoleAssignment(Role.TOWER_ADMIN, societyId, towerId))))
+                .filter(user -> user.status() == UserStatus.ACTIVE)
+                .map(AppUser::id).distinct().toList();
+    }
+
     /** Admins list e.g. the staff they can assign complaints to. */
     @Transactional(readOnly = true)
     public List<UserNameView> withRole(UsersWithRoleQuery query) {
         SocietyId societyId = new SocietyId(query.societyId());
         Role role = Role.from(query.role());
         requireCaller(societyId, "list users by role", Role.SOCIETY_ADMIN, Role.TOWER_ADMIN);
-        return users.findWithRole(role, societyId).stream().map(UserNameView::of).toList();
+        return users.findWithRole(role, societyId).stream().map(user -> UserNameView.of(user, societyId)).toList();
     }
 
     private void requireCaller(SocietyId societyId, String action, Role... anyOf) {

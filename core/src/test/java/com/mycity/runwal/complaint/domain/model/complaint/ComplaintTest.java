@@ -3,6 +3,8 @@ package com.mycity.runwal.complaint.domain.model.complaint;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.mycity.runwal.complaint.domain.event.ComplaintLeftUnattended;
+import com.mycity.runwal.complaint.domain.event.ComplaintEstimateGiven;
 import com.mycity.runwal.complaint.domain.event.ComplaintAssigned;
 import com.mycity.runwal.complaint.domain.event.ComplaintClosed;
 import com.mycity.runwal.complaint.domain.event.ComplaintCommented;
@@ -356,7 +358,7 @@ class ComplaintTest {
                 original.categoryId(), original.title(), original.description().orElse(null), original.raisedBy(),
                 original.raisedAt(), original.dueAt(), original.status(), STAFF, original.history(),
                 List.of(photo("a.jpg")),
-                List.of(new ComplaintComment(1, RESIDENT, "Still leaking", RAISED_AT)));
+                List.of(new ComplaintComment(1, RESIDENT, "Still leaking", RAISED_AT)), null, null);
         restored.startWork(STAFF, RAISED_AT);
         restored.comment(STAFF, "Coming at 4 pm", RAISED_AT);
 
@@ -365,6 +367,64 @@ class ComplaintTest {
                 new ComplaintCommented(original.id(), SOCIETY, STAFF, 2, RAISED_AT));
         assertThat(restored.photos()).containsExactly(photo("a.jpg"));
         assertThat(restored.comments()).extracting(ComplaintComment::sequence).containsExactly(1, 2);
+    }
+
+    @Test
+    void anUnassignedComplaintIsRemindedOfOnceAfterFifteenMinutes() {
+        Complaint complaint = raisedComplaint();
+        Instant due = RAISED_AT.plus(Duration.ofMinutes(15));
+
+        complaint.remindIfDue(due.minusMillis(1));
+        assertThat(complaint.pullDomainEvents()).isEmpty();
+        complaint.remindIfDue(due);
+        complaint.remindIfDue(due.plusSeconds(60));
+
+        assertThat(complaint.pullDomainEvents()).containsExactly(new ComplaintLeftUnattended(complaint.id(), SOCIETY,
+                FLAT_1204.towerId(), null, due));
+        assertThat(complaint.reminderDueAt()).isEmpty();
+    }
+
+    @Test
+    void assigningStartsANewWaitForTheEstimate() {
+        Complaint complaint = raisedComplaint();
+        complaint.remindIfDue(RAISED_AT.plus(Duration.ofMinutes(15)));
+        Instant assigned = RAISED_AT.plus(Duration.ofMinutes(20));
+        complaint.assignTo(STAFF, ADMIN, assigned);
+        complaint.pullDomainEvents();
+
+        assertThat(complaint.reminderDueAt()).contains(assigned.plus(Duration.ofMinutes(15)));
+        complaint.remindIfDue(assigned.plus(Duration.ofMinutes(15)));
+
+        assertThat(complaint.pullDomainEvents()).singleElement().isInstanceOfSatisfying(ComplaintLeftUnattended.class,
+                event -> assertThat(event.assignee()).isEqualTo(STAFF));
+    }
+
+    @Test
+    void anEstimateOrStartedWorkStopsTheReminder() {
+        Complaint estimated = raisedComplaint();
+        estimated.assignTo(STAFF, ADMIN, RAISED_AT);
+        estimated.giveEstimate(ResolutionEstimate.FIVE_HOURS, STAFF, RAISED_AT);
+        assertThat(estimated.reminderDueAt()).isEmpty();
+        assertThat(estimated.estimate().orElseThrow().expectedBy()).isEqualTo(RAISED_AT.plus(Duration.ofHours(5)));
+        assertThat(estimated.dueAt()).isEqualTo(RAISED_AT.plus(Duration.ofHours(24)));
+        assertThat(estimated.pullDomainEvents()).last().isEqualTo(new ComplaintEstimateGiven(estimated.id(), SOCIETY,
+                ResolutionEstimate.FIVE_HOURS, STAFF, RAISED_AT));
+
+        Complaint started = raisedComplaint();
+        started.assignTo(STAFF, ADMIN, RAISED_AT);
+        started.startWork(STAFF, RAISED_AT);
+        assertThat(started.reminderDueAt()).isEmpty();
+        started.giveEstimate(ResolutionEstimate.ONE_HOUR, STAFF, RAISED_AT);
+        started.giveEstimate(ResolutionEstimate.ONE_DAY, STAFF, RAISED_AT);
+        assertThat(started.estimate().orElseThrow().estimate()).isEqualTo(ResolutionEstimate.ONE_DAY);
+    }
+
+    @Test
+    void anEstimateNeedsSomeoneWorkingOnIt() {
+        Complaint complaint = raisedComplaint();
+
+        assertThatThrownBy(() -> complaint.giveEstimate(ResolutionEstimate.ONE_HOUR, ADMIN, RAISED_AT))
+                .isInstanceOf(InvalidComplaintException.class);
     }
 
     @Test

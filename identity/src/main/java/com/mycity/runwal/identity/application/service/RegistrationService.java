@@ -97,6 +97,7 @@ public class RegistrationService {
     public Optional<UserView> register(RegisterCommand command) {
         SignUpClaim claim = claimOf(command);
         return users.findById(currentUser.userId()).map(user -> {
+            requireRoom(claim);
             user.register(command.name(), claim, clock.instant());
             return saveAndPublish(user);
         });
@@ -107,6 +108,7 @@ public class RegistrationService {
         AppUser admin = societyAdmin.requireReviewer(new SocietyId(command.societyId()), "approve registrations");
         return decide(command.societyId(), command.userId(), (user, now) -> {
             if (command.staffTowerIds() == null) {
+                user.claim().ifPresent(this::requireRoom);
                 user.approveRegistration(admin.id(), now);
             } else {
                 Set<TowerId> towers = command.staffTowerIds().stream().map(TowerId::new).collect(Collectors.toSet());
@@ -147,9 +149,26 @@ public class RegistrationService {
         AppUser admin = findReviewer(command.phoneDigits(), new SocietyId(command.societyId()))
                 .orElseThrow(() -> new ActionNotAllowedException("This number cannot approve registrations"));
         return findWaiting(command.societyId(), command.userId(), command.flatId()).map(user -> {
+            user.claim().ifPresent(this::requireRoom);
             user.approveRegistration(admin.id(), clock.instant());
             return saveAndPublish(user);
         });
+    }
+
+    /** For other contexts (no caller check): Residency removed them from their last flat in this society. */
+    @Transactional
+    public void movedOut(SocietyId societyId, UserId userId, UserId removedBy) {
+        users.findById(userId).ifPresent(user -> {
+            user.moveOut(societyId, removedBy, clock.instant());
+            saveAndPublish(user);
+        });
+    }
+
+    // shortcut: two approvals for one flat in the same instant can both pass; Residency then refuses the second link
+    private void requireRoom(SignUpClaim claim) {
+        if (claim instanceof FlatClaim flat && !flatDirectory.hasRoom(flat.societyId(), flat.flatId())) {
+            throw new FlatFullException("This flat already has as many residents as it may have");
+        }
     }
 
     private Optional<AppUser> findReviewer(String phoneDigits, SocietyId societyId) {

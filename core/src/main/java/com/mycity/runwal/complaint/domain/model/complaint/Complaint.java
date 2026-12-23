@@ -3,6 +3,8 @@ package com.mycity.runwal.complaint.domain.model.complaint;
 import com.mycity.runwal.complaint.domain.event.ComplaintAssigned;
 import com.mycity.runwal.complaint.domain.event.ComplaintClosed;
 import com.mycity.runwal.complaint.domain.event.ComplaintCommented;
+import com.mycity.runwal.complaint.domain.event.ComplaintEstimateGiven;
+import com.mycity.runwal.complaint.domain.event.ComplaintLeftUnattended;
 import com.mycity.runwal.complaint.domain.event.ComplaintRaised;
 import com.mycity.runwal.complaint.domain.event.ComplaintRejected;
 import com.mycity.runwal.complaint.domain.event.ComplaintResolved;
@@ -16,6 +18,7 @@ import com.mycity.runwal.shared.ddd.AbstractAggregateRoot;
 import com.mycity.runwal.shared.ddd.annotation.AggregateRoot;
 import com.mycity.runwal.shared.id.SocietyId;
 import com.mycity.runwal.shared.id.UserId;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +39,9 @@ public class Complaint extends AbstractAggregateRoot {
     public static final int MAX_PHOTOS = 5;
     public static final int MAX_COMMENTS = 200;
 
+    /** After this long without an assignee, or without an estimate from the assignee, a reminder goes out. */
+    public static final Duration REMINDER_AFTER = Duration.ofMinutes(15);
+
     private final ComplaintId id;
     private final SocietyId societyId;
     private final ComplaintLocation location;
@@ -50,6 +56,8 @@ public class Complaint extends AbstractAggregateRoot {
     private final List<ComplaintComment> comments;
     private ComplaintStatus status;
     private UserId assignedTo;
+    private GivenEstimate estimate;
+    private Instant remindedAt;
 
     private Complaint(ComplaintId id, SocietyId societyId, ComplaintLocation location, ComplaintCategoryId categoryId,
                       ComplaintTitle title, String description, UserId raisedBy, Instant raisedAt, Instant dueAt,
@@ -96,11 +104,15 @@ public class Complaint extends AbstractAggregateRoot {
                                          ComplaintCategoryId categoryId, ComplaintTitle title, String description,
                                          UserId raisedBy, Instant raisedAt, Instant dueAt, ComplaintStatus status,
                                          UserId assignedTo, List<StatusChangeSnapshot> history,
-                                         List<ComplaintPhoto> photos, List<ComplaintComment> comments) {
+                                         List<ComplaintPhoto> photos, List<ComplaintComment> comments,
+                                         GivenEstimate estimate, Instant remindedAt) {
         List<StatusChange> entries = new ArrayList<>(history.stream().map(StatusChange::from).toList());
-        return new Complaint(id, societyId, location, categoryId, title, description,
+        Complaint complaint = new Complaint(id, societyId, location, categoryId, title, description,
                 raisedBy, raisedAt, dueAt, status, assignedTo, entries, new ArrayList<>(photos),
                 new ArrayList<>(comments));
+        complaint.estimate = estimate;
+        complaint.remindedAt = remindedAt;
+        return complaint;
     }
 
     public void assignTo(UserId staffId, UserId assignedBy, Instant at) {
@@ -119,6 +131,36 @@ public class Complaint extends AbstractAggregateRoot {
         moveTo(ComplaintStatus.ASSIGNED, staffId, at, ASSIGNED_AUTOMATICALLY);
         this.assignedTo = staffId;
         recordEvent(new ComplaintAssigned(id, societyId, staffId, null, at)); // nobody assigned it: the system did
+    }
+
+    /** Says how long it will take, so the resident knows; giving another one replaces it (e.g. a part is missing). */
+    public void giveEstimate(ResolutionEstimate newEstimate, UserId givenBy, Instant at) {
+        Objects.requireNonNull(givenBy, "givenBy");
+        if (status != ComplaintStatus.ASSIGNED && status != ComplaintStatus.IN_PROGRESS) {
+            throw new InvalidComplaintException("An estimate cannot be given for a complaint that is " + status);
+        }
+        this.estimate = new GivenEstimate(newEstimate, at);
+        recordEvent(new ComplaintEstimateGiven(id, societyId, newEstimate, givenBy, at));
+    }
+
+    /** When to remind someone; empty when nobody is kept waiting or the reminder has been sent. */
+    public Optional<Instant> reminderDueAt() {
+        Optional<Instant> waitingSince = switch (status) {
+            case OPEN -> Optional.of(raisedAt);
+            case ASSIGNED -> estimate == null ? reachedAt(ComplaintStatus.ASSIGNED) : Optional.empty();
+            default -> Optional.empty();
+        };
+        return waitingSince.filter(since -> remindedAt == null || remindedAt.isBefore(since))
+                .map(since -> since.plus(REMINDER_AFTER));
+    }
+
+    /** Reminds whoever has to act, once each time it is due; does nothing before that. */
+    public void remindIfDue(Instant now) {
+        if (reminderDueAt().filter(due -> !now.isBefore(due)).isEmpty()) {
+            return;
+        }
+        remindedAt = now;
+        recordEvent(new ComplaintLeftUnattended(id, societyId, location.towerId(), assignedTo, now));
     }
 
     public void startWork(UserId startedBy, Instant at) {
@@ -278,6 +320,14 @@ public class Complaint extends AbstractAggregateRoot {
     /** The conversation, oldest first. */
     public List<ComplaintComment> comments() {
         return List.copyOf(comments);
+    }
+
+    public Optional<GivenEstimate> estimate() {
+        return Optional.ofNullable(estimate);
+    }
+
+    public Optional<Instant> remindedAt() {
+        return Optional.ofNullable(remindedAt);
     }
 
     /** The status history, oldest first. */

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, concatMap, from, map, of, shareReplay, switchMap, tap, toArray, catchError } from 'rxjs';
 import { API, SOCIETY_ID } from './api';
-import { Category, Complaint, ComplaintStatus, Scope } from './models';
+import { Category, Complaint, ComplaintStatus, Estimate, Scope } from './models';
 import { Lang } from './language';
 
 export interface ComplaintTranslation {
@@ -112,6 +112,11 @@ export class ComplaintsApi {
 
   comment(id: number, text: string): Observable<Complaint> {
     return this.http.post<Complaint>(`${BASE}/complaints/${id}/comments`, { text });
+  }
+
+  /** How long it will take; the resident is told. */
+  giveEstimate(id: number, estimate: Estimate): Observable<Complaint> {
+    return this.http.post<Complaint>(`${BASE}/complaints/${id}/estimate`, { estimate });
   }
 
   /** The person who raised it confirms the fix. */

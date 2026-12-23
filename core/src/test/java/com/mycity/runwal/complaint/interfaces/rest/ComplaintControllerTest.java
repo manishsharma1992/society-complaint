@@ -39,7 +39,7 @@ class ComplaintControllerTest {
     private static final Instant RAISED_AT = Instant.parse("2026-10-24T08:00:00Z");
     private static final ComplaintView VIEW = new ComplaintView(7, 1, "FLAT", 3L, 1204L, 5, "Lift stuck", null,
             "OPEN", 10, null, RAISED_AT, RAISED_AT.plusSeconds(4 * 3600),
-            List.of(new StatusChangeView(null, "OPEN", 10, RAISED_AT, null)), List.of(), List.of());
+            List.of(new StatusChangeView(null, "OPEN", 10, RAISED_AT, null)), List.of(), List.of(), null, null);
 
     @Autowired
     private MockMvc mockMvc;

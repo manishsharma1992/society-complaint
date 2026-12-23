@@ -17,7 +17,7 @@ export class Roles {
   private readonly roles = computed(() => (this.user()?.status === 'ACTIVE' ? this.user()!.roles.filter((r) => r.societyId === SOCIETY_ID) : []));
 
   readonly isStaff = computed(() => this.roles().some((r) => r.role === 'STAFF'));
-  /** Residents write feed posts (the server checks it too). */
+  /** Residents write feed posts and raise complaints (the server checks it too). */
   readonly isResident = computed(() => this.roles().some((r) => r.role === 'RESIDENT'));
   readonly isSocietyAdmin = computed(() => this.roles().some((r) => r.role === 'SOCIETY_ADMIN'));
   /** The towers a tower admin looks after. */
@@ -54,6 +54,7 @@ export class Roles {
 export const notActive: CanActivateFn = () =>
   inject(SessionStore).user()?.status !== 'ACTIVE' || inject(Router).createUrlTree(['/']);
 export const staffOnly: CanActivateFn = () => inject(Roles).isStaff() || inject(Router).createUrlTree(['/']);
+export const residentOnly: CanActivateFn = () => inject(Roles).isResident() || inject(Router).createUrlTree(['/']);
 export const adminOnly: CanActivateFn = () => inject(Roles).isAdmin() || inject(Router).createUrlTree(['/']);
 export const societyAdminOnly: CanActivateFn = () => inject(Roles).isSocietyAdmin() || inject(Router).createUrlTree(['/']);
 export const signUpReviewerOnly: CanActivateFn = () => inject(Roles).reviewsSignUps() || inject(Router).createUrlTree(['/']);
@@ -83,5 +84,6 @@ export const complaintsOn: CanActivateFn = () => {
 /** Approved members post to the feed (the server checks they are residents). */
 export const activeOnly: CanActivateFn = () =>
   inject(SessionStore).user()?.status === 'ACTIVE' || inject(Router).createUrlTree(['/register']);
+export const platformOwnerOnly: CanActivateFn = () => inject(Roles).isPlatformOwner() || inject(Router).createUrlTree(['/']);
 export const settingsAccess: CanActivateFn = () =>
   inject(Roles).isSocietyAdmin() || inject(Roles).isPlatformOwner() || inject(Router).createUrlTree(['/']);

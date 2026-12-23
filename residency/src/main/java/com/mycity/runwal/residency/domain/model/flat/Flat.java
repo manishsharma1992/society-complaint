@@ -22,6 +22,9 @@ import java.util.Objects;
 @AggregateRoot
 public class Flat extends AbstractAggregateRoot {
 
+    /** At most this many people use the app for one flat; flats that had more before the limit keep them. */
+    public static final int MAX_MEMBERS = 2;
+
     private final FlatId id;
     private final SocietyId societyId;
     private final TowerId towerId;
@@ -44,6 +47,10 @@ public class Flat extends AbstractAggregateRoot {
         if (hasMember(userId)) {
             throw new InvalidResidencyException("User " + userId.value() + " is already linked to flat " + id.value());
         }
+        if (!hasRoom()) {
+            throw new InvalidResidencyException(
+                    "Flat " + id.value() + " already has " + MAX_MEMBERS + " residents; remove one first");
+        }
         members.add(new Membership(userId, type, at));
         recordEvent(new FlatMemberAdded(id, societyId, userId, type, addedBy, at));
     }
@@ -55,6 +62,10 @@ public class Flat extends AbstractAggregateRoot {
             throw new MembershipNotFoundException(id, userId);
         }
         recordEvent(new FlatMemberRemoved(id, societyId, userId, removedBy, at));
+    }
+
+    public boolean hasRoom() {
+        return members.size() < MAX_MEMBERS;
     }
 
     public boolean hasMember(UserId userId) {

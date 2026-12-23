@@ -82,7 +82,7 @@
                     </div>
                   }
                   @if (failed() === user.id) {
-                    <p class="error" role="alert">{{ t('act.failed') }}</p>
+                    <p class="error" role="alert">{{ t(failure()) }}</p>
                   }
                 }
               }

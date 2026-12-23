@@ -46,8 +46,8 @@ class UserDirectoryServiceTest {
     void membersLookUpNamesOfTheirSocietyOnly() {
         List<UserNameView> names = directory.names(new UserNamesQuery(1, List.of(3L, 1L, 3L, 6L, 7L, 99L)));
 
-        assertThat(names).containsExactlyInAnyOrder(new UserNameView(3, "Suresh (Plumber)"),
-                new UserNameView(1, "Asha (Admin)"));
+        assertThat(names).containsExactlyInAnyOrder(new UserNameView(3, "Suresh (Plumber)", null),
+                new UserNameView(1, "Asha (Admin)", null));
     }
 
     @Test

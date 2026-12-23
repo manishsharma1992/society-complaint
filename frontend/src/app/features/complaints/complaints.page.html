@@ -21,7 +21,9 @@
   <app-complaint-list [complaints]="complaints()" [state]="state()" (retry)="load()">
     <div class="empty">
       <h2>{{ t('home.emptyTitle') }}</h2>
-      <p>{{ t('home.emptyBody') }}</p>
+      @if (canRaise()) {
+        <p>{{ t('home.emptyBody') }}</p>
+      }
     </div>
   </app-complaint-list>
 

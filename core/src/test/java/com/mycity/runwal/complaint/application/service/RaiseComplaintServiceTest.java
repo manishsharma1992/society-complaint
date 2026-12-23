@@ -74,14 +74,19 @@ class RaiseComplaintServiceTest {
     }
 
     @Test
-    void adminMayRaiseForAnyFlat() {
-        caller.become(TestActors.societyAdmin(1));
-
-        assertThat(service.raise(command("FLAT", 1205L, null, 5)).raisedBy()).isEqualTo(1);
+    void staffAndAdminsWhoDoNotLiveThereCannotRaise() {
+        for (Actor worker : List.of(TestActors.staff(3), TestActors.towerAdmin(4, 3), TestActors.societyAdmin(1))) {
+            caller.become(worker);
+            assertThatThrownBy(() -> service.raise(command("FLAT", 1205L, null, 5)))
+                    .isInstanceOf(ActionNotAllowedException.class);
+            assertThatThrownBy(() -> service.raise(command("COMMON_AREA", null, 3L, 5)))
+                    .isInstanceOf(ActionNotAllowedException.class);
+        }
+        assertThat(complaints.stored).isEmpty();
     }
 
     @Test
-    void anyoneInTheSocietyMayReportACommonArea() {
+    void anyResidentMayReportACommonArea() {
         ComplaintView view = service.raise(command("COMMON_AREA", null, 3L, 5));
 
         assertThat(view.scope()).isEqualTo("COMMON_AREA");

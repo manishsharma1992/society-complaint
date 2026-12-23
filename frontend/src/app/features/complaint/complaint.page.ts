@@ -11,11 +11,12 @@ import { Observable, forkJoin } from 'rxjs';
 import { ComplaintTranslation, ComplaintsApi } from '../../core/complaints';
 import { dateTime } from '../../core/format';
 import { LanguageService } from '../../core/language';
-import { Complaint, isOngoing } from '../../core/models';
+import { Complaint, ESTIMATES, Estimate, isOngoing } from '../../core/models';
 import { People, Person } from '../../core/people';
 import { Roles } from '../../core/roles';
 import { ResidencyApi } from '../../core/residency';
 import { SessionStore } from '../../core/session';
+import { CommitteeTag } from '../../shared/committee-tag';
 import { ComplaintCard } from '../../shared/complaint-card';
 
 type Load = 'loading' | 'missing' | 'error' | 'ready';
@@ -25,7 +26,7 @@ type NextStep = 'assign' | 'start' | 'resolve' | 'close' | null;
 /** One complaint: its card, photos, what happened to it so far, and the conversation about it. */
 @Component({
   selector: 'app-complaint-page',
-  imports: [TranslocoDirective, NgIcon, HlmButtonImports, HlmSpinnerImports, ComplaintCard],
+  imports: [TranslocoDirective, NgIcon, HlmButtonImports, HlmSpinnerImports, ComplaintCard, CommitteeTag],
   providers: [provideIcons({ lucideChevronLeft, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './complaint.page.html',
@@ -93,6 +94,16 @@ export default class ComplaintPage {
         return null;
     }
   });
+  /** Whoever works on it (or an admin) says how long it will take, and may change it. */
+  protected readonly mayEstimate = computed(() => {
+    const complaint = this.complaint();
+    return (
+      complaint !== null &&
+      (complaint.status === 'ASSIGNED' || complaint.status === 'IN_PROGRESS') &&
+      (complaint.assignedTo === this.me()?.id || this.manages())
+    );
+  });
+  protected readonly estimates = ESTIMATES;
   /** Open and assigned complaints can still be turned down, by an admin, with a reason. */
   protected readonly mayReject = computed(() => {
     const status = this.complaint()?.status;
@@ -137,7 +148,7 @@ export default class ComplaintPage {
       this.load(Number(this.id()));
     });
     if (this.roles.isAdmin()) {
-      this.people.staff().subscribe({ next: (staff) => this.staff.set(staff), error: () => {} });
+      this.people.withRole().subscribe({ next: (staff) => this.staff.set(staff), error: () => {} });
     }
   }
 
@@ -203,6 +214,10 @@ export default class ComplaintPage {
   protected assign(): void {
     const staffId = this.chosenStaff();
     if (staffId !== null) this.act((id) => this.api.assign(id, staffId));
+  }
+
+  protected estimate(estimate: Estimate): void {
+    this.act((id) => this.api.giveEstimate(id, estimate));
   }
 
   protected start(): void {

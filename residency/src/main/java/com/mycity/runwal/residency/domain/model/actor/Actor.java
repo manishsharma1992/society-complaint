@@ -42,6 +42,11 @@ public record Actor(UserId userId, boolean active, Set<ActorRole> roles, boolean
                 || (towerId != null && roles.contains(new ActorRole(ActorRole.Part.TOWER_ADMIN, societyId, towerId)));
     }
 
+    /** Who lives in a flat, and removing them: the admins of its tower and the platform owner. */
+    public boolean overseesResidents(SocietyId societyId, TowerId towerId) {
+        return platformOwner || manages(societyId, towerId);
+    }
+
     /** The society admin or any tower admin of the society. */
     public boolean isAdminIn(SocietyId societyId) {
         return has(ActorRole.Part.SOCIETY_ADMIN, societyId) || has(ActorRole.Part.TOWER_ADMIN, societyId);

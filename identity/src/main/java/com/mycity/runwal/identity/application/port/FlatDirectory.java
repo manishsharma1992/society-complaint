@@ -7,4 +7,7 @@ import com.mycity.runwal.shared.id.SocietyId;
 public interface FlatDirectory {
 
     boolean exists(SocietyId societyId, FlatId flatId);
+
+    /** Whether one more resident fits in this flat. */
+    boolean hasRoom(SocietyId societyId, FlatId flatId);
 }

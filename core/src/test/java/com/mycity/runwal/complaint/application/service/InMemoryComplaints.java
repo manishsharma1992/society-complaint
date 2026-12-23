@@ -40,6 +40,12 @@ final class InMemoryComplaints implements ComplaintRepository {
     }
 
     @Override
+    public List<Complaint> findWaiting() {
+        return stored.values().stream().filter(c -> c.status() == ComplaintStatus.OPEN
+                || c.status() == ComplaintStatus.ASSIGNED && c.estimate().isEmpty()).toList();
+    }
+
+    @Override
     public List<Complaint> findBySociety(SocietyId societyId, ComplaintStatus status, TowerId towerId,
                                          UserId assignedTo, int page, int size) {
         return page(stored.values().stream().filter(c -> c.societyId().equals(societyId))

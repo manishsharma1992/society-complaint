@@ -74,16 +74,17 @@ allow answers **403**; a broken business rule (e.g. closing an open complaint) a
 
 | Action | Allowed for |
 |---|---|
-| Raise a FLAT complaint | Residents of that flat, staff, admins |
-| Raise a COMMON_AREA complaint | Any active user of the society |
+| Raise a FLAT complaint | Residents of that flat only (not staff, nor admins who live elsewhere) |
+| Raise a COMMON_AREA complaint | Residents of the society |
 | See complaints | Admins and staff: all. Residents: their flats', the ones they raised, all common-area ones |
 | Assign, reject | Society admin; tower admin of the complaint's tower |
-| Start work, resolve | The assigned staff member; society admin; tower admin of that tower |
+| Start work, say how long it will take, resolve | The assigned staff member; society admin; tower admin of that tower |
 | Close (confirm it is fixed) | Whoever raised it; society admin; tower admin of that tower |
 | Add photos | Whoever raised it, the assignee, society admin, tower admin of that tower |
-| View towers and flats | Anyone logged in (needed to pick a flat when signing up); who lives in a flat: only the admins of its tower |
-| Link / unlink flat members | Society admin; tower admin of that tower |
-| Review sign-ups, give roles | Society admin |
+| View towers and flats | Anyone logged in (needed to pick a flat when signing up); who lives in a flat: only the admins of its tower and the platform owner |
+| Link flat members (at most 2 per flat) | Society admin; tower admin of that tower |
+| Unlink flat members | Society admin; tower admin of that tower; platform owner |
+| Review sign-ups, give roles, choose the committee (a tag only) | Society admin |
 
 Users who signed up but are not approved yet can only see themselves and register for a flat.
 

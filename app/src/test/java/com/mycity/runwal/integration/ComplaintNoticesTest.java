@@ -12,6 +12,10 @@ import com.mycity.runwal.complaint.application.query.ComplaintParticipantsView;
 import com.mycity.runwal.complaint.application.service.ComplaintQueryService;
 import com.mycity.runwal.complaint.domain.event.ComplaintAssigned;
 import com.mycity.runwal.complaint.domain.event.ComplaintCommented;
+import com.mycity.runwal.complaint.domain.event.ComplaintEstimateGiven;
+import com.mycity.runwal.complaint.domain.event.ComplaintLeftUnattended;
+import com.mycity.runwal.complaint.domain.model.complaint.ResolutionEstimate;
+import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.complaint.domain.event.ComplaintRejected;
 import com.mycity.runwal.complaint.domain.event.ComplaintResolved;
 import com.mycity.runwal.complaint.domain.event.ComplaintWorkStarted;
@@ -90,6 +94,32 @@ class ComplaintNoticesTest {
         verify(notifications).tell(RESIDENT, new Notice(NoticeKind.COMPLAINT_RESOLVED, 42, List.of("Leaking tap")));
         verify(notifications).tell(RESIDENT,
                 new Notice(NoticeKind.COMPLAINT_REJECTED, 42, List.of("Leaking tap", "Not a society matter")));
+    }
+
+    @Test
+    void theResidentIsToldHowLongInTheirLanguage() {
+        leak(STAFF);
+        notices.on(new ComplaintEstimateGiven(LEAK, SOCIETY, ResolutionEstimate.FIVE_HOURS, STAFF, AT));
+        verify(notifications).tell(RESIDENT, new Notice(NoticeKind.COMPLAINT_ON_HOLD, 42, List.of("Leaking tap", "5 hours")));
+
+        given(users.contactOf(RESIDENT)).willReturn(Optional.of(new ContactView("+919000000010", "Asha", false, "hi")));
+        notices.on(new ComplaintEstimateGiven(LEAK, SOCIETY, ResolutionEstimate.FIVE_HOURS, STAFF, AT));
+        verify(notifications).tell(RESIDENT, new Notice(NoticeKind.COMPLAINT_ON_HOLD, 42, List.of("Leaking tap", "5 घंटे")));
+    }
+
+    @Test
+    void aWaitingComplaintRemindsTheAssigneeOrElseTheManagers() {
+        leak(STAFF);
+        TowerId tower = new TowerId(7);
+        given(users.managersOf(SOCIETY, tower)).willReturn(List.of(ADMIN, new UserId(2)));
+
+        notices.on(new ComplaintLeftUnattended(LEAK, SOCIETY, tower, STAFF, AT));
+        verify(notifications).tell(STAFF, new Notice(NoticeKind.COMPLAINT_NEEDS_ESTIMATE, 42, List.of("Leaking tap")));
+        verify(notifications, never()).tell(ADMIN, new Notice(NoticeKind.COMPLAINT_UNASSIGNED, 42, List.of("Leaking tap")));
+
+        notices.on(new ComplaintLeftUnattended(LEAK, SOCIETY, tower, null, AT));
+        verify(notifications).tell(ADMIN, new Notice(NoticeKind.COMPLAINT_UNASSIGNED, 42, List.of("Leaking tap")));
+        verify(notifications).tell(new UserId(2), new Notice(NoticeKind.COMPLAINT_UNASSIGNED, 42, List.of("Leaking tap")));
     }
 
     @Test

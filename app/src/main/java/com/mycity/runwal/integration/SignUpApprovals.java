@@ -3,6 +3,7 @@ package com.mycity.runwal.integration;
 import com.mycity.runwal.identity.application.command.ApproveFromPhoneCommand;
 import com.mycity.runwal.identity.application.query.UserView;
 import com.mycity.runwal.identity.application.query.WaitingSignUpQuery;
+import com.mycity.runwal.identity.application.service.FlatFullException;
 import com.mycity.runwal.identity.application.service.RegistrationService;
 import com.mycity.runwal.notification.application.port.IncomingMessages;
 import com.mycity.runwal.notification.domain.model.notice.Reply;
@@ -49,10 +50,12 @@ class SignUpApprovals implements IncomingMessages {
                     .map(signUp -> new Reply(texts.staffInApp.formatted(signUp.name()), List.of()))
                     .orElse(new Reply(texts.noLongerWaiting, List.of()));
         }
-        Optional<UserView> signUp = button.step() == SignUpButton.Step.YES
-                ? registrations.approveFromPhone(new ApproveFromPhoneCommand(fromDigits, button.societyId(),
-                        button.userId(), button.flatId()))
-                : registrations.waiting(new WaitingSignUpQuery(button.societyId(), button.userId(), button.flatId()));
+        Optional<UserView> signUp;
+        try {
+            signUp = signUpFor(fromDigits, button);
+        } catch (FlatFullException e) {
+            return new Reply(texts.flatFull.formatted(flat(button)), List.of());
+        }
         if (signUp.isEmpty()) {
             return new Reply(texts.noLongerWaiting, List.of());
         }
@@ -66,6 +69,13 @@ class SignUpApprovals implements IncomingMessages {
         };
     }
 
+    private Optional<UserView> signUpFor(String fromDigits, SignUpButton button) {
+        return button.step() == SignUpButton.Step.YES
+                ? registrations.approveFromPhone(new ApproveFromPhoneCommand(fromDigits, button.societyId(),
+                        button.userId(), button.flatId()))
+                : registrations.waiting(new WaitingSignUpQuery(button.societyId(), button.userId(), button.flatId()));
+    }
+
     private String flat(SignUpButton button) {
         return residency.flatLabel(new GetFlatQuery(button.societyId(), button.flatId())).orElse("-");
     }
@@ -73,16 +83,19 @@ class SignUpApprovals implements IncomingMessages {
     private enum Texts {
         EN("Approve %s for flat %s?", "Yes, approve", "Cancel", "Approved. %s can now use Seva.",
                 "Not approved. The sign-up is still waiting.", "This sign-up is no longer waiting.",
+                "Not approved: flat %s already has two residents.",
                 "%s signed up as staff. Choose the towers they work in: tap Open in app, or in Seva go to Profile,"
                         + " Manage, Sign-ups."),
         HI("%s को फ़्लैट %s के लिए मंज़ूर करें?", "हाँ, मंज़ूर करें", "रद्द करें",
                 "मंज़ूर हो गया। %s अब Seva इस्तेमाल कर सकते हैं।",
                 "मंज़ूर नहीं किया गया। पंजीकरण अब भी इंतज़ार में है।", "यह पंजीकरण अब इंतज़ार में नहीं है।",
+                "मंज़ूर नहीं हुआ: फ़्लैट %s में पहले से दो निवासी पंजीकृत हैं।",
                 "%s ने स्टाफ़ के रूप में पंजीकरण किया है। वे किन टावरों में काम करते हैं, यह चुनें: ऐप में खोलें दबाएँ,"
                         + " या Seva में प्रोफ़ाइल, प्रबंधन, पंजीकरण पर जाएँ।"),
         MR("%s यांना फ्लॅट %s साठी मंजूर करायचे?", "होय, मंजूर करा", "रद्द करा",
                 "मंजूर झाले. %s आता Seva वापरू शकतात.",
                 "मंजूर केले नाही. नोंदणी अजून प्रतीक्षेत आहे.", "ही नोंदणी आता प्रतीक्षेत नाही.",
+                "मंजूर झाले नाही: फ्लॅट %s मध्ये आधीच दोन रहिवासी नोंदणीकृत आहेत.",
                 "%s यांनी कर्मचारी म्हणून नोंदणी केली आहे. ते कोणत्या टॉवरमध्ये काम करतात ते निवडा: ॲपमध्ये उघडा दाबा,"
                         + " किंवा Seva मध्ये प्रोफाइल, व्यवस्थापन, नोंदणी येथे जा.");
 
@@ -92,16 +105,18 @@ class SignUpApprovals implements IncomingMessages {
         private final String approved;
         private final String notApproved;
         private final String noLongerWaiting;
+        private final String flatFull;
         private final String staffInApp;
 
         Texts(String ask, String yes, String cancel, String approved, String notApproved, String noLongerWaiting,
-              String staffInApp) {
+              String flatFull, String staffInApp) {
             this.ask = ask;
             this.yes = yes;
             this.cancel = cancel;
             this.approved = approved;
             this.notApproved = notApproved;
             this.noLongerWaiting = noLongerWaiting;
+            this.flatFull = flatFull;
             this.staffInApp = staffInApp;
         }
 

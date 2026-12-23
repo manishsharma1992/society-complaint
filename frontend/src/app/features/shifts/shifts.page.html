@@ -98,7 +98,7 @@
 
             @if (shift.review; as review) {
               <p class="muted small">
-                {{ t('shifts.reviewedBy', { name: nameOf(review.reviewerId), time: when(review.reviewedAt) }) }}
+                {{ t('shifts.reviewedBy', { name: nameOf(review.reviewerId), time: when(review.reviewedAt) }) }} <app-committee-tag [userId]="review.reviewerId" />
                 @if (review.reason) { — “{{ review.reason }}” }
               </p>
             }

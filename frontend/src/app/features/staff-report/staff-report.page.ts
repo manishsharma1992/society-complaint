@@ -151,7 +151,7 @@ export default class StaffReportPage {
     const range = { from: period.from.toISOString(), to: period.to.toISOString() };
     this.state.set('loading');
     const staff$: Observable<Person[]> = this.seesEveryone()
-      ? this.people.staff()
+      ? this.people.withRole()
       : of(this.me() ? [{ id: this.me()!.id, name: this.me()!.name ?? '' }] : []);
     forkJoin({
       report: this.complaintsApi.staffReport(range.from, range.to, towerId),

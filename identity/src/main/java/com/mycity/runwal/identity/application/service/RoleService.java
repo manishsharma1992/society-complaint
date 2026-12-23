@@ -1,5 +1,9 @@
 package com.mycity.runwal.identity.application.service;
 
+import com.mycity.runwal.identity.domain.model.user.CommitteeTitle;
+import com.mycity.runwal.identity.domain.model.user.CommitteeSeat;
+import com.mycity.runwal.identity.application.query.UserNameView;
+import com.mycity.runwal.identity.application.command.SetCommitteeTitleCommand;
 import com.mycity.runwal.identity.application.command.GrantRoleCommand;
 import com.mycity.runwal.identity.application.command.RevokeRoleCommand;
 import com.mycity.runwal.identity.application.port.CurrentUser;
@@ -54,6 +58,22 @@ public class RoleService {
         return users.findById(new UserId(command.userId())).map(user -> {
             user.revokeRole(role, admin.id(), clock.instant());
             return saveAndPublish(user);
+        });
+    }
+
+    /** Labels a resident as chairman, secretary, ... or takes the label away. It changes nothing they may do. */
+    @Transactional
+    public Optional<UserNameView> setCommitteeTitle(SetCommitteeTitleCommand command) {
+        SocietyId societyId = new SocietyId(command.societyId());
+        societyAdmin.require(societyId, "choose committee members");
+        return users.findById(new UserId(command.userId())).map(user -> {
+            if (command.title() == null) {
+                user.leaveCommittee(societyId);
+            } else {
+                user.joinCommittee(new CommitteeSeat(societyId, CommitteeTitle.from(command.title())));
+            }
+            users.save(user);
+            return UserNameView.of(user, societyId);
         });
     }
 

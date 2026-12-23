@@ -46,6 +46,11 @@ class ComplaintRepositoryAdapter implements ComplaintRepository {
     }
 
     @Override
+    public List<Complaint> findWaiting() {
+        return jpaRepository.findWaiting().stream().map(ComplaintMapper::toDomain).toList();
+    }
+
+    @Override
     public List<Complaint> findBySociety(SocietyId societyId, ComplaintStatus status, TowerId towerId,
                                          UserId assignedTo, int page, int size) {
         return jpaRepository.search(societyId.value(), status, towerId == null ? null : towerId.value(),

@@ -5,12 +5,14 @@ import com.mycity.runwal.shared.ddd.annotation.DomainService;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * Registers application and domain services as beans by their building-block annotation,
- * so those layers need no Spring stereotype annotations.
+ * so those layers need no Spring stereotype annotations. Scheduling gives the reminder timers their TaskScheduler.
  */
 @Configuration
+@EnableScheduling
 @ComponentScan(
         basePackages = "com.mycity.runwal.complaint",
         useDefaultFilters = false,
