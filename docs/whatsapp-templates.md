@@ -4,12 +4,13 @@ Submit these in WhatsApp Manager (business.facebook.com → WhatsApp Manager →
 **Garden City Seva**. The app sends them by name and language code (`en`, `hi`, `mr`), so names and the order of
 `{{n}}` values must match exactly. Hindi and Marathi texts: approved by a native speaker (2026-12-18).
 The names end in `_v2` because the first versions were filed as Marketing, which Meta ties to the name. English also
-has the footer "Turn these updates off any time in Profile."
+has the footer "Turn these updates off any time in Profile." mr: "प्रोफाइलमध्ये जाऊन तुम्ही कधीही हे अपडेट्स बंद करू शकता." hi: प्रोफ़ाइल में जाकर कभी भी इन अपडेट्स को बंद कर दें।
 
 No body may start or end with a `{{n}}` (Meta rejects it). Every complaint template: category **Utility**, one
 **URL button** with a dynamic suffix:
 `https://gardencityseva.com/complaints/{{1}}` (sample: `42`). In WhatsApp Manager type the URL without `{{1}}`: it adds it. Button text: en "Open complaint",
 hi "शिकायत खोलें", mr "तक्रार उघडा". Body samples: `{{1}}` = "Leaking tap in the kitchen", `{{2}}` as noted.
+hi "रसोई में टपकता नल" mr: "स्वयंपाकघरातील गळणारा नळ"
 No promotional words: Meta moves such templates to Marketing (costlier) or suspends the number.
 
 ## complaint_assigned_v2 (to the resident): {{1}} title, {{2}} staff member's name (sample "Raju")
@@ -45,7 +46,7 @@ Meta refuses a body that ends with a variable, so the reason sits inside quotes 
 - mr: "{{1}}" या तक्रारीवर नवीन टिप्पणी आली आहे. वाचण्यासाठी आणि उत्तर देण्यासाठी ती उघडा.
 
 ## complaint_on_hold_v2 (to the resident): {{1}} title, {{2}} how long, in the resident's language (samples "5 hours", "5 घंटे", "5 तासांसाठी")
-The three below are new (2026-12-23) and wait for approval; Hindi and Marathi await native review. They have no first
+The three below are new and approved by Meta (2026-12-23); Hindi and Marathi await native review. They have no first
 version: the app adds `_v2` to every complaint template.
 - en: Your complaint "{{1}}" has been put on hold for {{2}}. We'll message you again when it is fixed.
 - hi: आपकी शिकायत "{{1}}" को {{2}} के लिए होल्ड पर रखा गया है। ठीक होते ही हम आपको फिर बताएँगे।
