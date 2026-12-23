@@ -52,8 +52,12 @@ describe('sign-up page', () => {
   it('staffSkipTheFlatAndSignUpAsStaff', () => {
     const f = render();
     click(f, 'register.staffHelp');
-    type(f, 'first-name', ' Ramesh ');
-    type(f, 'last-name', 'Patil');
+    type(f, 'first-name', ' ramesh  kumar ');
+    const firstName = el(f).querySelector<HTMLInputElement>('#first-name')!;
+    firstName.dispatchEvent(new Event('change'));
+    f.detectChanges();
+    expect(firstName.value).toBe('Ramesh Kumar');
+    type(f, 'last-name', 'patil');
     expect(el(f).textContent).toContain('register.step');
 
     click(f, 'raise.next');
@@ -61,7 +65,7 @@ describe('sign-up page', () => {
     expect(el(f).textContent).not.toContain('signups.OWNER');
 
     click(f, 'register.send');
-    expect(session.register).toHaveBeenCalledWith({ name: 'Ramesh Patil', occupancy: 'STAFF' });
+    expect(session.register).toHaveBeenCalledWith({ name: 'Ramesh Kumar Patil', occupancy: 'STAFF' });
   });
 
   it('residentsStillChooseTheirFlat', () => {

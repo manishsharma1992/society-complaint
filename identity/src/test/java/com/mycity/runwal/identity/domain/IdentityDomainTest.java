@@ -27,6 +27,7 @@ import com.mycity.runwal.shared.id.UserId;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Set;
+import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -83,6 +84,18 @@ class IdentityDomainTest {
 
     @Nested
     class SelfSignUp {
+
+        @Test
+        void everyWordOfANameStartsWithACapital() {
+            AppUser user = newUser();
+            user.register(" manish  kumar sharma", B2_503, NOW);
+            assertThat(user.name()).contains("Manish Kumar Sharma");
+
+            for (String[] stored : new String[][] {{"asha patil", "Asha Patil"}, {"SK McDonald", "SK McDonald"}, {"सुनीता देशपांडे", "सुनीता देशपांडे"}}) {
+                assertThat(new AppUser(new UserId(5), user.phone(), NOW, stored[0], UserStatus.VERIFIED, null, null, List.of())
+                        .name()).contains(stored[1]);
+            }
+        }
 
         @Test
         void registerThenApproveMakesAnActiveResident() {

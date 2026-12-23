@@ -102,7 +102,17 @@ public class UserDirectoryService {
         SocietyId societyId = new SocietyId(query.societyId());
         Role role = Role.from(query.role());
         requireCaller(societyId, "list users by role", Role.SOCIETY_ADMIN, Role.TOWER_ADMIN);
-        return users.findWithRole(role, societyId).stream().map(user -> UserNameView.of(user, societyId)).toList();
+        List<AppUser> found = query.name() == null || query.name().isBlank()
+                ? users.findWithRole(role, societyId)
+                : users.findWithRoleByName(role, societyId, query.name().strip(), UsersWithRoleQuery.MAX_FOUND);
+        return found.stream().map(user -> UserNameView.of(user, societyId)).toList();
+    }
+
+    /** The society admin sees who is on the committee, to change it. */
+    @Transactional(readOnly = true)
+    public List<UserNameView> committee(SocietyId societyId) {
+        requireCaller(societyId, "list the committee", Role.SOCIETY_ADMIN);
+        return users.findCommittee(societyId).stream().map(user -> UserNameView.of(user, societyId)).toList();
     }
 
     private void requireCaller(SocietyId societyId, String action, Role... anyOf) {

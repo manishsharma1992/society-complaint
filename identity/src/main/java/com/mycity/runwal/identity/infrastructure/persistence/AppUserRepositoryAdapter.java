@@ -69,6 +69,22 @@ class AppUserRepositoryAdapter implements AppUserRepository {
     }
 
     @Override
+    public List<AppUser> findWithRoleByName(Role role, SocietyId societyId, String name, int limit) {
+        jpaRepository.allowMisspeltNames();
+        String pattern = "%" + name.replaceAll("([\\\\%_])", "\\\\$1") + "%";
+        return jpaRepository.findWithRoleByName(role.name(), societyId.value(), name, pattern, limit).stream()
+                .map(IdentityMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<AppUser> findCommittee(SocietyId societyId) {
+        return jpaRepository.findByCommitteeSocietyIdAndStatusOrderByName(societyId.value(), UserStatus.ACTIVE).stream()
+                .map(IdentityMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public List<AppUser> findPlatformOwners() {
         return jpaRepository.findByPlatformOwnerTrueAndStatusOrderById(UserStatus.ACTIVE).stream()
                 .map(IdentityMapper::toDomain)

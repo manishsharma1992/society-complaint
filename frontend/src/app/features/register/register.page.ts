@@ -13,6 +13,9 @@ import { LanguageSwitch } from '../../shared/language-switch';
 
 type Step = 1 | 2 | 3;
 
+/** "asha  rani" becomes "Asha Rani"; the other letters stay as typed. The server does the same. */
+const capitalized = (name: string) => name.trim().replace(/\s+/g, ' ').replace(/(^|\s)\p{Ll}/gu, (start) => start.toUpperCase());
+
 /**
  * Self sign-up: a name, the flat, owner or tenant; the society admin then approves. Only what the admin needs to
  * check that someone lives there is asked (India DPDP Act). On Seva staff sign up too, with no flat: the admin
@@ -38,7 +41,8 @@ export default class RegisterPage {
   private readonly storedName = (this.user()?.name ?? '').trim();
   protected readonly firstName = signal(this.storedName.includes(' ') ? this.storedName.slice(0, this.storedName.lastIndexOf(' ')) : this.storedName);
   protected readonly lastName = signal(this.storedName.includes(' ') ? this.storedName.slice(this.storedName.lastIndexOf(' ') + 1) : '');
-  protected readonly name = computed(() => `${this.firstName().trim()} ${this.lastName().trim()}`);
+  protected readonly capitalized = capitalized;
+  protected readonly name = computed(() => `${capitalized(this.firstName())} ${capitalized(this.lastName())}`);
   protected readonly towers = signal<Tower[]>([]);
   protected readonly towerId = signal<number | null>(null);
   protected readonly flats = signal<Flat[]>([]);

@@ -27,6 +27,12 @@ public interface AppUserRepository {
     /** Active users with this role in the society (any tower), by name. */
     List<AppUser> findWithRole(Role role, SocietyId societyId);
 
+    /** Those of {@link #findWithRole} whose name contains or resembles this text, the closest first. */
+    List<AppUser> findWithRoleByName(Role role, SocietyId societyId, String name, int limit);
+
+    /** Active users with a place on this society's committee, by name. */
+    List<AppUser> findCommittee(SocietyId societyId);
+
     /** Active users who run the platform, oldest first. */
     List<AppUser> findPlatformOwners();
 }

@@ -39,11 +39,21 @@ class UserDirectoryControllerTest {
 
     @Test
     void staffList() throws Exception {
-        given(directory.withRole(new UsersWithRoleQuery(1, "STAFF"))).willReturn(List.of(new UserNameView(3, "Suresh", null)));
+        given(directory.withRole(new UsersWithRoleQuery(1, "STAFF", null))).willReturn(List.of(new UserNameView(3, "Suresh", null)));
 
         mockMvc.perform(get("/identity/societies/1/users").param("role", "STAFF"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(3));
+    }
+
+    @Test
+    void residentsByName() throws Exception {
+        given(directory.withRole(new UsersWithRoleQuery(1, "RESIDENT", "mee")))
+                .willReturn(List.of(new UserNameView(4, "Meera", null)));
+
+        mockMvc.perform(get("/identity/societies/1/users").param("role", "RESIDENT").param("name", "mee"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(4));
     }
 
     @Test

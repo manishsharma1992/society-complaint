@@ -204,7 +204,7 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
 - Roles are scoped: RESIDENT, TOWER_ADMIN, SOCIETY_ADMIN, STAFF; a role without `towerId` is society-wide.
 - Committee tags (`identity`): a resident can be labelled CHAIRMAN, SECRETARY, TREASURER or COMMITTEE_MEMBER by the society
   admin (`PUT /identity/societies/{id}/users/{userId}/committee`, `/committee` screen on Seva). A label, not a `Role`: it
-  gives no permission and is not in the token. It comes with the names API; `app-committee-tag` shows it beside names.
+  gives no permission and is not in the token. The screen finds residents with `pg_trgm` (`<%`, misspelt names too). It comes with the names API; `app-committee-tag` shows it beside names.
 - Complaint scope: FLAT or COMMON_AREA (common-area complaints have no flatId). People raise only where they live: a flat
   complaint needs a link to that flat, a common-area one the RESIDENT role; staff and hired managers cannot raise.
 - Complaint lifecycle (inside the Complaint aggregate): OPEN -> ASSIGNED -> IN_PROGRESS -> RESOLVED -> CLOSED, or REJECTED. Invalid transitions throw a domain exception. Every transition is recorded in status history and raises a domain event.

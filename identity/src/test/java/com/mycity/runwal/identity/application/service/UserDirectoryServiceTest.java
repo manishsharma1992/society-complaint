@@ -11,6 +11,8 @@ import com.mycity.runwal.identity.application.query.UsersWithRoleQuery;
 import com.mycity.runwal.identity.domain.exception.InvalidIdentityException;
 import com.mycity.runwal.identity.application.query.ContactView;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
+import com.mycity.runwal.identity.domain.model.user.CommitteeSeat;
+import com.mycity.runwal.identity.domain.model.user.CommitteeTitle;
 import com.mycity.runwal.identity.domain.model.user.Language;
 import com.mycity.runwal.identity.domain.model.user.PhoneNumber;
 import com.mycity.runwal.identity.domain.model.user.Role;
@@ -73,13 +75,32 @@ class UserDirectoryServiceTest {
     void adminsListStaffByName() {
         caller = 2;
 
-        assertThat(directory.withRole(new UsersWithRoleQuery(1, "STAFF"))).extracting(UserNameView::name)
+        assertThat(directory.withRole(new UsersWithRoleQuery(1, "STAFF", null))).extracting(UserNameView::name)
                 .containsExactly("Anil (Electrician)", "Suresh (Plumber)");
     }
 
     @Test
+    void adminsFindAResidentByName() {
+        caller = 1;
+
+        assertThat(directory.withRole(new UsersWithRoleQuery(1, "RESIDENT", " meer "))).extracting(UserNameView::id)
+                .containsExactly(4L);
+        assertThat(directory.withRole(new UsersWithRoleQuery(1, "RESIDENT", "suresh"))).isEmpty();
+    }
+
+    @Test
+    void onlyTheSocietyAdminListsTheCommittee() {
+        users.findById(new UserId(4)).orElseThrow().joinCommittee(new CommitteeSeat(RUNWAL, CommitteeTitle.SECRETARY));
+        caller = 1;
+        assertThat(directory.committee(RUNWAL)).containsExactly(new UserNameView(4, "Meera (B2-503)", "SECRETARY"));
+
+        caller = 2;
+        assertThatThrownBy(() -> directory.committee(RUNWAL)).isInstanceOf(ActionNotAllowedException.class);
+    }
+
+    @Test
     void residentsCannotListUsersByRole() {
-        assertThatThrownBy(() -> directory.withRole(new UsersWithRoleQuery(1, "STAFF")))
+        assertThatThrownBy(() -> directory.withRole(new UsersWithRoleQuery(1, "STAFF", null)))
                 .isInstanceOf(ActionNotAllowedException.class);
     }
 

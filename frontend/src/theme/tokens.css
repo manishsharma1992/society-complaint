@@ -27,6 +27,7 @@
   --color-ink: oklch(19% 0.024 52);
   --color-ink-2: oklch(31% 0.018 54);
   --color-ink-muted: oklch(47% 0.014 60);
+  --color-remove: #C04657;
   --color-rule: oklch(81% 0.011 70);
   /* brand (measured from the supplied logo, .hallmark/brand-spec.md): green fills the primary action only.
      Named --color-brand, not --color-accent: Spartan's preset uses --color-accent for its hover surface. */

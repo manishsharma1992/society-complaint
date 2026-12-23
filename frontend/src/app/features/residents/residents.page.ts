@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideTrash2 } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { Flat, FlatMember, Tower } from '../../core/models';
 import { People } from '../../core/people';
@@ -14,7 +16,8 @@ const MAX_RESIDENTS = 2;
 /** For the platform owner: who registered from which flat, one tower at a time, and removing someone who moved out. */
 @Component({
   selector: 'app-residents-page',
-  imports: [TranslocoDirective, RouterLink, HlmButtonImports, CommitteeTag],
+  imports: [TranslocoDirective, RouterLink, NgIcon, HlmButtonImports, CommitteeTag],
+  providers: [provideIcons({ lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
@@ -38,9 +41,9 @@ const MAX_RESIDENTS = 2;
         }
         @default {
           <p class="muted" role="status">{{ t('residents.summary', { flats: registered().length, all: flats().length, people: count() }) }}</p>
-          <ul class="list ruled" role="list">
+          <ul class="cards" role="list">
             @for (flat of registered(); track flat.id) {
-              <li class="flat">
+              <li class="card">
                 <div class="head">
                   <h2 class="num">{{ flat.label }}</h2>
                   <span class="count" [class.over]="flat.members.length > max">
@@ -49,22 +52,25 @@ const MAX_RESIDENTS = 2;
                 </div>
                 @for (member of flat.members; track member.userId) {
                   <div class="member">
-                    <span class="name">{{ names()[member.userId] ?? '…' }} <span class="muted">({{ t('signups.' + member.type) }})</span> <app-committee-tag [userId]="member.userId" /></span>
-                    @if (!confirming(flat, member)) {
-                      <button hlmBtn variant="outline" size="lg" type="button" [disabled]="busy()" (click)="ask(flat, member)"
-                              [attr.aria-label]="t('residents.removeName', { name: names()[member.userId] ?? '' })">{{ t('residents.remove') }}</button>
+                    <div class="who">
+                      <p class="name">{{ names()[member.userId] ?? '…' }}</p>
+                      <p class="about">{{ t('signups.' + member.type) }}<app-committee-tag [userId]="member.userId" /></p>
+                    </div>
+                    <button type="button" class="trash" [disabled]="busy()" (click)="ask(flat, member)" [attr.aria-expanded]="confirming(flat, member)"
+                            [attr.aria-label]="t('residents.removeName', { name: names()[member.userId] ?? '' })">
+                      <ng-icon name="lucideTrash2" aria-hidden="true" />
+                    </button>
+                    @if (confirming(flat, member)) {
+                      <div class="confirm" role="group">
+                        <p>{{ t('residents.confirm', { name: names()[member.userId] ?? '', flat: flat.label }) }}</p>
+                        <div class="buttons">
+                          <button hlmBtn variant="outline" size="lg" type="button" [disabled]="busy()" (click)="asked.set(null)">{{ t('act.keep') }}</button>
+                          <button hlmBtn size="lg" type="button" class="remove" [disabled]="busy()" (click)="remove(flat, member)">{{ t('residents.remove') }}</button>
+                        </div>
+                        @if (failed()) { <p class="error" role="alert">{{ t('act.failed') }}</p> }
+                      </div>
                     }
                   </div>
-                  @if (confirming(flat, member)) {
-                    <div class="confirm" role="group">
-                      <p>{{ t('residents.confirm', { name: names()[member.userId] ?? '', flat: flat.label }) }}</p>
-                      <div class="buttons">
-                        <button hlmBtn variant="outline" size="lg" type="button" [disabled]="busy()" (click)="asked.set(null)">{{ t('act.keep') }}</button>
-                        <button hlmBtn variant="destructive" size="lg" type="button" [disabled]="busy()" (click)="remove(flat, member)">{{ t('residents.remove') }}</button>
-                      </div>
-                      @if (failed()) { <p class="error" role="alert">{{ t('act.failed') }}</p> }
-                    </div>
-                  }
                 }
               </li>
             }
@@ -95,14 +101,36 @@ const MAX_RESIDENTS = 2;
     .chip[aria-pressed='true'] { border-color: var(--color-brand); box-shadow: inset 0 0 0 1px var(--color-brand); background: color-mix(in oklab, var(--color-lime) 28%, var(--color-stock)); }
     .chip:active { transform: scale(0.97); }
     .chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-    .list { list-style: none; margin: var(--space-sm) 0 0; padding: 0; }
-    .flat { padding-block: var(--space-md); display: grid; gap: var(--space-xs); }
-    .head, .member { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-sm); }
-    .name { overflow-wrap: anywhere; min-width: 0; }
-    .count { font-size: var(--text-sm); color: var(--color-ink-2); }
+    .cards { list-style: none; margin: var(--space-sm) 0 0; padding: 0; display: grid; gap: var(--space-md); align-items: start; }
+    @media (min-width: 48rem) { .cards { grid-template-columns: 1fr 1fr; } }
+    .card { min-width: 0; padding: var(--space-sm) var(--space-md) var(--space-2xs); background: var(--color-stock); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+    .head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); padding-bottom: var(--space-xs); border-bottom: var(--rule-head) solid var(--color-ink); }
+    .count { font-size: var(--text-sm); color: var(--color-ink-2); text-align: end; }
     .count.over { color: var(--color-error); font-weight: 600; }
-    .confirm { display: grid; gap: var(--space-sm); }
+    .member { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-sm); padding-block: var(--space-xs); }
+    .member + .member { border-top: var(--rule-hair) solid var(--color-rule); }
+    .name { overflow-wrap: anywhere; line-height: 1.35; }
+    .about { font-size: var(--text-sm); color: var(--color-ink-2); }
+    .trash {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      margin-inline-end: calc(-1 * var(--space-xs));
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: transparent;
+      color: var(--color-remove);
+      font-size: 1.25rem;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .trash:hover, .trash[aria-expanded='true'] { background: color-mix(in oklab, var(--color-remove) 12%, transparent); }
+    .trash:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+    .trash:disabled { opacity: 0.5; cursor: default; }
+    .confirm { grid-column: 1 / -1; display: grid; gap: var(--space-sm); padding-block: var(--space-xs); }
     .buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+    .remove, .remove:hover { background: var(--color-remove); color: var(--color-stock); }
     .error { color: var(--color-error); }
   `,
 })
@@ -163,9 +191,10 @@ export default class ResidentsPage {
     return this.asked() === `${flat.id}-${member.userId}`;
   }
 
+  /** The trash button opens the question, or closes it again. */
   protected ask(flat: Flat, member: FlatMember): void {
     this.failed.set(false);
-    this.asked.set(`${flat.id}-${member.userId}`);
+    this.asked.set(this.confirming(flat, member) ? null : `${flat.id}-${member.userId}`);
   }
 
   protected remove(flat: Flat, member: FlatMember): void {

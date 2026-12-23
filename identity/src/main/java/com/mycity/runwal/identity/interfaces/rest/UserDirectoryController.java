@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Names of the society's people: GET .../users?ids=4,3 (names for complaints and comments)
- * or GET .../users?role=STAFF (whom to assign). Never returns phone numbers.
+ * or GET .../users?role=STAFF (whom to assign), with &name=mee only those whose name comes closest. Never returns phone numbers.
  */
 @RestController
 @RequestMapping("/societies/{societyId}/users")
@@ -29,13 +29,14 @@ class UserDirectoryController {
     @GetMapping
     ResponseEntity<List<UserNameResponse>> users(@PathVariable long societyId,
                                                  @RequestParam(required = false) List<Long> ids,
-                                                 @RequestParam(required = false) String role) {
+                                                 @RequestParam(required = false) String role,
+                                                 @RequestParam(required = false) String name) {
         if ((ids == null) == (role == null)) {
             return ResponseEntity.badRequest().build();
         }
         List<UserNameView> found = ids != null
                 ? directory.names(new UserNamesQuery(societyId, ids))
-                : directory.withRole(new UsersWithRoleQuery(societyId, role));
+                : directory.withRole(new UsersWithRoleQuery(societyId, role, name));
         return ResponseEntity.ok(found.stream().map(UserNameResponse::from).toList());
     }
 

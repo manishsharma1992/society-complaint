@@ -61,10 +61,12 @@
             }
             <label class="label" for="first-name">{{ t('register.firstNameLabel') }}</label>
             <input id="first-name" class="field" type="text" maxlength="99" autocomplete="given-name" enterkeyhint="next"
-                   [value]="firstName()" (input)="firstName.set($any($event.target).value)" aria-describedby="name-help" />
+                   [value]="firstName()" autocapitalize="words" (input)="firstName.set($any($event.target).value)"
+                   (change)="firstName.set(capitalized(firstName()))" aria-describedby="name-help" />
             <label class="label" for="last-name">{{ t('register.lastNameLabel') }}</label>
             <input id="last-name" class="field" type="text" maxlength="99" autocomplete="family-name" enterkeyhint="next"
-                   [value]="lastName()" (input)="lastName.set($any($event.target).value)" aria-describedby="name-help" />
+                   [value]="lastName()" autocapitalize="words" (input)="lastName.set($any($event.target).value)"
+                   (change)="lastName.set(capitalized(lastName()))" aria-describedby="name-help" />
             <p class="help" id="name-help">{{ t('register.nameHelp') }}</p>
           </section>
         }

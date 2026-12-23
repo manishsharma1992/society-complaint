@@ -56,7 +56,10 @@ describe('residents page', () => {
   it('removes only after confirming, and says when it failed', () => {
     residency.removeMember.mockReturnValueOnce(throwError(() => new Error())).mockReturnValue(of(flat(1, 'B2-503', [member(10)])));
     const f = render();
-    click(f, 'residents.remove');
+    const trash = [...(f.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.trash')].at(-1)!;
+    trash.click();
+    f.detectChanges();
+    expect(trash.getAttribute('aria-expanded')).toBe('true');
     expect(residency.removeMember).not.toHaveBeenCalled();
     click(f, 'residents.remove');
     expect(text(f)).toContain('act.failed');

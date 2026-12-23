@@ -22,9 +22,22 @@ export class People {
   readonly committee = signal<Record<number, CommitteeTitle | null>>({});
 
   /** Whom an admin can assign work to (tower admins: for work they pass on, e.g. lifts). */
-  withRole(role: 'STAFF' | 'TOWER_ADMIN' | 'RESIDENT' = 'STAFF'): Observable<Person[]> {
+  withRole(role: 'STAFF' | 'TOWER_ADMIN' = 'STAFF'): Observable<Person[]> {
     return this.http
       .get<Person[]>(`${API}/identity/societies/${SOCIETY_ID}/users`, { params: { role } })
+      .pipe(tap((people) => this.remember(people)));
+  }
+
+  /** The residents whose name comes closest to this text (at most ten), also when it is misspelt. */
+  findResidents(name: string): Observable<Person[]> {
+    return this.http
+      .get<Person[]>(`${API}/identity/societies/${SOCIETY_ID}/users`, { params: { role: 'RESIDENT', name } })
+      .pipe(tap((people) => this.remember(people)));
+  }
+
+  committeeMembers(): Observable<Person[]> {
+    return this.http
+      .get<Person[]>(`${API}/identity/societies/${SOCIETY_ID}/committee`)
       .pipe(tap((people) => this.remember(people)));
   }
 

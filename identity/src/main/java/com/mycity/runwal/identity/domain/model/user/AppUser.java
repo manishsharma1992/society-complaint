@@ -15,7 +15,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.Set;
 
 /**
@@ -28,6 +30,7 @@ import java.util.Set;
 public class AppUser extends AbstractAggregateRoot {
 
     public static final int MAX_NAME_LENGTH = 100;
+    private static final Pattern WORD_START = Pattern.compile("(?<!\\S)\\p{Ll}");
     public static final int MAX_REASON_LENGTH = 500;
 
     private final UserId id;
@@ -76,7 +79,7 @@ public class AppUser extends AbstractAggregateRoot {
         this.id = Objects.requireNonNull(id, "id");
         this.phone = Objects.requireNonNull(phone, "phone");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
-        this.name = name;
+        this.name = name == null ? null : capitalized(name);
         this.status = Objects.requireNonNull(status, "status");
         this.claim = claim;
         this.rejectionReason = rejectionReason;
@@ -215,7 +218,12 @@ public class AppUser extends AbstractAggregateRoot {
         if (fullName == null || fullName.isBlank() || fullName.strip().length() > MAX_NAME_LENGTH) {
             throw new InvalidIdentityException("A name of at most " + MAX_NAME_LENGTH + " characters is needed");
         }
-        return fullName.strip();
+        return capitalized(fullName);
+    }
+
+    /** "manish  sharma" is "Manish Sharma"; the other letters stay as typed ("McDonald", "SK"). */
+    private static String capitalized(String name) {
+        return WORD_START.matcher(name.strip().replaceAll("\\s+", " ")).replaceAll(m -> m.group().toUpperCase(Locale.ROOT));
     }
 
     /** The user agrees to WhatsApp updates on their complaints and jobs, in this language (consent, DPDP). */

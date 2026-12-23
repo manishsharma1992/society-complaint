@@ -1,13 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { Subject, catchError, map, of, switchMap, timer } from 'rxjs';
 import { COMMITTEE_TITLES, CommitteeTitle, People, Person } from '../../core/people';
 import { ResidencyApi } from '../../core/residency';
 import { CommitteeTag } from '../../shared/committee-tag';
 import { ListState } from '../../shared/complaint-list';
 
-const MAX_FOUND = 10;
+/** Wait this long after the last letter before asking the server. */
+const TYPING_PAUSE = 250;
 
 /** The society admin says who is chairman, secretary, treasurer or committee member. It is only a label. */
 @Component({
@@ -29,8 +32,9 @@ const MAX_FOUND = 10;
         }
         @default {
           <label class="label" for="find">{{ t('committee.find') }}</label>
-          <input id="find" type="search" class="field" autocomplete="off" [value]="search()" (input)="search.set($any($event.target).value)" />
-          @if (search().trim() && shown().length === 0) { <p class="muted" role="status">{{ t('committee.nobody') }}</p> }
+          <input id="find" type="search" class="field" autocomplete="off" [value]="search()" (input)="find($any($event.target).value)" />
+          @if (searchFailed()) { <p class="error" role="alert">{{ t('committee.error') }}</p> }
+          @if (search().trim() && found()?.length === 0) { <p class="muted" role="status">{{ t('committee.nobody') }}</p> }
           @if (!search().trim() && shown().length === 0) { <p class="muted">{{ t('committee.empty') }}</p> }
           <ul class="list ruled" role="list">
             @for (person of shown(); track person.id) {
@@ -82,8 +86,12 @@ export default class CommitteePage {
   protected readonly titles = COMMITTEE_TITLES;
 
   protected readonly state = signal<ListState>('loading');
-  private readonly residents = signal<Person[]>([]);
+  private readonly members = signal<Person[]>([]);
   protected readonly search = signal('');
+  private readonly searches = new Subject<string>();
+  /** what the server found for the search; null until it has answered */
+  protected readonly found = signal<Person[] | null>(null);
+  protected readonly searchFailed = signal(false);
   protected readonly chosen = signal<number | null>(null);
   /** the chosen person's flats: two residents can have the same name */
   protected readonly flats = signal('');
@@ -92,25 +100,47 @@ export default class CommitteePage {
 
   /** Without a search: who is on the committee, highest title first. */
   protected readonly shown = computed(() => {
-    const words = this.search().trim().toLocaleLowerCase();
-    if (words) return this.residents().filter((p) => p.name.toLocaleLowerCase().includes(words)).slice(0, MAX_FOUND);
+    if (this.search().trim()) return this.found() ?? [];
     const rank = (p: Person) => COMMITTEE_TITLES.indexOf(this.committee()[p.id]!);
-    return this.residents().filter((p) => this.committee()[p.id]).sort((a, b) => rank(a) - rank(b));
+    return this.members().filter((p) => this.committee()[p.id]).sort((a, b) => rank(a) - rank(b));
   });
 
   constructor() {
+    this.searches
+      .pipe(
+        // a newer letter drops the answer to an older one
+        switchMap((name) =>
+          name
+            ? timer(TYPING_PAUSE).pipe(
+                switchMap(() => this.people.findResidents(name)),
+                map((people) => ({ people, failed: false })),
+                catchError(() => of({ people: null, failed: true })),
+              )
+            : of({ people: null, failed: false }),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ people, failed }) => {
+        this.found.set(people);
+        this.searchFailed.set(failed);
+      });
     this.load();
   }
 
   protected load(): void {
     this.state.set('loading');
-    this.people.withRole('RESIDENT').subscribe({
-      next: (residents) => {
-        this.residents.set(residents);
+    this.people.committeeMembers().subscribe({
+      next: (members) => {
+        this.members.set(members);
         this.state.set('ready');
       },
       error: () => this.state.set('error'),
     });
+  }
+
+  protected find(text: string): void {
+    this.search.set(text);
+    this.searches.next(text.trim());
   }
 
   protected choose(person: Person): void {
@@ -133,7 +163,10 @@ export default class CommitteePage {
     this.busy.set(true);
     this.failed.set(false);
     this.people.setCommitteeTitle(person.id, title).subscribe({
-      next: () => this.busy.set(false),
+      next: (saved) => {
+        this.busy.set(false);
+        this.members.update((all) => [...all.filter((p) => p.id !== saved.id), saved]);
+      },
       error: () => {
         this.busy.set(false);
         this.failed.set(true);

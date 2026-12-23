@@ -71,6 +71,18 @@ final class IdentityFakes {
                     .toList();
         }
 
+        /** Only "contains": resembling names are PostgreSQL's work. */
+        @Override
+        public List<AppUser> findWithRoleByName(Role role, SocietyId societyId, String name, int limit) {
+            return findWithRole(role, societyId).stream()
+                    .filter(u -> u.name().orElse("").toLowerCase().contains(name.toLowerCase())).limit(limit).toList();
+        }
+
+        @Override
+        public List<AppUser> findCommittee(SocietyId societyId) {
+            return stored.values().stream().filter(u -> u.committeeTitleIn(societyId).isPresent()).toList();
+        }
+
         @Override
         public List<AppUser> findPlatformOwners() {
             return stored.values().stream()

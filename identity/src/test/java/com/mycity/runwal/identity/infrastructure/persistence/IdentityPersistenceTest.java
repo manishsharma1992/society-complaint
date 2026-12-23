@@ -78,6 +78,18 @@ class IdentityPersistenceTest {
     }
 
     @Test
+    void residentsAreFoundByNameEvenMisspelt() {
+        for (String typed : List.of("resid", "Resdent", "B2-503")) {
+            assertThat(users.findWithRoleByName(Role.RESIDENT, RUNWAL, typed, 10)).as(typed)
+                    .extracting(AppUser::id).contains(new UserId(4));
+        }
+        for (String typed : List.of("Suresh", "%", "_")) {
+            assertThat(users.findWithRoleByName(Role.RESIDENT, RUNWAL, typed, 10)).as(typed).isEmpty();
+        }
+        assertThat(users.findWithRoleByName(Role.STAFF, RUNWAL, "resident", 10)).isEmpty();
+    }
+
+    @Test
     void signUpIsStoredStepByStep() {
         AppUser user = AppUser.verified(users.nextId(), PhoneNumber.parse("9876543210"), NOW);
         assertThat(user.id().value()).isGreaterThanOrEqualTo(100);
