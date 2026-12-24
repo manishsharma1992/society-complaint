@@ -22,6 +22,8 @@ export interface Person {
   towerAdmin?: boolean;
 }
 
+export interface TowerAdmin { towerId: number; user: Person }
+
 const tagsOf = (p: Person): Tag[] => [p.societyAdmin ? 'SOCIETY_ADMIN' : null, p.towerAdmin ? 'TOWER_ADMIN' : null, p.committeeTitle, p.trade].filter((tag): tag is Tag => !!tag);
 
 /** Names of the people on complaints and comments (names only; phone numbers are never shared). */
@@ -39,10 +41,10 @@ export class People {
       .pipe(tap((people) => this.remember(people)));
   }
 
-  /** The residents whose name comes closest to this text (at most ten), also when it is misspelt. */
-  findResidents(name: string): Observable<Person[]> {
+  /** The residents (or staff) whose name comes closest to this text (at most ten), also when it is misspelt. */
+  findByName(name: string, role: 'RESIDENT' | 'STAFF' = 'RESIDENT'): Observable<Person[]> {
     return this.http
-      .get<Person[]>(`${API}/identity/societies/${SOCIETY_ID}/users`, { params: { role: 'RESIDENT', name } })
+      .get<Person[]>(`${API}/identity/societies/${SOCIETY_ID}/users`, { params: { role, name } })
       .pipe(tap((people) => this.remember(people)));
   }
 
@@ -64,6 +66,21 @@ export class People {
     return this.http
       .put<Person>(`${API}/identity/societies/${SOCIETY_ID}/users/${userId}/trade`, { trade })
       .pipe(tap((person) => this.remember([person])));
+  }
+
+  /** Who manages which tower; someone with two towers appears twice (society admin only). */
+  towerAdmins(): Observable<TowerAdmin[]> {
+    return this.http
+      .get<TowerAdmin[]>(`${API}/identity/societies/${SOCIETY_ID}/users/tower-admins`)
+      .pipe(tap((admins) => this.remember(admins.map((a) => a.user))));
+  }
+
+  makeTowerAdmin(userId: number, towerId: number): Observable<unknown> {
+    return this.http.post(`${API}/identity/societies/${SOCIETY_ID}/users/${userId}/roles`, { role: 'TOWER_ADMIN', towerId });
+  }
+
+  removeTowerAdmin(userId: number, towerId: number): Observable<unknown> {
+    return this.http.delete(`${API}/identity/societies/${SOCIETY_ID}/users/${userId}/roles`, { params: { role: 'TOWER_ADMIN', towerId } });
   }
 
   /** Looks up the names not known yet, 100 to a request (the server's limit). */

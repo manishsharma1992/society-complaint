@@ -71,6 +71,16 @@ class ComplaintRepositoryAdapter implements ComplaintRepository {
     }
 
     @Override
+    public List<Complaint> findResolvedBetween(SocietyId societyId, TowerId towerId, Instant from, Instant to,
+                                               int page, int size) {
+        return jpaRepository.searchResolvedBetween(societyId.value(), towerId == null ? null : towerId.value(),
+                        from, to, PageRequest.of(page, size))
+                .stream()
+                .map(ComplaintMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public List<Complaint> findVisibleTo(SocietyId societyId, UserId resident, Set<FlatId> residentFlats,
                                          ComplaintStatus status, TowerId towerId, UserId assignedTo,
                                          int page, int size) {

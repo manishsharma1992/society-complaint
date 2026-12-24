@@ -82,6 +82,13 @@ export class ComplaintsApi {
     return this.http.get<StaffPerformance[]>(`${BASE}/reports/staff`, { params });
   }
 
+  /** The same report as a PDF, for admins. */
+  staffReportPdf(from: string, to: string, towerId: number | null, lang: string): Observable<Blob> {
+    const params: Record<string, string | number> = { from, to, lang };
+    if (towerId !== null) params['towerId'] = towerId;
+    return this.http.get(`${BASE}/reports/staff/pdf`, { params, responseType: 'blob' });
+  }
+
   get(id: number): Observable<Complaint> {
     return this.http.get<Complaint>(`${BASE}/complaints/${id}`);
   }

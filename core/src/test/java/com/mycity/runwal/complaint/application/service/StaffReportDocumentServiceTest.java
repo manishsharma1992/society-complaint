@@ -1,0 +1,136 @@
+package com.mycity.runwal.complaint.application.service;
+
+import static com.mycity.runwal.complaint.application.service.TestActors.SOCIETY;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.mycity.runwal.complaint.application.port.ReportLabels;
+import com.mycity.runwal.complaint.application.query.HoursWorkedView;
+import com.mycity.runwal.complaint.application.query.PersonLabelView;
+import com.mycity.runwal.complaint.application.query.StaffPerformanceQuery;
+import com.mycity.runwal.complaint.application.query.PrintedStaffReportView;
+import com.mycity.runwal.complaint.domain.exception.InvalidComplaintException;
+import com.mycity.runwal.complaint.domain.model.assignment.StaffMember;
+import com.mycity.runwal.complaint.domain.model.category.ComplaintCategory;
+import com.mycity.runwal.complaint.domain.model.category.ComplaintCategoryId;
+import com.mycity.runwal.complaint.domain.model.complaint.Complaint;
+import com.mycity.runwal.complaint.domain.model.complaint.ComplaintLocation;
+import com.mycity.runwal.complaint.domain.model.complaint.ComplaintTitle;
+import com.mycity.runwal.complaint.domain.service.ComplaintAccessPolicy;
+import com.mycity.runwal.complaint.domain.service.SlaPolicy;
+import com.mycity.runwal.shared.id.SocietyId;
+import com.mycity.runwal.shared.id.TowerId;
+import com.mycity.runwal.shared.id.UserId;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** October to December 2026. Raju (30) works in tower 7, Sunil (31) in tower 3, Vijay (32) everywhere; 2 manages tower 7. */
+class StaffReportDocumentServiceTest {
+
+    private static final Instant OCT = Instant.parse("2026-09-30T18:30:00Z");
+    private static final Instant JAN = Instant.parse("2026-12-31T18:30:00Z");
+    private static final Instant NOV_5 = Instant.parse("2026-11-05T06:00:00Z");
+    private static final ComplaintCategory PLUMBING = new ComplaintCategory(new ComplaintCategoryId(1), SOCIETY,
+            "Plumbing", Duration.ofHours(24), true);
+
+    private final InMemoryComplaints complaints = new InMemoryComplaints();
+    private final TestActors.Switchable caller = new TestActors.Switchable(TestActors.societyAdmin(1));
+    private PrintedStaffReportView printed;
+    private final Clock clock = Clock.fixed(Instant.parse("2026-12-24T06:00:00Z"), ZoneOffset.UTC);
+    private final StaffReportDocumentService service = new StaffReportDocumentService(
+            new StaffReportService(complaints, new ComplaintAccessPolicy(), caller, clock), new ComplaintAccessPolicy(),
+            caller, society -> List.of(new StaffMember(new UserId(30), Set.of(new TowerId(7)), false),
+                    new StaffMember(new UserId(31), Set.of(new TowerId(3)), false),
+                    new StaffMember(new UserId(32), Set.of(), false),
+                    new StaffMember(new UserId(2), Set.of(new TowerId(7)), true)),
+            (society, from, to) -> !NOV_5.isBefore(from) && NOV_5.isBefore(to)
+                    ? Map.of(new UserId(30), new HoursWorkedView(1, 480)) : Map.of(),
+            new Labels(), report -> {
+                printed = report;
+                return new byte[] {1};
+            }, clock);
+
+    StaffReportDocumentServiceTest() {
+        Complaint leak = Complaint.raise(complaints.nextId(), SOCIETY, ComplaintLocation.commonArea(new TowerId(7)),
+                PLUMBING, new ComplaintTitle("Leak"), null, new UserId(10), NOV_5, new SlaPolicy());
+        leak.assignTo(new UserId(30), new UserId(1), NOV_5);
+        leak.startWork(new UserId(30), NOV_5.plusSeconds(60));
+        leak.resolve(new UserId(30), NOV_5.plusSeconds(3600), "Washer replaced");
+        leak.pullDomainEvents();
+        complaints.save(leak);
+    }
+
+    private static StaffPerformanceQuery quarter(Long towerId) {
+        return new StaffPerformanceQuery(1, OCT, JAN, towerId);
+    }
+
+    @Test
+    void listsEveryStaffMemberBestFirstWithHoursAndResultsPerMonth() {
+        assertThat(service.create(quarter(null), "en")).containsExactly(1);
+
+        assertThat(printed.tower()).isNull();
+        assertThat(printed.madeBy()).isEqualTo("Person 1");
+        assertThat(printed.madeOn()).isEqualTo(LocalDate.of(2026, 12, 24));
+        assertThat(printed.lastDay()).isEqualTo(LocalDate.of(2026, 12, 31));
+        assertThat(printed.parts()).hasSize(3);
+        assertThat(printed.rows()).extracting(PrintedStaffReportView.RowView::name).containsExactly("Person 30", "#31", "Person 32");
+        PrintedStaffReportView.RowView raju = printed.rows().getFirst();
+        assertThat(raju.hours()).isEqualTo(new HoursWorkedView(1, 480));
+        assertThat(raju.performance().resolved()).isEqualTo(1);
+        assertThat(raju.perPart()).containsExactly(new PrintedStaffReportView.PartResultView(0, 0),
+                new PrintedStaffReportView.PartResultView(480, 1), new PrintedStaffReportView.PartResultView(0, 0));
+    }
+
+    @Test
+    void aTowerAdminGetsTheStaffOfTheirOwnTowerOnly() {
+        caller.become(TestActors.towerAdmin(2, 7));
+        service.create(quarter(7L), "mr");
+
+        assertThat(printed.tower()).isEqualTo("Tower 7");
+        assertThat(printed.rows()).extracting(PrintedStaffReportView.RowView::name).containsExactly("Person 30", "Person 32");
+        assertThatThrownBy(() -> service.create(quarter(3L), "en")).isInstanceOf(ActionNotAllowedException.class);
+        assertThatThrownBy(() -> service.create(quarter(null), "en")).isInstanceOf(ActionNotAllowedException.class);
+    }
+
+    @Test
+    void staffAndResidentsGetNoPdf() {
+        caller.become(TestActors.staff(30));
+        assertThatThrownBy(() -> service.create(quarter(null), "en")).isInstanceOf(ActionNotAllowedException.class);
+        caller.become(TestActors.resident(10));
+        assertThatThrownBy(() -> service.create(quarter(7L), "en")).isInstanceOf(ActionNotAllowedException.class);
+    }
+
+    @Test
+    void anUnknownLanguageOrTowerIsRefused() {
+        assertThatThrownBy(() -> service.create(quarter(null), "../en")).isInstanceOf(InvalidComplaintException.class);
+        assertThatThrownBy(() -> service.create(quarter(99L), "en")).isInstanceOf(InvalidComplaintException.class);
+    }
+
+    /** Sunil (31) has left the society, so he has no name. */
+    private static final class Labels implements ReportLabels {
+        @Override
+        public Map<UserId, PersonLabelView> people(SocietyId societyId, Collection<UserId> userIds) {
+            return userIds.stream().filter(id -> id.value() != 31).collect(java.util.stream.Collectors.toMap(id -> id,
+                    id -> new PersonLabelView("Person " + id.value(), id.value() == 30 ? "PLUMBER" : null)));
+        }
+
+        @Override
+        public Optional<String> society(SocietyId societyId) {
+            return Optional.of("Runwal MyCity");
+        }
+
+        @Override
+        public Optional<String> tower(SocietyId societyId, TowerId towerId) {
+            return towerId.value() == 99 ? Optional.empty() : Optional.of("Tower " + towerId.value());
+        }
+    }
+}

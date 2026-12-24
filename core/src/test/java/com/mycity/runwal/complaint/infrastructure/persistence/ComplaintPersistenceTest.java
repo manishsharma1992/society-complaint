@@ -163,6 +163,24 @@ class ComplaintPersistenceTest {
     }
 
     @Test
+    void findsComplaintsByTheDayTheyWereResolvedForTheStaffReport() {
+        Complaint resolved = raise(ComplaintLocation.commonArea(new TowerId(3)), NOW);
+        resolved.assignTo(STAFF, ADMIN, NOW.plusSeconds(20));
+        resolved.startWork(STAFF, NOW.plusSeconds(30));
+        resolved.resolve(STAFF, NOW.plusSeconds(100), "Done");
+        Complaint assigned = raise(ComplaintLocation.commonArea(new TowerId(3)), NOW.plusSeconds(100));
+        assigned.assignTo(STAFF, ADMIN, NOW.plusSeconds(100));
+        complaints.save(resolved);
+        complaints.save(assigned);
+        flushAndClear();
+
+        assertThat(complaints.findResolvedBetween(SOCIETY, null, NOW.plusSeconds(100), NOW.plusSeconds(200), 0, 10))
+                .extracting(Complaint::id).containsExactly(resolved.id());
+        assertThat(complaints.findResolvedBetween(SOCIETY, null, NOW, NOW.plusSeconds(100), 0, 10)).isEmpty();
+        assertThat(complaints.findResolvedBetween(SOCIETY, new TowerId(4), NOW, NOW.plusSeconds(200), 0, 10)).isEmpty();
+    }
+
+    @Test
     void commentsAreAppendedAcrossSaves() {
         Complaint complaint = raise(ComplaintLocation.commonArea(new TowerId(3)), NOW);
         complaint.comment(RESIDENT, "Lift stuck again", NOW);

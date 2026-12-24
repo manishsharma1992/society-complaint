@@ -117,7 +117,7 @@ export default class ProfilePage {
     if (complaints && this.roles.isAdmin()) links.push({ path: '/staff', label: 'profile.links.staff' }, { path: '/shifts', label: 'profile.links.shifts' });
     if (this.roles.reviewsSignUps()) links.push({ path: '/signups', label: 'profile.links.signups' });
     if (this.roles.isPlatformOwner()) links.push({ path: '/residents', label: 'profile.links.residents' });
-    if (HAS_COMPLAINTS && this.roles.isSocietyAdmin()) links.push({ path: '/committee', label: 'profile.links.committee' });
+    if (HAS_COMPLAINTS && this.roles.isSocietyAdmin()) links.push({ path: '/tower-admins', label: 'profile.links.towerAdmins' }, { path: '/committee', label: 'profile.links.committee' });
     if (HAS_COMPLAINTS && (this.roles.isSocietyAdmin() || this.roles.isPlatformOwner())) links.push({ path: '/settings', label: 'profile.links.settings' });
     return links;
   });

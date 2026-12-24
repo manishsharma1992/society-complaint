@@ -5,6 +5,7 @@ import com.mycity.runwal.identity.application.query.StaffMemberView;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.mycity.runwal.identity.application.query.TowerAdminView;
 import com.mycity.runwal.identity.application.query.UserNameView;
 import com.mycity.runwal.identity.application.query.UserNamesQuery;
 import com.mycity.runwal.identity.application.query.UsersWithRoleQuery;
@@ -50,6 +51,15 @@ class UserDirectoryServiceTest {
 
         assertThat(names).containsExactlyInAnyOrder(new UserNameView(3, "Suresh (Plumber)", null, null, false, false),
                 new UserNameView(1, "Asha (Admin)", null, null, true, false));
+    }
+
+    @Test
+    void onlyTheSocietyAdminSeesWhoManagesWhichTower() {
+        assertThatThrownBy(() -> directory.towerAdmins(RUNWAL)).isInstanceOf(ActionNotAllowedException.class);
+        caller = 1;
+
+        assertThat(directory.towerAdmins(RUNWAL)).containsExactly(
+                new TowerAdminView(7, new UserNameView(2, "Ravi (B2 Admin)", null, null, false, true)));
     }
 
     @Test

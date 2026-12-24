@@ -4,6 +4,7 @@ import com.mycity.runwal.identity.application.query.UserNameView;
 import com.mycity.runwal.identity.application.query.UserNamesQuery;
 import com.mycity.runwal.identity.application.query.UsersWithRoleQuery;
 import com.mycity.runwal.identity.application.service.UserDirectoryService;
+import com.mycity.runwal.shared.id.SocietyId;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Names of the society's people: GET .../users?ids=4,3 (names for complaints and comments)
+ * or GET .../users/tower-admins (who manages which tower)
  * or GET .../users?role=STAFF (whom to assign), with &name=mee only those whose name comes closest. Never returns phone numbers.
  */
 @RestController
@@ -38,6 +40,15 @@ class UserDirectoryController {
                 ? directory.names(new UserNamesQuery(societyId, ids))
                 : directory.withRole(new UsersWithRoleQuery(societyId, role, name));
         return ResponseEntity.ok(found.stream().map(UserNameResponse::from).toList());
+    }
+
+    @GetMapping("/tower-admins")
+    List<TowerAdminResponse> towerAdmins(@PathVariable long societyId) {
+        return directory.towerAdmins(new SocietyId(societyId)).stream()
+                .map(view -> new TowerAdminResponse(view.towerId(), UserNameResponse.from(view.user()))).toList();
+    }
+
+    record TowerAdminResponse(long towerId, UserNameResponse user) {
     }
 
     record UserNameResponse(long id, String name, String committeeTitle, String trade, boolean societyAdmin,

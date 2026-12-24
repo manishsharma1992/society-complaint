@@ -140,7 +140,7 @@ export default class CommitteePage {
         switchMap((name) =>
           name
             ? timer(TYPING_PAUSE).pipe(
-                switchMap(() => this.people.findResidents(name)),
+                switchMap(() => this.people.findByName(name)),
                 map((people) => ({ people, failed: false })),
                 catchError(() => of({ people: null, failed: true })),
               )

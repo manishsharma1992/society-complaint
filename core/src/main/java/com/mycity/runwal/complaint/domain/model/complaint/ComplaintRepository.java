@@ -40,6 +40,10 @@ public interface ComplaintRepository {
     List<Complaint> findAssignedRaisedBetween(SocietyId societyId, TowerId towerId, Instant from, Instant to,
                                               int page, int size);
 
+    /** Complaints resolved in [from, to) by the staff member they are assigned to, newest first; towerId as above. */
+    List<Complaint> findResolvedBetween(SocietyId societyId, TowerId towerId, Instant from, Instant to,
+                                        int page, int size);
+
     /**
      * What a resident may see, newest first: complaints they raised, complaints about their flats and all
      * common-area complaints of the society. Same optional filters as {@link #findBySociety}.

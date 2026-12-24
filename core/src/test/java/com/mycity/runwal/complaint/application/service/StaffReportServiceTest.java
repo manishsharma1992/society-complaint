@@ -104,6 +104,21 @@ class StaffReportServiceTest {
     }
 
     @Test
+    void aComplaintCountsAsResolvedInThePeriodItWasResolvedIn() {
+        Complaint f = raise(7, NOV.minus(Duration.ofHours(3)));
+        f.assignTo(SUNIL, ADMIN, NOV.minus(Duration.ofHours(2)));
+        f.startWork(SUNIL, NOV.minus(Duration.ofHours(1)));
+        f.resolve(SUNIL, NOV.plus(Duration.ofHours(1)), "Raised on 31 October, fixed on 1 November");
+        save(f);
+
+        assertThat(service.report(november(null))).filteredOn(row -> row.staffId() == 31).containsExactly(
+                new StaffPerformanceView(31, 1, 0, 1, 0, null, 180L, 1, 1, 0));
+        assertThat(service.report(new StaffPerformanceQuery(1, NOV.minus(Duration.ofDays(1)), NOV, null)))
+                .filteredOn(row -> row.staffId() == 31).singleElement()
+                .returns(1, StaffPerformanceView::assigned).returns(0, StaffPerformanceView::resolved);
+    }
+
+    @Test
     void aTowerAdminSeesOnlyTheirTower() {
         caller.become(TestActors.towerAdmin(2, 7));
 

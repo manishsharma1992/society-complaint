@@ -207,7 +207,8 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
   gives no permission and is not in the token. The screen finds residents with `pg_trgm` (`<%`, misspelt names too). It comes with the names API; `app-person-tags` shows it beside names.
 - Staff tags (`identity`): each staff member can have one trade, PLUMBER, ELECTRICIAN, HOUSEKEEPING or SECURITY (`PUT
   .../users/{userId}/trade`, same screen), also only a label: which complaints they get is `core`'s auto-assignment setting.
-  The "Society admin" and "Tower admin" tags come from the roles themselves.
+  The "Society admin" and "Tower admin" tags come from the roles themselves. The society admin chooses tower admins at `/tower-admins`
+  (the role, not a label).
 - Complaint scope: FLAT or COMMON_AREA (common-area complaints have no flatId). People raise only where they live: a flat
   complaint needs a link to that flat, a common-area one the RESIDENT role; staff and hired managers cannot raise.
 - Complaint lifecycle (inside the Complaint aggregate): OPEN -> ASSIGNED -> IN_PROGRESS -> RESOLVED -> CLOSED, or REJECTED. Invalid transitions throw a domain exception. Every transition is recorded in status history and raises a domain event.
@@ -252,8 +253,11 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
   Keys `TRANSLATE_ACCESS_KEY`/`TRANSLATE_SECRET_KEY` and `GOOGLE_TRANSLATE_API_KEY` (without it Marathi uses
   Amazon; without the Amazon keys the button answers "not available").
 - Staff report (`core`, `GET /complaint/societies/{id}/reports/staff`): per staff member, complaints raised in the
-  period and assigned to them (counts, median time to start and to fix, share fixed within SLA) plus their current
-  backlog. Society admin sees everyone, a tower admin only their tower, staff only themselves. The Angular screen
+  period and assigned to them, complaints *resolved in the period* (count, median time to fix, share within SLA) plus their
+  current backlog. Admins get it as a PDF too (`.../reports/staff/pdf?lang=`, `StaffReportDocumentService`): Mustache template
+  and labels in `core/src/main/resources/staff-report`, printed by openhtmltopdf (LGPL; iText is AGPL and breaks Devanagari),
+  with hours and names through ports answered in `integration`. The committee decides staff bonuses from it, so the numbers
+  must mean exactly what its notes say. Society admin sees everyone, a tower admin only their tower, staff only themselves. The Angular screen
   joins it with shift hours from `workforce`; no cross-context call on the server. A shift counts for at most 16 h.
 - Shift evidence (`workforce`): clocking in and out needs a live front-camera selfie (never from the gallery) and
   sends the phone's location at that moment. Locations come from the browser, not photo metadata (the app strips

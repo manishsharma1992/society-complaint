@@ -60,6 +60,8 @@ h2 { font-size: var(--text-lg); }
 .table-wrap { display: none; }
 .footnote { margin-top: var(--space-md); font-size: var(--text-sm); color: var(--color-ink-muted); max-width: 70ch; }
 
+.pdf { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); }
+
 @media (min-width: 48rem) {
   .filters { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
   .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }

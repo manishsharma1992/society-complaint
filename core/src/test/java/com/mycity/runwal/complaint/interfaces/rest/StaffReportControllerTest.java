@@ -2,12 +2,14 @@ package com.mycity.runwal.complaint.interfaces.rest;
 
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.mycity.runwal.complaint.application.query.StaffPerformanceQuery;
 import com.mycity.runwal.complaint.application.query.StaffPerformanceView;
 import com.mycity.runwal.complaint.application.service.ActionNotAllowedException;
+import com.mycity.runwal.complaint.application.service.StaffReportDocumentService;
 import com.mycity.runwal.complaint.application.service.StaffReportService;
 import java.time.Instant;
 import java.util.List;
@@ -28,6 +30,8 @@ class StaffReportControllerTest {
 
     @MockitoBean
     private StaffReportService service;
+    @MockitoBean
+    private StaffReportDocumentService documents;
 
     @Test
     void reportsPerStaffMemberUnderTheComplaintPrefix() throws Exception {
@@ -40,6 +44,17 @@ class StaffReportControllerTest {
                 .andExpect(jsonPath("$[0].staffId").value(30))
                 .andExpect(jsonPath("$[0].medianMinutesToResolve").value(1050))
                 .andExpect(jsonPath("$[0].overdueNow").value(1));
+    }
+
+    @Test
+    void thePdfHasTheSameParametersAndALanguage() throws Exception {
+        given(documents.create(new StaffPerformanceQuery(1, FROM, TO, 7L), "mr")).willReturn(new byte[] {'%', 'P', 'D', 'F'});
+
+        mockMvc.perform(get("/complaint/societies/1/reports/staff/pdf").param("lang", "mr")
+                        .param("from", FROM.toString()).param("to", TO.toString()).param("towerId", "7"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"))
+                .andExpect(content().string("%PDF"));
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.mycity.runwal.complaint.domain.model.complaint.Complaint;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintRepository;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintStatus;
 import com.mycity.runwal.complaint.domain.service.ComplaintAccessPolicy;
+import com.mycity.runwal.complaint.domain.model.report.ReportPeriod;
 import com.mycity.runwal.shared.ddd.annotation.ApplicationService;
 import com.mycity.runwal.shared.id.SocietyId;
 import com.mycity.runwal.shared.id.TowerId;
@@ -26,8 +27,8 @@ import java.util.function.Consumer;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The staff report: per maintenance staff member, how many complaints they were given, how fast they started and
- * resolved them, how many met the SLA, and what is still open. Admins see everyone (a tower admin only for their
+ * The staff report: per maintenance staff member, how many complaints they were given, how fast they started, how
+ * many they resolved, how fast and how many within the SLA, and what is still open. Admins see everyone (a tower admin only for their
  * tower); staff see only themselves.
  */
 @ApplicationService
@@ -63,16 +64,16 @@ public class StaffReportService {
             throw new ActionNotAllowedException(
                     "Only the society admin, the tower's admin or the staff member themself can see this report");
         }
-        if (!query.to().isAfter(query.from())) {
-            throw new InvalidComplaintException("The report period must end after it starts");
-        }
-        if (Duration.between(query.from(), query.to()).compareTo(MAX_PERIOD) > 0) {
+        ReportPeriod period = new ReportPeriod(query.from(), query.to());
+        if (Duration.between(period.from(), period.to()).compareTo(MAX_PERIOD) > 0) {
             throw new InvalidComplaintException("The report period can be at most " + MAX_PERIOD.toDays() + " days");
         }
         Instant now = clock.instant();
         Map<Long, Row> rows = new TreeMap<>();
         forEachPage(page -> complaints.findAssignedRaisedBetween(societyId, towerId, query.from(), query.to(), page,
-                PAGE_SIZE), complaint -> rowOf(rows, complaint, onlyStaff).ifPresent(row -> row.count(complaint)));
+                PAGE_SIZE), complaint -> rowOf(rows, complaint, onlyStaff).ifPresent(row -> row.given(complaint)));
+        forEachPage(page -> complaints.findResolvedBetween(societyId, towerId, query.from(), query.to(), page,
+                PAGE_SIZE), complaint -> rowOf(rows, complaint, onlyStaff).ifPresent(row -> row.resolved(complaint)));
         for (ComplaintStatus active : List.of(ComplaintStatus.ASSIGNED, ComplaintStatus.IN_PROGRESS)) {
             forEachPage(page -> complaints.findBySociety(societyId, active, towerId, onlyStaff, page, PAGE_SIZE),
                     complaint -> rowOf(rows, complaint, onlyStaff).ifPresent(row -> row.backlog(complaint, now)));
@@ -112,24 +113,25 @@ public class StaffReportService {
         private final List<Long> minutesToStart = new ArrayList<>();
         private final List<Long> minutesToResolve = new ArrayList<>();
 
-        void count(Complaint complaint) {
+        void given(Complaint complaint) {
             assigned++;
             Optional<Instant> assignedAt = complaint.reachedAt(ComplaintStatus.ASSIGNED);
             Optional<Instant> startedAt = complaint.reachedAt(ComplaintStatus.IN_PROGRESS);
-            Optional<Instant> resolvedAt = complaint.reachedAt(ComplaintStatus.RESOLVED);
             if (startedAt.isPresent()) {
                 started++;
                 assignedAt.ifPresent(a -> minutesToStart.add(Duration.between(a, startedAt.get()).toMinutes()));
             }
-            if (resolvedAt.isPresent()) {
-                resolved++;
-                assignedAt.ifPresent(a -> minutesToResolve.add(Duration.between(a, resolvedAt.get()).toMinutes()));
-            }
-            if (complaint.resolvedWithinSla()) {
-                resolvedWithinSla++;
-            }
             if (complaint.status() == ComplaintStatus.REJECTED) {
                 rejected++;
+            }
+        }
+
+        void resolved(Complaint complaint) {
+            resolved++;
+            complaint.reachedAt(ComplaintStatus.ASSIGNED).ifPresent(assignedAt -> minutesToResolve.add(Duration.between(
+                    assignedAt, complaint.reachedAt(ComplaintStatus.RESOLVED).orElseThrow()).toMinutes()));
+            if (complaint.resolvedWithinSla()) {
+                resolvedWithinSla++;
             }
         }
 

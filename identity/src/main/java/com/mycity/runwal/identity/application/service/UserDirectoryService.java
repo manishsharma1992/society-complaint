@@ -3,6 +3,7 @@ package com.mycity.runwal.identity.application.service;
 import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.identity.application.port.CurrentUser;
 import com.mycity.runwal.identity.application.query.ContactView;
+import com.mycity.runwal.identity.application.query.TowerAdminView;
 import com.mycity.runwal.identity.application.query.UserNameView;
 import com.mycity.runwal.identity.application.query.UserNamesQuery;
 import com.mycity.runwal.identity.application.query.UsersWithRoleQuery;
@@ -113,6 +114,17 @@ public class UserDirectoryService {
     public List<UserNameView> committee(SocietyId societyId) {
         requireCaller(societyId, "list the committee", Role.SOCIETY_ADMIN);
         return users.findCommittee(societyId).stream().map(user -> UserNameView.of(user, societyId)).toList();
+    }
+
+    /** The society admin sees who manages which tower, to change it. */
+    @Transactional(readOnly = true)
+    public List<TowerAdminView> towerAdmins(SocietyId societyId) {
+        requireCaller(societyId, "list the tower admins", Role.SOCIETY_ADMIN);
+        return users.findWithRole(Role.TOWER_ADMIN, societyId).stream()
+                .flatMap(user -> user.roles().stream()
+                        .filter(role -> role.role() == Role.TOWER_ADMIN && role.societyId().equals(societyId))
+                        .map(role -> new TowerAdminView(role.towerId().value(), UserNameView.of(user, societyId))))
+                .toList();
     }
 
     private void requireCaller(SocietyId societyId, String action, Role... anyOf) {

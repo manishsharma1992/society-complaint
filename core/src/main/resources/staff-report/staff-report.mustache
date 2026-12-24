@@ -1,0 +1,59 @@
+<html>
+<head>
+<title>{{t.title}}</title>
+<style>
+@page { size: A4 landscape; margin: 14mm 13mm 16mm; @bottom-right { content: counter(page) " / " counter(pages); font-family: Mukta; font-size: 8pt; color: #6b625b; } @bottom-left { content: "Garden City Seva"; font-family: Mukta; font-size: 8pt; color: #6b625b; } }
+body { font-family: Mukta; font-size: 9.5pt; line-height: 1.35; color: #1f1712; margin: 0; }
+h1 { font-size: 18pt; font-weight: 600; margin: 0; line-height: 1.2; }
+h2 { font-size: 12pt; font-weight: 600; margin: 16pt 0 4pt; page-break-after: avoid; }
+p { margin: 0; }
+.muted { color: #6b625b; }
+.head td { border: 0; padding: 0; vertical-align: top; }
+.head { border-bottom: 1.2pt solid #1b8233; margin-bottom: 10pt; }
+.period { font-size: 11pt; padding-bottom: 6pt; }
+table { width: 100%; border-collapse: collapse; -fs-table-paginate: paginate; }
+tr { page-break-inside: avoid; }
+th { font-weight: 600; text-align: right; font-size: 8.5pt; color: #4a423c; vertical-align: bottom; border-bottom: 1pt solid #1f1712; padding: 4pt; }
+td { text-align: right; border-bottom: .5pt solid #cfc8c0; padding: 4pt; vertical-align: top; }
+th.l, td.l { text-align: left; }
+.totals { margin-bottom: 8pt; }
+.totals td { border: 0; text-align: left; padding: 0 12pt 0 0; width: 25%; }
+.totals b { font-size: 16pt; font-weight: 600; display: block; line-height: 1.2; }
+b { font-weight: 600; }
+.sum td { font-weight: 600; border-bottom: 0; }
+.parts { table-layout: fixed; }
+.parts th, .parts td { padding: 3pt 2pt; }
+.parts .l { padding-left: 4pt; width: 15%; }
+.parts span { display: block; font-size: 8pt; color: #6b625b; }
+.notes { margin-top: 12pt; font-size: 8.5pt; color: #4a423c; page-break-inside: avoid; }
+</style>
+</head>
+<body>
+<table class="head"><tr>
+<td class="l"><h1>{{t.title}}: {{place}}</h1><p class="period">{{period}}</p></td>
+<td><p>{{society}}</p><p class="muted">{{t.made}} {{madeOn}}, {{madeBy}}</p></td>
+</tr></table>
+<table class="totals"><tr>
+<td><b>{{total.resolved}}</b>{{t.resolved}}</td>
+<td><b>{{total.onTime}}</b>{{t.onTime}}</td>
+<td><b>{{total.assigned}}</b>{{t.assigned}}</td>
+<td><b>{{total.hours}}</b>{{t.hours}}</td>
+</tr></table>
+{{^hasRows}}<p>{{t.nobody}}</p>{{/hasRows}}
+{{#hasRows}}
+<table><thead><tr><th class="l">{{t.name}}</th><th class="l">{{t.trade}}</th><th>{{t.resolved}}</th><th>{{t.onTime}}</th><th>{{t.timeToFix}}</th><th>{{t.assigned}}</th><th>{{t.shifts}}</th><th>{{t.hours}}</th></tr></thead>
+<tbody>
+{{#rows}}<tr><td class="l"><b>{{name}}</b></td><td class="l">{{trade}}</td><td><b>{{resolved}}</b></td><td>{{onTime}}</td><td>{{timeToFix}}</td><td>{{assigned}}</td><td>{{shifts}}</td><td>{{hours}}</td></tr>
+{{/rows}}</tbody></table>
+{{#hasParts}}
+<h2>{{t.overTime}}</h2>
+<p class="muted">{{t.overTimeHelp}}</p>
+<table class="parts"><thead><tr><th class="l">{{t.name}}</th>{{#parts}}<th>{{.}}</th>{{/parts}}</tr></thead>
+<tbody>
+{{#rows}}<tr><td class="l">{{name}}</td>{{#perPart}}<td><b>{{resolved}}</b><span>{{hours}}</span></td>{{/perPart}}</tr>
+{{/rows}}<tr class="sum"><td class="l">{{t.total}}</td>{{#partTotals}}<td>{{resolved}}<span>{{hours}}</span></td>{{/partTotals}}</tr></tbody></table>
+{{/hasParts}}
+{{/hasRows}}
+<div class="notes"><p>{{t.noteResolved}}</p><p>{{t.noteHours}}</p>{{#oneTower}}<p>{{t.noteTower}}</p>{{/oneTower}}</div>
+</body>
+</html>

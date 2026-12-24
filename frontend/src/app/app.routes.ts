@@ -23,6 +23,7 @@ export const routes: Routes = [
       { path: 'settings', canActivate: [settingsAccess], loadComponent: () => import('./features/settings/settings.page') },
       { path: 'signups', canActivate: [signUpReviewerOnly], loadComponent: () => import('./features/signups/signups.page') },
       { path: 'committee', canActivate: [societyAdminOnly], loadComponent: () => import('./features/committee/committee.page') },
+      { path: 'tower-admins', canActivate: [societyAdminOnly], loadComponent: () => import('./features/tower-admins/tower-admins.page') },
       { path: 'residents', canActivate: [platformOwnerOnly], loadComponent: () => import('./features/residents/residents.page') },
       { path: 'profile', loadComponent: () => import('./features/profile/profile.page') },
       { path: 'help', loadComponent: () => import('./features/help/help.page') },

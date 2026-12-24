@@ -65,6 +65,16 @@ final class InMemoryComplaints implements ComplaintRepository {
                 .toList(), page, size);
     }
 
+    @Override
+    public List<Complaint> findResolvedBetween(SocietyId societyId, TowerId towerId, Instant from, Instant to,
+                                               int page, int size) {
+        return page(stored.values().stream().filter(c -> c.societyId().equals(societyId))
+                .filter(c -> c.assignedTo().isPresent())
+                .filter(c -> towerId == null || towerId.equals(c.location().towerId()))
+                .filter(c -> c.reachedAt(ComplaintStatus.RESOLVED).filter(at -> !at.isBefore(from) && at.isBefore(to)).isPresent())
+                .toList(), page, size);
+    }
+
     private static List<Complaint> page(List<Complaint> all, int page, int size) {
         return all.stream().skip((long) page * size).limit(size).toList();
     }

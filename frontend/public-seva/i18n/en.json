@@ -133,7 +133,8 @@
       "signups": "Sign-ups",
       "settings": "Add-ons",
       "residents": "Residents by flat",
-      "committee": "Tags"
+      "committee": "Tags",
+      "towerAdmins": "Tower admins"
     },
     "whatsapp": "WhatsApp updates",
     "whatsappOn": "Send me complaint updates on WhatsApp",
@@ -338,7 +339,7 @@
   "report": {
     "title": "Staff report",
     "myTitle": "My performance",
-    "lead": "Complaints raised in the period and assigned to each staff member, how fast they were fixed, and hours on shift.",
+    "lead": "Complaints given to each staff member and resolved in the period, how fast they were fixed, and hours on shift.",
     "period": "Period",
     "from": "From",
     "to": "To",
@@ -346,8 +347,16 @@
     "allTowers": "All towers",
     "sortBy": "Sort by",
     "preset": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "thisWeek": "This week",
+      "lastWeek": "Last week",
       "thisMonth": "This month",
       "lastMonth": "Last month",
+      "thisQuarter": "This quarter",
+      "lastQuarter": "Last quarter",
+      "thisHalf": "This half-year",
+      "lastHalf": "Last half-year",
       "thisYear": "This year",
       "lastYear": "Last year",
       "custom": "Choose dates"
@@ -378,8 +387,11 @@
       "h": "{{n}} h",
       "min": "{{n}} min"
     },
-    "footnote": "Times are medians from assignment. \"On time\" is the share of fixed complaints resolved within their SLA. Shift hours cover the whole society; a shift counts for at most 16 hours.",
-    "reviewShifts": "Review shifts"
+    "footnote": "Resolved complaints count on the day they were resolved. Times are medians from assignment. \"On time\" is the share of fixed complaints resolved within their SLA. Shift hours cover the whole society; a shift counts for at most 16 hours.",
+    "reviewShifts": "Review shifts",
+    "pdf": "Download PDF",
+    "pdfBusy": "Making the PDF…",
+    "pdfFailed": "The PDF could not be made. Try again."
   },
   "clock": {
     "startTitle": "Start shift",
@@ -546,5 +558,22 @@
     "privacy": "Privacy Policy",
     "terms": "Terms of Use",
     "grievance": "Grievance Redressal"
+  },
+  "towerAdmins": {
+    "title": "Tower admins",
+    "lead": "Choose who manages each tower. A tower admin can assign and reject that tower’s complaints, review staff shifts, and download the tower’s staff report.",
+    "now": "Tower admins now",
+    "nobody": "This tower has no admin yet.",
+    "add": "Add a tower admin",
+    "find": "Find a resident or staff member by name",
+    "notFound": "Nobody with this name.",
+    "choose": "Choose",
+    "chooseName": "Choose {{name}}",
+    "make": "Make tower admin",
+    "remove": "Remove",
+    "removeName": "Remove {{name}} as tower admin",
+    "cancel": "Cancel",
+    "confirmAdd": "Make {{name}} a tower admin of {{tower}}?",
+    "confirmRemove": "{{name}} will no longer manage {{tower}}. They stay in the society."
   }
 }

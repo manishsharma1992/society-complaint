@@ -45,6 +45,12 @@
       </select>
     </label>
   </form>
+  @if (seesEveryone() && state() === 'ready') {
+    <div class="pdf">
+      <button hlmBtn size="lg" type="button" [disabled]="pdf() === 'busy'" (click)="downloadPdf()">{{ t(pdf() === 'busy' ? 'report.pdfBusy' : 'report.pdf') }}</button>
+      @if (pdf() === 'failed') { <p role="alert">{{ t('report.pdfFailed') }}</p> }
+    </div>
+  }
 
   @switch (state()) {
     @case ('needsDates') {

@@ -11,6 +11,16 @@ describe('staff report period', () => {
     expect(periodOf('lastYear', '', '', now)).toEqual({ from: new Date(2025, 0, 1), to: new Date(2026, 0, 1) });
   });
 
+  it('covers days, weeks from Monday, quarters and half-years', () => {
+    expect(periodOf('today', '', '', now)).toEqual({ from: new Date(2026, 10, 7), to: new Date(2026, 10, 8) });
+    expect(periodOf('thisWeek', '', '', now)).toEqual({ from: new Date(2026, 10, 2), to: new Date(2026, 10, 9) }); // a Saturday
+    expect(periodOf('thisWeek', '', '', new Date(2026, 10, 8))).toEqual({ from: new Date(2026, 10, 2), to: new Date(2026, 10, 9) }); // Sunday
+    expect(periodOf('thisQuarter', '', '', now)).toEqual({ from: new Date(2026, 9, 1), to: new Date(2027, 0, 1) });
+    expect(periodOf('lastQuarter', '', '', new Date(2027, 1, 1))).toEqual({ from: new Date(2026, 9, 1), to: new Date(2027, 0, 1) });
+    expect(periodOf('thisHalf', '', '', now)).toEqual({ from: new Date(2026, 6, 1), to: new Date(2027, 0, 1) });
+    expect(periodOf('lastHalf', '', '', now)).toEqual({ from: new Date(2026, 0, 1), to: new Date(2026, 6, 1) });
+  });
+
   it('crosses the year boundary for last month in January', () => {
     expect(periodOf('lastMonth', '', '', new Date(2027, 0, 15))).toEqual({ from: new Date(2026, 11, 1), to: new Date(2027, 0, 1) });
   });

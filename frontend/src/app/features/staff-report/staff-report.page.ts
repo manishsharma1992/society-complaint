@@ -14,7 +14,9 @@ import { SessionStore } from '../../core/session';
 import { Shift, ShiftHours, WorkforceApi } from '../../core/workforce';
 import { PersonTags } from '../../shared/person-tags';
 
-export type Preset = 'thisMonth' | 'lastMonth' | 'thisYear' | 'lastYear' | 'custom';
+export type Preset =
+  | 'today' | 'yesterday' | 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'lastQuarter'
+  | 'thisHalf' | 'lastHalf' | 'thisYear' | 'lastYear' | 'custom';
 export type SortKey = 'name' | 'assigned' | 'resolved' | 'sla' | 'toResolve' | 'overdue' | 'hours';
 
 export interface Row {
@@ -35,7 +37,19 @@ const ZERO = (staffId: number): StaffPerformance => ({
 export function periodOf(preset: Preset, customFrom: string, customTo: string, now = new Date()): { from: Date; to: Date } | null {
   const y = now.getFullYear();
   const m = now.getMonth();
+  const d = now.getDate();
+  const monday = d - ((now.getDay() + 6) % 7);
+  const quarter = m - (m % 3);
+  const half = m - (m % 6);
   switch (preset) {
+    case 'today': return { from: new Date(y, m, d), to: new Date(y, m, d + 1) };
+    case 'yesterday': return { from: new Date(y, m, d - 1), to: new Date(y, m, d) };
+    case 'thisWeek': return { from: new Date(y, m, monday), to: new Date(y, m, monday + 7) };
+    case 'lastWeek': return { from: new Date(y, m, monday - 7), to: new Date(y, m, monday) };
+    case 'thisQuarter': return { from: new Date(y, quarter, 1), to: new Date(y, quarter + 3, 1) };
+    case 'lastQuarter': return { from: new Date(y, quarter - 3, 1), to: new Date(y, quarter, 1) };
+    case 'thisHalf': return { from: new Date(y, half, 1), to: new Date(y, half + 6, 1) };
+    case 'lastHalf': return { from: new Date(y, half - 6, 1), to: new Date(y, half, 1) };
     case 'thisMonth': return { from: new Date(y, m, 1), to: new Date(y, m + 1, 1) };
     case 'lastMonth': return { from: new Date(y, m - 1, 1), to: new Date(y, m, 1) };
     case 'thisYear': return { from: new Date(y, 0, 1), to: new Date(y + 1, 0, 1) };
@@ -50,6 +64,8 @@ export function periodOf(preset: Preset, customFrom: string, customTo: string, n
     }
   }
 }
+
+const day = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 
 /** Share of resolved complaints that met the SLA, or null when nothing was resolved. */
 export const slaShare = (p: StaffPerformance) => (p.resolved === 0 ? null : p.resolvedWithinSla / p.resolved);
@@ -76,7 +92,10 @@ export default class StaffReportPage {
   private readonly transloco = inject(TranslocoService);
   protected readonly roles = inject(Roles);
 
-  protected readonly presets: Preset[] = ['thisMonth', 'lastMonth', 'thisYear', 'lastYear', 'custom'];
+  protected readonly presets: Preset[] = [
+    'today', 'yesterday', 'thisWeek', 'lastWeek', 'thisMonth', 'lastMonth', 'thisQuarter', 'lastQuarter',
+    'thisHalf', 'lastHalf', 'thisYear', 'lastYear', 'custom',
+  ];
   protected readonly sortKeys: SortKey[] = ['resolved', 'assigned', 'sla', 'toResolve', 'overdue', 'hours', 'name'];
 
   protected readonly preset = signal<Preset>('thisMonth');
@@ -88,6 +107,7 @@ export default class StaffReportPage {
   protected readonly descending = signal(true);
 
   protected readonly state = signal<'loading' | 'ready' | 'error' | 'needsDates'>('loading');
+  protected readonly pdf = signal<'idle' | 'busy' | 'failed'>('idle');
   protected readonly rows = signal<Row[]>([]);
   protected readonly onDuty = signal<Shift[]>([]);
   protected readonly towers = signal<Tower[]>([]);
@@ -170,6 +190,24 @@ export default class StaffReportPage {
         },
         error: () => this.state.set('error'),
       });
+  }
+
+  /** The report on screen as a PDF file. */
+  protected downloadPdf(): void {
+    const period = periodOf(this.preset(), this.customFrom(), this.customTo());
+    if (!period || this.pdf() === 'busy') return;
+    this.pdf.set('busy');
+    this.complaintsApi.staffReportPdf(period.from.toISOString(), period.to.toISOString(), this.towerId(), this.lang()).subscribe({
+      next: (file) => {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(file);
+        link.download = `staff-report-${day(period.from)}-${day(new Date(period.to.getTime() - 1))}.pdf`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+        this.pdf.set('idle');
+      },
+      error: () => this.pdf.set('failed'),
+    });
   }
 
   /** Every staff member gets a row, even without complaints or shifts in the period. */
