@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
-/** Answers Complaint Management's "how long were staff on shift?" from Workforce, which checks the caller itself. */
+/** Answers Complaint Management's "how long were staff on shift?" from Workforce. The report checks its caller. */
 @Component
 class InProcessStaffHours implements StaffHours {
 
@@ -23,7 +23,7 @@ class InProcessStaffHours implements StaffHours {
 
     @Override
     public Map<UserId, HoursWorkedView> workedBetween(SocietyId societyId, Instant from, Instant to) {
-        return shifts.hours(new ShiftHoursQuery(societyId.value(), from, to)).stream().collect(Collectors.toMap(
+        return shifts.hoursOfEveryone(new ShiftHoursQuery(societyId.value(), from, to)).stream().collect(Collectors.toMap(
                 staff -> new UserId(staff.staffId()),
                 staff -> new HoursWorkedView(staff.shifts(), staff.minutesWorked())));
     }

@@ -19,7 +19,10 @@ import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 
-/** Names for Complaint Management's printed report: people from Identity, the society and its towers from Residency. */
+/**
+ * Names for Complaint Management's printed report: people from Identity, the society and its towers
+ * from Residency. The report checks its caller.
+ */
 @Component
 class InProcessReportLabels implements ReportLabels {
 
@@ -37,7 +40,7 @@ class InProcessReportLabels implements ReportLabels {
         Map<UserId, PersonLabelView> people = new HashMap<>();
         for (int i = 0; i < ids.size(); i += UserNamesQuery.MAX_IDS) {
             List<Long> some = ids.subList(i, Math.min(i + UserNamesQuery.MAX_IDS, ids.size()));
-            for (UserNameView user : users.names(new UserNamesQuery(societyId.value(), some))) {
+            for (UserNameView user : users.namesOf(new UserNamesQuery(societyId.value(), some))) {
                 people.put(new UserId(user.id()), new PersonLabelView(user.name(), user.trade()));
             }
         }

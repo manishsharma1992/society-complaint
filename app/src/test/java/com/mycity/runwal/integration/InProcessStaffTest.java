@@ -44,7 +44,7 @@ class InProcessStaffTest {
     void hoursOnShiftComeFromWorkforce() {
         ShiftQueryService shifts = mock(ShiftQueryService.class);
         Instant from = Instant.parse("2026-11-30T18:30:00Z");
-        given(shifts.hours(new ShiftHoursQuery(1, from, from.plusSeconds(86_400)))).willReturn(List.of(new ShiftHoursView(30, 2, 540, true)));
+        given(shifts.hoursOfEveryone(new ShiftHoursQuery(1, from, from.plusSeconds(86_400)))).willReturn(List.of(new ShiftHoursView(30, 2, 540, true)));
 
         assertThat(new InProcessStaffHours(shifts).workedBetween(new SocietyId(1), from, from.plusSeconds(86_400)))
                 .containsOnly(Map.entry(new UserId(30), new HoursWorkedView(2, 540)));
@@ -55,8 +55,8 @@ class InProcessStaffTest {
         UserDirectoryService users = mock(UserDirectoryService.class);
         ResidencyQueryService residency = mock(ResidencyQueryService.class);
         List<Long> ids = LongStream.rangeClosed(1, 101).boxed().toList();
-        given(users.names(new UserNamesQuery(1, ids.subList(0, 100)))).willReturn(List.of(new UserNameView(1, "Asha", null, "PLUMBER", false, false)));
-        given(users.names(new UserNamesQuery(1, List.of(101L)))).willReturn(List.of(new UserNameView(101, "Ravi", null, null, false, false)));
+        given(users.namesOf(new UserNamesQuery(1, ids.subList(0, 100)))).willReturn(List.of(new UserNameView(1, "Asha", null, "PLUMBER", false, false)));
+        given(users.namesOf(new UserNamesQuery(1, List.of(101L)))).willReturn(List.of(new UserNameView(101, "Ravi", null, null, false, false)));
         given(residency.towers(new ListTowersQuery(1))).willReturn(List.of(new TowerView(7, "B2", "Radiant", 30)));
         InProcessReportLabels labels = new InProcessReportLabels(users, residency);
 

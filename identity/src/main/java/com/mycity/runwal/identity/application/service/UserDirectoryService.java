@@ -50,6 +50,13 @@ public class UserDirectoryService {
         if (!platformOwner) {
             requireCaller(societyId, "look up names", Role.values());
         }
+        return namesOf(query);
+    }
+
+    /** For other contexts (no caller check, they check it themselves): names for a report. */
+    @Transactional(readOnly = true)
+    public List<UserNameView> namesOf(UserNamesQuery query) {
+        SocietyId societyId = new SocietyId(query.societyId());
         if (query.userIds().size() > UserNamesQuery.MAX_IDS) {
             throw new InvalidIdentityException("Ask for at most " + UserNamesQuery.MAX_IDS + " names at a time");
         }

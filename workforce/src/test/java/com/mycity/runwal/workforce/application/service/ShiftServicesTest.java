@@ -11,6 +11,8 @@ import com.mycity.runwal.workforce.application.command.RequestSelfieUploadComman
 import com.mycity.runwal.workforce.application.command.ReviewShiftCommand;
 import com.mycity.runwal.workforce.application.command.ReviewShiftCommand.Decision;
 import com.mycity.runwal.workforce.application.command.StartShiftCommand;
+import com.mycity.runwal.workforce.application.query.AttendanceQuery;
+import com.mycity.runwal.workforce.application.query.AttendanceView;
 import com.mycity.runwal.workforce.application.query.MyShiftsQuery;
 import com.mycity.runwal.workforce.application.query.OnDutyQuery;
 import com.mycity.runwal.workforce.application.query.StaffOnDutyQuery;
@@ -264,6 +266,57 @@ class ShiftServicesTest {
 
         reviewService.review(new ReviewShiftCommand(1, id, Decision.CONFIRM, null));
         assertThat(queryService.hours(day)).containsExactly(new ShiftHoursView(30, 1, 8 * 60, false));
+    }
+
+    @Test
+    void attendanceListsEveryShiftWithItsReviewAndNeedsNoCaller() {
+        long confirmed = work(8);
+        long disputed = work(1);
+        work(2);
+        clockIn(GATE);
+        as(ADMIN);
+        reviewService.review(new ReviewShiftCommand(1, confirmed, Decision.CONFIRM, null));
+        reviewService.review(new ReviewShiftCommand(1, disputed, Decision.DISPUTE, "Someone else in the selfie"));
+        clock.advance(Duration.ofDays(3));
+        as(null);
+
+        Instant to = DAY_START.plus(Duration.ofDays(5));
+        assertThat(queryService.attendance(new AttendanceQuery(1, DAY_START, to))).containsExactly(
+                new AttendanceView(30, SIX, SIX.plus(Duration.ofHours(8)), 8 * 60, "CONFIRMED"),
+                new AttendanceView(30, SIX.plus(Duration.ofHours(8)), SIX.plus(Duration.ofHours(9)), 0, "DISPUTED"),
+                new AttendanceView(30, SIX.plus(Duration.ofHours(9)), SIX.plus(Duration.ofHours(11)), 2 * 60, "NOT_REVIEWED"),
+                new AttendanceView(30, SIX.plus(Duration.ofHours(11)), null, 16 * 60, "NOT_REVIEWED"));
+        assertThat(queryService.hoursOfEveryone(new ShiftHoursQuery(1, DAY_START, to)))
+                .containsExactly(new ShiftHoursView(30, 3, (8 + 2 + 16) * 60, true));
+    }
+
+    @Test
+    void aShiftOverTheEndOfThePeriodCountsOnlyTheTimeInside() {
+        clock.advance(Duration.ofHours(14)); // 8 pm, so 4 of the 12 hours are before midnight
+        work(12);
+
+        Instant start = SIX.plus(Duration.ofHours(14));
+        assertThat(queryService.attendance(new AttendanceQuery(1, DAY_START, DAY_END))).containsExactly(
+                new AttendanceView(30, start, start.plus(Duration.ofHours(12)), 4 * 60, "NOT_REVIEWED"));
+        assertThat(queryService.hoursOfEveryone(new ShiftHoursQuery(1, DAY_START, DAY_END)))
+                .containsExactly(new ShiftHoursView(30, 1, 4 * 60, false));
+    }
+
+    @Test
+    void aShiftNobodyClockedOutOfIsNotAttendanceForever() {
+        clockIn(GATE);
+        clock.advance(Duration.ofDays(40));
+
+        Instant nextMonth = DAY_START.plus(Duration.ofDays(30));
+        assertThat(queryService.attendance(new AttendanceQuery(1, nextMonth, nextMonth.plus(Duration.ofDays(30))))).isEmpty();
+    }
+
+    /** Clocks in, works and clocks out; the shift's id. */
+    private long work(int hours) {
+        long id = clockIn(GATE).id();
+        clock.advance(Duration.ofHours(hours));
+        clockOut(GATE);
+        return id;
     }
 
     @Test

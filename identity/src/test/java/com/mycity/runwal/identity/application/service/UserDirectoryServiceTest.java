@@ -54,6 +54,14 @@ class UserDirectoryServiceTest {
     }
 
     @Test
+    void namesForAReportNeedNoCaller() {
+        caller = 99; // nobody
+
+        assertThat(directory.namesOf(new UserNamesQuery(1, List.of(3L, 6L)))).containsExactly(
+                new UserNameView(3, "Suresh (Plumber)", null, null, false, false));
+    }
+
+    @Test
     void onlyTheSocietyAdminSeesWhoManagesWhichTower() {
         assertThatThrownBy(() -> directory.towerAdmins(RUNWAL)).isInstanceOf(ActionNotAllowedException.class);
         caller = 1;

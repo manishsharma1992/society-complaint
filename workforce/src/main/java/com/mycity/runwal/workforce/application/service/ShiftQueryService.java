@@ -2,8 +2,11 @@ package com.mycity.runwal.workforce.application.service;
 
 import com.mycity.runwal.shared.ddd.annotation.ApplicationService;
 import com.mycity.runwal.shared.id.SocietyId;
+import com.mycity.runwal.shared.id.UserId;
 import com.mycity.runwal.workforce.application.port.CurrentActor;
 import com.mycity.runwal.workforce.application.port.SelfieStorage;
+import com.mycity.runwal.workforce.application.query.AttendanceQuery;
+import com.mycity.runwal.workforce.application.query.AttendanceView;
 import com.mycity.runwal.workforce.application.query.MyShiftsQuery;
 import com.mycity.runwal.workforce.application.query.OnDutyQuery;
 import com.mycity.runwal.workforce.application.query.ShiftHoursQuery;
@@ -105,11 +108,40 @@ public class ShiftQueryService {
         if (!all && !accessPolicy.mayWorkShifts(actor, societyId)) {
             throw new ActionNotAllowedException("Only admins and staff of this society can see shift hours");
         }
+        return hours(query, all ? null : actor.userId());
+    }
+
+    /** For other contexts (no caller check, they check it themselves): every staff member's hours, for a report. */
+    @Transactional(readOnly = true)
+    public List<ShiftHoursView> hoursOfEveryone(ShiftHoursQuery query) {
+        return hours(query, null);
+    }
+
+    /**
+     * For other contexts (no caller check, they check it themselves): every shift in the period, oldest first. The
+     * time adds up to {@link #hoursOfEveryone}. A shift from before the period that nobody clocked out of is left
+     * out once it no longer counts, or it would be on every later report.
+     */
+    @Transactional(readOnly = true)
+    public List<AttendanceView> attendance(AttendanceQuery query) {
+        Period period = new Period(query.from(), query.to());
+        Instant now = clock.instant();
+        return shifts.findOverlapping(new SocietyId(query.societyId()), period.from(), period.to()).stream()
+                .filter(shift -> !shift.startedAt().isBefore(period.from())
+                        || shift.workedWithin(period.from(), period.to(), now).isPositive())
+                .map(shift -> new AttendanceView(shift.staffId().value(), shift.startedAt(), shift.endedAt().orElse(null),
+                        shift.isDisputed() ? 0 : shift.workedWithin(period.from(), period.to(), now).toMinutes(),
+                        shift.review().map(review -> review.decision().name()).orElse("NOT_REVIEWED")))
+                .toList();
+    }
+
+    private List<ShiftHoursView> hours(ShiftHoursQuery query, UserId onlyStaff) {
+        SocietyId societyId = new SocietyId(query.societyId());
         Period period = new Period(query.from(), query.to());
         Instant now = clock.instant();
         Map<Long, Totals> totals = new LinkedHashMap<>();
         for (Shift shift : shifts.findOverlapping(societyId, period.from(), period.to())) {
-            if (!all && !shift.staffId().equals(actor.userId())) {
+            if (onlyStaff != null && !shift.staffId().equals(onlyStaff)) {
                 continue;
             }
             Totals staff = totals.computeIfAbsent(shift.staffId().value(), id -> new Totals());
