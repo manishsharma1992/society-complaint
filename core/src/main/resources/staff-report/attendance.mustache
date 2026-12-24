@@ -1,0 +1,40 @@
+<html>
+<head>
+<title>{{t.attendance}}</title>
+<style>
+@page { size: A4; margin: 14mm 13mm 16mm; @bottom-right { content: counter(page) " / " counter(pages); font-family: Mukta; font-size: 8pt; color: #6b625b; } @bottom-left { content: "Garden City Seva"; font-family: Mukta; font-size: 8pt; color: #6b625b; } }
+body { font-family: Mukta; font-size: 9.5pt; line-height: 1.35; color: #1f1712; margin: 0; }
+h1 { font-size: 18pt; font-weight: 600; margin: 0; line-height: 1.2; }
+h2 { font-size: 12pt; font-weight: 600; margin: 14pt 0 2pt; page-break-after: avoid; }
+h2 span { font-size: 9.5pt; font-weight: 400; color: #6b625b; }
+p { margin: 0; }
+.muted { color: #6b625b; }
+.head td { border: 0; padding: 0; vertical-align: top; }
+.head { border-bottom: 1.2pt solid #1b8233; margin-bottom: 10pt; }
+.period { font-size: 11pt; padding-bottom: 6pt; }
+table { width: 100%; border-collapse: collapse; -fs-table-paginate: paginate; }
+tr { page-break-inside: avoid; }
+th { font-weight: 600; text-align: left; font-size: 8.5pt; color: #4a423c; border-bottom: 1pt solid #1f1712; padding: 3pt 4pt; }
+td { text-align: left; border-bottom: .5pt solid #cfc8c0; padding: 3pt 4pt; }
+.shifts { table-layout: fixed; }
+.r { text-align: right; }
+.sum td { font-weight: 600; border-bottom: 0; }
+.notes { margin-top: 12pt; font-size: 8.5pt; color: #4a423c; page-break-inside: avoid; }
+</style>
+</head>
+<body>
+<table class="head"><tr>
+<td><h1>{{t.attendance}}: {{place}}</h1><p class="period">{{period}}</p></td>
+<td class="r"><p>{{society}}</p><p class="muted">{{t.made}} {{madeOn}}, {{madeBy}}</p></td>
+</tr></table>
+{{^hasPeople}}<p>{{t.noShifts}}</p>{{/hasPeople}}
+{{#people}}
+<h2>{{name}} <span>{{trade}}</span></h2>
+<table class="shifts"><thead><tr><th style="width: 14%">{{t.date}}</th><th style="width: 17%">{{t.in}}</th><th style="width: 25%">{{t.out}}</th><th class="r" style="width: 12%">{{t.hours}}</th><th style="width: 32%; padding-left: 18pt">{{t.status}}</th></tr></thead>
+<tbody>
+{{#shifts}}<tr><td>{{date}}</td><td>{{in}}</td><td>{{out}}</td><td class="r">{{hours}}</td><td style="padding-left: 18pt">{{status}}</td></tr>
+{{/shifts}}<tr class="sum"><td>{{t.total}}</td><td colspan="2">{{days}}</td><td class="r">{{total}}</td><td></td></tr></tbody></table>
+{{/people}}
+<div class="notes"><p>{{t.noteHours}}</p><p>{{t.noteTower}}</p></div>
+</body>
+</html>

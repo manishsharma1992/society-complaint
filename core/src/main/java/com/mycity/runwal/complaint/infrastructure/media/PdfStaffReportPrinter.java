@@ -3,9 +3,13 @@ package com.mycity.runwal.complaint.infrastructure.media;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import com.samskivert.mustache.Mustache;
 import com.samskivert.mustache.Template;
+import com.mycity.runwal.complaint.application.port.AttendancePrinter;
 import com.mycity.runwal.complaint.application.port.StaffReportPrinter;
 import com.mycity.runwal.complaint.application.query.StaffPerformanceView;
+import com.mycity.runwal.complaint.domain.model.report.ReportPeriod;
+import com.mycity.runwal.complaint.application.query.PrintedAttendanceView;
 import com.mycity.runwal.complaint.application.query.PrintedStaffReportView;
+import com.mycity.runwal.complaint.application.query.ShiftWorkedView;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,6 +18,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
 import java.time.LocalDate;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
@@ -26,28 +31,38 @@ import java.util.function.ToLongFunction;
 import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 
-/** Fills staff-report.mustache (it escapes every value) and prints it with openhtmltopdf in the Mukta font. */
+/** Fills a Mustache template (it escapes every value) and prints it with openhtmltopdf in the Mukta font. */
 @Component
-class PdfStaffReportPrinter implements StaffReportPrinter {
+class PdfStaffReportPrinter implements StaffReportPrinter, AttendancePrinter {
 
     private static final String FOLDER = "/staff-report/";
     private static final String NOTHING = "–";
 
     private final Template template = Mustache.compiler().compile(text("staff-report.mustache"));
+    private final Template attendanceTemplate = Mustache.compiler().compile(text("attendance.mustache"));
+
+    @Override
+    public byte[] print(PrintedStaffReportView report) {
+        return pdf(html(report));
+    }
+
+    @Override
+    public byte[] print(PrintedAttendanceView attendance) {
+        return pdf(html(attendance));
+    }
 
     /** One at a time: Seva's server has 1 GB, and a report takes a second. */
-    @Override
-    public synchronized byte[] print(PrintedStaffReportView report) {
+    private synchronized byte[] pdf(String html) {
         ByteArrayOutputStream pdf = new ByteArrayOutputStream();
         PdfRendererBuilder builder = new PdfRendererBuilder();
         builder.useFont(() -> open("Mukta-Regular.ttf"), "Mukta", 400, PdfRendererBuilder.FontStyle.NORMAL, true);
         builder.useFont(() -> open("Mukta-SemiBold.ttf"), "Mukta", 600, PdfRendererBuilder.FontStyle.NORMAL, true);
-        builder.withHtmlContent(html(report), null);
+        builder.withHtmlContent(html, null);
         builder.toStream(pdf);
         try {
             builder.run();
         } catch (IOException e) {
-            throw new UncheckedIOException("The staff report could not be printed", e);
+            throw new UncheckedIOException("The report could not be printed", e);
         }
         return pdf.toByteArray();
     }
@@ -77,6 +92,44 @@ class PdfStaffReportPrinter implements StaffReportPrinter {
                 sum(rows, row -> row.perPart().get(i).resolved()), sum(rows, row -> row.perPart().get(i).minutes()),
                 words)).toList());
         return template.execute(page);
+    }
+
+    String html(PrintedAttendanceView attendance) {
+        Words words = new Words("en");
+        Map<String, Object> page = new HashMap<>();
+        page.put("t", words.labels);
+        page.put("society", attendance.society());
+        page.put("place", attendance.tower());
+        page.put("period", words.days(attendance.firstDay(), attendance.lastDay()));
+        page.put("madeOn", words.day(attendance.madeOn()));
+        page.put("madeBy", attendance.madeBy());
+        page.put("hasPeople", !attendance.people().isEmpty());
+        page.put("people", attendance.people().stream().map(person -> person(person, words)).toList());
+        return attendanceTemplate.execute(page);
+    }
+
+    private static Map<String, Object> person(PrintedAttendanceView.PersonView person, Words words) {
+        return Map.of(
+                "name", person.name(),
+                "trade", person.trade() == null ? "" : words.label("trade." + person.trade()),
+                "shifts", person.shifts().stream().map(shift -> shift(shift, words)).toList(),
+                "days", person.daysPresent() == 1 ? words.label("dayPresent")
+                        : words.label("daysPresent").replace("{0}", words.number(person.daysPresent())),
+                "total", words.label("hourUnit").replace("{0}", words.hours(person.minutes())));
+    }
+
+    private static Map<String, String> shift(ShiftWorkedView shift, Words words) {
+        ZonedDateTime in = shift.startedAt().atZone(ReportPeriod.ZONE);
+        ZonedDateTime out = shift.endedAt() == null ? null : shift.endedAt().atZone(ReportPeriod.ZONE);
+        String clockedOut = out == null ? words.label("noClockOut")
+                : out.toLocalDate().equals(in.toLocalDate()) ? words.time(out)
+                : words.time(out) + " (" + words.dayAndMonth(out.toLocalDate()) + ")";
+        return Map.of(
+                "date", words.dayAndMonth(in.toLocalDate()),
+                "in", words.time(in),
+                "out", clockedOut,
+                "hours", words.hours(shift.minutes()),
+                "status", words.label("review." + shift.review()));
     }
 
     private static Map<String, Object> row(PrintedStaffReportView.RowView row, Words words) {
@@ -139,6 +192,14 @@ class PdfStaffReportPrinter implements StaffReportPrinter {
 
         String day(LocalDate day) {
             return DateTimeFormatter.ofPattern("d MMM yyyy", locale).format(day);
+        }
+
+        String dayAndMonth(LocalDate day) {
+            return DateTimeFormatter.ofPattern("d MMM", locale).format(day);
+        }
+
+        String time(ZonedDateTime time) {
+            return DateTimeFormatter.ofPattern("h:mm a", locale).format(time).toLowerCase(locale);
         }
 
         String days(LocalDate first, LocalDate last) {
