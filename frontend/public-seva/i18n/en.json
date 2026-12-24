@@ -389,7 +389,7 @@
       "h": "{{n}} h",
       "min": "{{n}} min"
     },
-    "footnote": "Resolved complaints count on the day they were resolved. Times are medians from assignment. \"On time\" is the share of fixed complaints resolved within their SLA. Shift hours cover the whole society; a shift counts for at most 16 hours. Stars are what residents gave for the complaints resolved in the period.",
+    "footnote": "Resolved complaints count on the day they were resolved. Times are medians from assignment. \"On time\" is the share of fixed complaints resolved within their SLA. Shift hours cover the whole society; a shift counts for at most 16 hours, and disputed shifts are not counted. Stars are what residents gave for the complaints resolved in the period.",
     "reviewShifts": "Review shifts",
     "pdf": "Download PDF",
     "pdfBusy": "Making the PDF…",

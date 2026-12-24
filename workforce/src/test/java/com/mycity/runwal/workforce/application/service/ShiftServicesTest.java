@@ -250,6 +250,23 @@ class ShiftServicesTest {
     }
 
     @Test
+    void aDisputedShiftDoesNotCountTowardsHoursUntilItIsConfirmed() {
+        long id = clockIn(GATE).id();
+        clock.advance(Duration.ofHours(8));
+        clockOut(GATE);
+        as(ADMIN);
+        ShiftHoursQuery day = new ShiftHoursQuery(1, DAY_START, DAY_END);
+        assertThat(queryService.hours(day)).as("not reviewed yet")
+                .containsExactly(new ShiftHoursView(30, 1, 8 * 60, false));
+
+        reviewService.review(new ReviewShiftCommand(1, id, Decision.DISPUTE, "Someone else in the selfie"));
+        assertThat(queryService.hours(day)).containsExactly(new ShiftHoursView(30, 0, 0, false));
+
+        reviewService.review(new ReviewShiftCommand(1, id, Decision.CONFIRM, null));
+        assertThat(queryService.hours(day)).containsExactly(new ShiftHoursView(30, 1, 8 * 60, false));
+    }
+
+    @Test
     void staffAndResidentsCannotReviewShifts() {
         long id = clockIn(GATE).id();
         clock.advance(Duration.ofHours(8));

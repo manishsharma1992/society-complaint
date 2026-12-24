@@ -113,6 +113,9 @@ public class ShiftQueryService {
                 continue;
             }
             Totals staff = totals.computeIfAbsent(shift.staffId().value(), id -> new Totals());
+            if (shift.isDisputed()) {
+                continue;
+            }
             staff.shifts++;
             staff.worked = staff.worked.plus(shift.workedWithin(period.from(), period.to(), now));
             staff.onDutyNow |= shift.isOpen();

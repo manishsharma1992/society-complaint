@@ -258,7 +258,7 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
   and labels in `core/src/main/resources/staff-report`, printed by openhtmltopdf (LGPL; iText is AGPL and breaks Devanagari),
   with hours and names through ports answered in `integration`. The committee decides staff bonuses from it, so the numbers
   must mean exactly what its notes say. Society admin sees everyone, a tower admin only their tower, staff only themselves. The Angular screen
-  joins it with shift hours from `workforce`; no cross-context call on the server. A shift counts for at most 16 h.
+  joins it with shift hours from `workforce`; no cross-context call on the server. A shift counts for at most 16 h, a disputed one not at all.
 - Star ratings (`core`, `PUT/GET .../complaints/{cid}/rating`): whoever raised a complaint rates the work once it is resolved,
   1 to 5 stars and an optional comment, changeable for 7 days. A single rating is seen only by them and the admins, never by
   the staff member it is about (even one who manages the tower), so it is not part of `ComplaintView`. The average

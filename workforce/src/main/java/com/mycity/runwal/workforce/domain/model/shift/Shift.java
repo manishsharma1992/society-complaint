@@ -142,6 +142,11 @@ public class Shift extends AbstractAggregateRoot {
         }
     }
 
+    /** An admin does not accept it, so it does not count towards the staff member's hours (unless confirmed later). */
+    public boolean isDisputed() {
+        return review != null && review.decision() == ShiftReview.Decision.DISPUTED;
+    }
+
     public boolean isOpen() {
         return endedAt == null;
     }
