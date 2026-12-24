@@ -13,7 +13,7 @@ const flat = (id: number, label: string, members: ReturnType<typeof member>[]) =
 
 describe('residents page', () => {
   const residency = { towers: vi.fn(), flatsInTower: vi.fn(), removeMember: vi.fn() };
-  const people = { names: signal({ 10: 'Asha Patil', 11: 'Rohan Patil' }), committee: signal({}), ensure: vi.fn() };
+  const people = { names: signal({ 10: 'Asha Patil', 11: 'Rohan Patil' }), tags: signal({}), ensure: vi.fn() };
 
   function render() {
     TestBed.configureTestingModule({

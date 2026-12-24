@@ -24,10 +24,11 @@ describe('committee page', () => {
     const f = TestBed.createComponent(CommitteePage);
     f.detectChanges();
     http.expectOne((r) => r.url.endsWith('/societies/1/committee')).flush([{ id: 7, name: 'Asha Patil', committeeTitle: 'SECRETARY' }]);
+    http.expectOne((r) => r.params.get('role') === 'STAFF').flush([{ id: 3, name: 'Suresh Pawar', trade: 'PLUMBER' }, { id: 9, name: 'Anil More', trade: null }]);
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Asha Patil');
-    expect(el.querySelector('.tag')!.getAttribute('data-title')).toBe('SECRETARY');
+    expect(el.querySelector('.tag')!.getAttribute('data-tag')).toBe('SECRETARY');
 
     const find = el.querySelector('input')!;
     for (const typed of ['ro', 'rohn']) {
@@ -41,16 +42,26 @@ describe('committee page', () => {
     el.querySelector<HTMLButtonElement>('.person')!.click();
     f.detectChanges();
     http.expectOne((r) => r.params.get('memberId') === '8').flush([]);
-    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('committeeTitle.CHAIRMAN'))!.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('tag.CHAIRMAN'))!.click();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/users/8/committee'));
     expect(put.request.body).toEqual({ title: 'CHAIRMAN' });
     put.flush({ id: 8, name: 'Rohan Shah', committeeTitle: 'CHAIRMAN' });
     f.detectChanges();
-    expect(el.querySelector('.tag')!.getAttribute('data-title')).toBe('CHAIRMAN');
+    expect(el.querySelector('.tag')!.getAttribute('data-tag')).toBe('CHAIRMAN');
 
     find.value = '';
     find.dispatchEvent(new Event('input'));
     f.detectChanges();
-    expect([...el.querySelectorAll('.name')].map((n) => n.textContent)).toEqual(['Rohan Shah', 'Asha Patil']);
+    expect([...el.querySelectorAll('.name')].map((n) => n.textContent)).toEqual(['Rohan Shah', 'Asha Patil', 'Suresh Pawar', 'Anil More']);
+    expect(el.textContent).toContain('tag.PLUMBER');
+
+    [...el.querySelectorAll<HTMLButtonElement>('.person')].at(-1)!.click();
+    f.detectChanges();
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('tag.SECURITY'))!.click();
+    const trade = http.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/users/9/trade'));
+    expect(trade.request.body).toEqual({ trade: 'SECURITY' });
+    trade.flush({ id: 9, name: 'Anil More', trade: 'SECURITY' });
+    f.detectChanges();
+    expect([...el.querySelectorAll('.tag')].map((n) => n.getAttribute('data-tag'))).toContain('SECURITY');
   });
 });

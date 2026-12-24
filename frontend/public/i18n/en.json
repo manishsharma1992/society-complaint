@@ -121,11 +121,16 @@
     "removeName": "Remove {{name}}",
     "confirm": "Remove {{name}} from {{flat}}? If this is their only flat, they can no longer use the app as a resident. What they wrote stays."
   },
-  "committeeTitle": {
+  "tag": {
     "CHAIRMAN": "Chairman",
     "SECRETARY": "Secretary",
     "TREASURER": "Treasurer",
-    "COMMITTEE_MEMBER": "Committee member"
+    "COMMITTEE_MEMBER": "Committee member",
+    "SOCIETY_ADMIN": "Society admin",
+    "PLUMBER": "Plumber",
+    "ELECTRICIAN": "Electrician",
+    "HOUSEKEEPING": "Housekeeping",
+    "SECURITY": "Security"
   },
   "register": {
     "welcome": "Welcome. Tell us who you are and which flat you live in; the society checks and approves it, usually within a day.",

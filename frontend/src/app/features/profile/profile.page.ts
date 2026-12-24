@@ -9,18 +9,18 @@ import { LanguageService } from '../../core/language';
 import { Roles } from '../../core/roles';
 import { SessionStore } from '../../core/session';
 import { SocietyStore } from '../../core/society';
-import { CommitteeTag } from '../../shared/committee-tag';
+import { PersonTags } from '../../shared/person-tags';
 import { LanguageSwitch } from '../../shared/language-switch';
 import { HAS_COMPLAINTS, HAS_FEED } from '../../site';
 
 /** Who is signed in, their flats and roles, the language, and the way out. */
 @Component({
   selector: 'app-profile-page',
-  imports: [TranslocoDirective, HlmButtonImports, LanguageSwitch, RouterLink, CommitteeTag],
+  imports: [TranslocoDirective, HlmButtonImports, LanguageSwitch, RouterLink, PersonTags],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <h1>{{ user()?.name ?? t('profile.title') }} @if (user(); as me) { <app-committee-tag [userId]="me.id" /> }</h1>
+      <h1>{{ user()?.name ?? t('profile.title') }} @if (user(); as me) { <app-person-tags [userId]="me.id" /> }</h1>
       <dl class="facts ruled">
         <div><dt>{{ t('profile.phone') }}</dt><dd class="num">{{ user()?.phone }}</dd></div>
         <div>

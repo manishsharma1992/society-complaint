@@ -7,7 +7,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { Flat, FlatMember, Tower } from '../../core/models';
 import { People } from '../../core/people';
 import { ResidencyApi } from '../../core/residency';
-import { CommitteeTag } from '../../shared/committee-tag';
+import { PersonTags } from '../../shared/person-tags';
 import { ListState } from '../../shared/complaint-list';
 
 /** The server accepts at most this many residents per flat (Flat.MAX_MEMBERS). */
@@ -16,7 +16,7 @@ const MAX_RESIDENTS = 2;
 /** For the platform owner: who registered from which flat, one tower at a time, and removing someone who moved out. */
 @Component({
   selector: 'app-residents-page',
-  imports: [TranslocoDirective, RouterLink, NgIcon, HlmButtonImports, CommitteeTag],
+  imports: [TranslocoDirective, RouterLink, NgIcon, HlmButtonImports, PersonTags],
   providers: [provideIcons({ lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -54,7 +54,7 @@ const MAX_RESIDENTS = 2;
                   <div class="member">
                     <div class="who">
                       <p class="name">{{ names()[member.userId] ?? '…' }}</p>
-                      <p class="about">{{ t('signups.' + member.type) }}<app-committee-tag [userId]="member.userId" /></p>
+                      <p class="about">{{ t('signups.' + member.type) }}<app-person-tags [userId]="member.userId" /></p>
                     </div>
                     <button type="button" class="trash" [disabled]="busy()" (click)="ask(flat, member)" [attr.aria-expanded]="confirming(flat, member)"
                             [attr.aria-label]="t('residents.removeName', { name: names()[member.userId] ?? '' })">

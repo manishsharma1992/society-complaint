@@ -2,6 +2,10 @@ package com.mycity.runwal.identity.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mycity.runwal.identity.domain.model.user.Trade;
+import com.mycity.runwal.identity.domain.model.user.StaffTrade;
+import com.mycity.runwal.identity.domain.model.user.CommitteeTitle;
+import com.mycity.runwal.identity.domain.model.user.CommitteeSeat;
 import com.mycity.runwal.identity.domain.model.otp.OtpChallenge;
 import com.mycity.runwal.identity.domain.model.otp.OtpChallengeRepository;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
@@ -87,6 +91,20 @@ class IdentityPersistenceTest {
             assertThat(users.findWithRoleByName(Role.RESIDENT, RUNWAL, typed, 10)).as(typed).isEmpty();
         }
         assertThat(users.findWithRoleByName(Role.STAFF, RUNWAL, "resident", 10)).isEmpty();
+    }
+
+    @Test
+    void tagsAreStored() {
+        AppUser staff = users.findById(new UserId(3)).orElseThrow();
+        staff.practise(new StaffTrade(RUNWAL, Trade.ELECTRICIAN));
+        users.save(staff);
+        AppUser resident = users.findById(new UserId(4)).orElseThrow();
+        resident.joinCommittee(new CommitteeSeat(RUNWAL, CommitteeTitle.TREASURER));
+        users.save(resident);
+        flushAndClear();
+
+        assertThat(users.findById(new UserId(3)).orElseThrow().tradeIn(RUNWAL)).contains(Trade.ELECTRICIAN);
+        assertThat(users.findCommittee(RUNWAL)).extracting(AppUser::id).containsExactly(new UserId(4));
     }
 
     @Test

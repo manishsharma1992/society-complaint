@@ -48,8 +48,8 @@ class UserDirectoryServiceTest {
     void membersLookUpNamesOfTheirSocietyOnly() {
         List<UserNameView> names = directory.names(new UserNamesQuery(1, List.of(3L, 1L, 3L, 6L, 7L, 99L)));
 
-        assertThat(names).containsExactlyInAnyOrder(new UserNameView(3, "Suresh (Plumber)", null),
-                new UserNameView(1, "Asha (Admin)", null));
+        assertThat(names).containsExactlyInAnyOrder(new UserNameView(3, "Suresh (Plumber)", null, null, false),
+                new UserNameView(1, "Asha (Admin)", null, null, true));
     }
 
     @Test
@@ -92,7 +92,7 @@ class UserDirectoryServiceTest {
     void onlyTheSocietyAdminListsTheCommittee() {
         users.findById(new UserId(4)).orElseThrow().joinCommittee(new CommitteeSeat(RUNWAL, CommitteeTitle.SECRETARY));
         caller = 1;
-        assertThat(directory.committee(RUNWAL)).containsExactly(new UserNameView(4, "Meera (B2-503)", "SECRETARY"));
+        assertThat(directory.committee(RUNWAL)).containsExactly(new UserNameView(4, "Meera (B2-503)", "SECRETARY", null, false));
 
         caller = 2;
         assertThatThrownBy(() -> directory.committee(RUNWAL)).isInstanceOf(ActionNotAllowedException.class);

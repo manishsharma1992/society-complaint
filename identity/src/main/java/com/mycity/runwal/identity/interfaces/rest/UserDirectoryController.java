@@ -40,10 +40,11 @@ class UserDirectoryController {
         return ResponseEntity.ok(found.stream().map(UserNameResponse::from).toList());
     }
 
-    record UserNameResponse(long id, String name, String committeeTitle) {
+    record UserNameResponse(long id, String name, String committeeTitle, String trade, boolean societyAdmin) {
 
         static UserNameResponse from(UserNameView view) {
-            return new UserNameResponse(view.id(), view.name(), view.committeeTitle());
+            return new UserNameResponse(view.id(), view.name(), view.committeeTitle(), view.trade(),
+                    view.societyAdmin());
         }
     }
 }

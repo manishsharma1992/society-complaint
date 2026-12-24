@@ -1,5 +1,6 @@
 package com.mycity.runwal.identity.infrastructure.persistence;
 
+import com.mycity.runwal.identity.domain.model.user.Trade;
 import com.mycity.runwal.identity.domain.model.user.CommitteeTitle;
 import com.mycity.runwal.identity.domain.model.user.UserStatus;
 import jakarta.persistence.CascadeType;
@@ -70,6 +71,13 @@ class AppUserJpaEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "committee_title", length = 20)
     CommitteeTitle committeeTitle;
+
+    @Column(name = "trade_society_id")
+    Long tradeSocietyId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "trade", length = 20)
+    Trade trade;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "user_id", nullable = false)

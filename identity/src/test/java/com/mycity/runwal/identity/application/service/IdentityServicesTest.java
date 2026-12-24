@@ -3,6 +3,7 @@ package com.mycity.runwal.identity.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.mycity.runwal.identity.application.command.SetTradeCommand;
 import com.mycity.runwal.identity.application.command.SetCommitteeTitleCommand;
 import com.mycity.runwal.identity.application.command.ApproveFromPhoneCommand;
 import com.mycity.runwal.identity.application.command.ApproveRegistrationCommand;
@@ -413,6 +414,27 @@ class IdentityServicesTest {
         roles.setCommitteeTitle(new SetCommitteeTitleCommand(1, 7, "TREASURER"));
         registrations.movedOut(RUNWAL, new UserId(7), new UserId(1));
         assertThat(users.findById(new UserId(7)).orElseThrow().committeeSeat()).isEmpty();
+    }
+
+    @Test
+    void theSocietyAdminLabelsStaffWithTheirTrade() {
+        addUser(7, "9000000007", UserStatus.ACTIVE, false, RoleAssignment.societyWide(Role.RESIDENT, RUNWAL));
+        addUser(8, "9000000008", UserStatus.ACTIVE, false, RoleAssignment.societyWide(Role.STAFF, RUNWAL));
+        caller = 8;
+        assertThatThrownBy(() -> roles.setTrade(new SetTradeCommand(1, 8, "PLUMBER")))
+                .isInstanceOf(ActionNotAllowedException.class);
+        asAdmin();
+
+        assertThat(roles.setTrade(new SetTradeCommand(1, 8, "PLUMBER")).orElseThrow().trade()).isEqualTo("PLUMBER");
+        assertThatThrownBy(() -> roles.setTrade(new SetTradeCommand(1, 7, "PLUMBER")))
+                .isInstanceOf(InvalidIdentityException.class);
+        assertThatThrownBy(() -> roles.setTrade(new SetTradeCommand(1, 8, "WIZARD")))
+                .isInstanceOf(InvalidIdentityException.class);
+        assertThat(roles.setTrade(new SetTradeCommand(1, 8, null)).orElseThrow().trade()).isNull();
+
+        roles.setTrade(new SetTradeCommand(1, 8, "SECURITY"));
+        roles.revoke(new RevokeRoleCommand(1, 8, "STAFF", null));
+        assertThat(users.findById(new UserId(8)).orElseThrow().staffTrade()).isEmpty();
     }
 
     @Test

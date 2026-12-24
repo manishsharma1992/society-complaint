@@ -1,5 +1,6 @@
 package com.mycity.runwal.identity.infrastructure.persistence;
 
+import com.mycity.runwal.identity.domain.model.user.StaffTrade;
 import com.mycity.runwal.identity.domain.model.user.CommitteeSeat;
 import com.mycity.runwal.identity.domain.model.otp.OtpChallenge;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
@@ -34,7 +35,8 @@ final class IdentityMapper {
                 entity.roles.stream().map(IdentityMapper::toRole).toList(), entity.platformOwner,
                 entity.whatsappUpdatesAt, entity.whatsappStoppedAt, Language.from(entity.language),
                 entity.committeeTitle == null ? null
-                        : new CommitteeSeat(new SocietyId(entity.committeeSocietyId), entity.committeeTitle));
+                        : new CommitteeSeat(new SocietyId(entity.committeeSocietyId), entity.committeeTitle),
+                entity.trade == null ? null : new StaffTrade(new SocietyId(entity.tradeSocietyId), entity.trade));
     }
 
     static AppUserJpaEntity toNewEntity(AppUser user) {
@@ -61,6 +63,8 @@ final class IdentityMapper {
         entity.language = user.language().code();
         entity.committeeSocietyId = user.committeeSeat().map(seat -> seat.societyId().value()).orElse(null);
         entity.committeeTitle = user.committeeSeat().map(CommitteeSeat::title).orElse(null);
+        entity.tradeSocietyId = user.staffTrade().map(own -> own.societyId().value()).orElse(null);
+        entity.trade = user.staffTrade().map(StaffTrade::trade).orElse(null);
         List<RoleAssignment> roles = user.roles();
         entity.roles.removeIf(stored -> !roles.contains(toRole(stored)));
         List<RoleAssignment> stored = entity.roles.stream().map(IdentityMapper::toRole).toList();

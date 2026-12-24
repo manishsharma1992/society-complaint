@@ -6,12 +6,22 @@ import { API, SOCIETY_ID } from './api';
 export const COMMITTEE_TITLES = ['CHAIRMAN', 'SECRETARY', 'TREASURER', 'COMMITTEE_MEMBER'] as const;
 export type CommitteeTitle = (typeof COMMITTEE_TITLES)[number];
 
+export const TRADES = ['PLUMBER', 'ELECTRICIAN', 'HOUSEKEEPING', 'SECURITY'] as const;
+export type Trade = (typeof TRADES)[number];
+/** Labels beside a name: they permit nothing. */
+export type Tag = 'SOCIETY_ADMIN' | CommitteeTitle | Trade;
+
 export interface Person {
   id: number;
   name: string;
   /** their place on the society's committee: only a label */
   committeeTitle?: CommitteeTitle | null;
+  /** what a staff member does: only a label */
+  trade?: Trade | null;
+  societyAdmin?: boolean;
 }
+
+const tagsOf = (p: Person): Tag[] => [p.societyAdmin ? 'SOCIETY_ADMIN' : null, p.committeeTitle, p.trade].filter((tag): tag is Tag => !!tag);
 
 /** Names of the people on complaints and comments (names only; phone numbers are never shared). */
 @Injectable({ providedIn: 'root' })
@@ -19,7 +29,7 @@ export class People {
   private readonly http = inject(HttpClient);
   private readonly asked = new Set<number>();
   readonly names = signal<Record<number, string>>({});
-  readonly committee = signal<Record<number, CommitteeTitle | null>>({});
+  readonly tags = signal<Record<number, Tag[]>>({});
 
   /** Whom an admin can assign work to (tower admins: for work they pass on, e.g. lifts). */
   withRole(role: 'STAFF' | 'TOWER_ADMIN' = 'STAFF'): Observable<Person[]> {
@@ -48,6 +58,13 @@ export class People {
       .pipe(tap((person) => this.remember([person])));
   }
 
+  /** The society admin says what a staff member does; null takes the label away. */
+  setTrade(userId: number, trade: Trade | null): Observable<Person> {
+    return this.http
+      .put<Person>(`${API}/identity/societies/${SOCIETY_ID}/users/${userId}/trade`, { trade })
+      .pipe(tap((person) => this.remember([person])));
+  }
+
   /** Looks up the names not known yet, 100 to a request (the server's limit). */
   ensure(ids: number[]): void {
     const missing = [...new Set(ids)].filter((id) => !this.asked.has(id));
@@ -65,6 +82,6 @@ export class People {
 
   private remember(people: Person[]): void {
     this.names.update((names) => ({ ...names, ...Object.fromEntries(people.map((p) => [p.id, p.name])) }));
-    this.committee.update((all) => ({ ...all, ...Object.fromEntries(people.map((p) => [p.id, p.committeeTitle ?? null])) }));
+    this.tags.update((all) => ({ ...all, ...Object.fromEntries(people.map((p) => [p.id, tagsOf(p)])) }));
   }
 }

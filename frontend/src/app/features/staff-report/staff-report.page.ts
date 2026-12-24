@@ -12,6 +12,7 @@ import { ResidencyApi } from '../../core/residency';
 import { Roles } from '../../core/roles';
 import { SessionStore } from '../../core/session';
 import { Shift, ShiftHours, WorkforceApi } from '../../core/workforce';
+import { PersonTags } from '../../shared/person-tags';
 
 export type Preset = 'thisMonth' | 'lastMonth' | 'thisYear' | 'lastYear' | 'custom';
 export type SortKey = 'name' | 'assigned' | 'resolved' | 'sla' | 'toResolve' | 'overdue' | 'hours';
@@ -60,7 +61,7 @@ export const slaShare = (p: StaffPerformance) => (p.resolved === 0 ? null : p.re
  */
 @Component({
   selector: 'app-staff-report-page',
-  imports: [TranslocoDirective, HlmButtonImports, RouterLink],
+  imports: [TranslocoDirective, HlmButtonImports, RouterLink, PersonTags],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-report.page.html',
   styleUrl: './staff-report.page.css',

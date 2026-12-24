@@ -45,7 +45,7 @@
         @for (shift of visible(); track shift.id) {
           <li class="shift stock" [class.flagged]="shift.needsAttention">
             <div class="top">
-              <h2>{{ nameOf(shift.staffId) }}</h2>
+              <h2>{{ nameOf(shift.staffId) }}<app-person-tags [userId]="shift.staffId" /></h2>
               @if (shift.review; as review) {
                 <span class="badge" [class.ok]="review.decision === 'CONFIRMED'" [class.bad]="review.decision === 'DISPUTED'">
                   {{ t('shifts.decision.' + review.decision) }}
@@ -98,7 +98,7 @@
 
             @if (shift.review; as review) {
               <p class="muted small">
-                {{ t('shifts.reviewedBy', { name: nameOf(review.reviewerId), time: when(review.reviewedAt) }) }} <app-committee-tag [userId]="review.reviewerId" />
+                {{ t('shifts.reviewedBy', { name: nameOf(review.reviewerId), time: when(review.reviewedAt) }) }} <app-person-tags [userId]="review.reviewerId" />
                 @if (review.reason) { — “{{ review.reason }}” }
               </p>
             }

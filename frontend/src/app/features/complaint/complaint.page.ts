@@ -16,7 +16,7 @@ import { People, Person } from '../../core/people';
 import { Roles } from '../../core/roles';
 import { ResidencyApi } from '../../core/residency';
 import { SessionStore } from '../../core/session';
-import { CommitteeTag } from '../../shared/committee-tag';
+import { PersonTags } from '../../shared/person-tags';
 import { ComplaintCard } from '../../shared/complaint-card';
 
 type Load = 'loading' | 'missing' | 'error' | 'ready';
@@ -26,7 +26,7 @@ type NextStep = 'assign' | 'start' | 'resolve' | 'close' | null;
 /** One complaint: its card, photos, what happened to it so far, and the conversation about it. */
 @Component({
   selector: 'app-complaint-page',
-  imports: [TranslocoDirective, NgIcon, HlmButtonImports, HlmSpinnerImports, ComplaintCard, CommitteeTag],
+  imports: [TranslocoDirective, NgIcon, HlmButtonImports, HlmSpinnerImports, ComplaintCard, PersonTags],
   providers: [provideIcons({ lucideChevronLeft, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './complaint.page.html',

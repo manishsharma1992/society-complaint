@@ -8,6 +8,7 @@ import { People, Person } from '../../core/people';
 import { ResidencyApi } from '../../core/residency';
 import { Roles } from '../../core/roles';
 import { AddOn, AddOnName, Society, SocietyStore } from '../../core/society';
+import { PersonTags } from '../../shared/person-tags';
 
 /**
  * A society's add-ons. The platform owner decides which are available to the society; the society admin switches
@@ -16,7 +17,7 @@ import { AddOn, AddOnName, Society, SocietyStore } from '../../core/society';
  */
 @Component({
   selector: 'app-settings-page',
-  imports: [TranslocoDirective, RouterLink],
+  imports: [TranslocoDirective, RouterLink, PersonTags],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
@@ -60,7 +61,7 @@ import { AddOn, AddOnName, Society, SocietyStore } from '../../core/society';
                     <p class="muted small">{{ t('settings.auto.staffLead') }}</p>
                     @for (person of staff(); track person.id) {
                       <div class="staff">
-                        <p class="who">{{ person.name }}</p>
+                        <p class="who">{{ person.name }}<app-person-tags [userId]="person.id" /></p>
                         <div class="chips">
                           @for (category of categories(); track category.id) {
                             <button type="button" class="chip" [attr.aria-pressed]="handles(auto, person.id, category.id)"

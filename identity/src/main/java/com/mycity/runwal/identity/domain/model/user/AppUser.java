@@ -47,6 +47,8 @@ public class AppUser extends AbstractAggregateRoot {
     private Language language;
     // shortcut: one seat per person, enough while people live in one society; make it a list when someone needs two
     private CommitteeSeat committeeSeat;
+    // shortcut: one main trade per person; make it a list when someone needs two
+    private StaffTrade staffTrade;
 
     public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, SignUpClaim claim,
                    String rejectionReason, List<RoleAssignment> roles) {
@@ -59,18 +61,20 @@ public class AppUser extends AbstractAggregateRoot {
      */
     public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, SignUpClaim claim,
                    String rejectionReason, List<RoleAssignment> roles, boolean platformOwner) {
-        this(id, phone, createdAt, name, status, claim, rejectionReason, roles, platformOwner, null, null, Language.EN, null);
+        this(id, phone, createdAt, name, status, claim, rejectionReason, roles, platformOwner, null, null, Language.EN, null, null);
     }
 
     /**
      * @param whatsappUpdatesAt when the user last agreed to WhatsApp updates; null if they never did
      * @param whatsappStoppedAt when they turned them off after that; null while they are on
      * @param committeeSeat     null for someone who is not on the committee
+     * @param staffTrade        null for someone without a trade
      */
     public AppUser(UserId id, PhoneNumber phone, Instant createdAt, String name, UserStatus status, SignUpClaim claim,
                    String rejectionReason, List<RoleAssignment> roles, boolean platformOwner,
                    Instant whatsappUpdatesAt, Instant whatsappStoppedAt, Language language,
-                   CommitteeSeat committeeSeat) {
+                   CommitteeSeat committeeSeat, StaffTrade staffTrade) {
+        this.staffTrade = staffTrade;
         this.committeeSeat = committeeSeat;
         this.platformOwner = platformOwner;
         this.whatsappUpdatesAt = whatsappUpdatesAt;
@@ -182,6 +186,28 @@ public class AppUser extends AbstractAggregateRoot {
         return Optional.ofNullable(committeeSeat);
     }
 
+    /** Says what a staff member does, or changes it. */
+    public void practise(StaffTrade trade) {
+        if (status != UserStatus.ACTIVE || !hasRoleIn(Role.STAFF, trade.societyId())) {
+            throw new InvalidIdentityException("Only staff of the society can have a trade");
+        }
+        this.staffTrade = trade;
+    }
+
+    public void giveUpTrade(SocietyId societyId) {
+        if (tradeIn(societyId).isPresent()) {
+            this.staffTrade = null;
+        }
+    }
+
+    public Optional<Trade> tradeIn(SocietyId societyId) {
+        return staffTrade().filter(own -> own.societyId().equals(societyId)).map(StaffTrade::trade);
+    }
+
+    public Optional<StaffTrade> staffTrade() {
+        return Optional.ofNullable(staffTrade);
+    }
+
     /** Gives a role (staff, admin, ...). The user becomes ACTIVE. A pending registration must be decided first. */
     public void grantRole(RoleAssignment role, UserId grantedBy, Instant at) {
         Objects.requireNonNull(role, "role");
@@ -199,6 +225,9 @@ public class AppUser extends AbstractAggregateRoot {
     public void revokeRole(RoleAssignment role, UserId revokedBy, Instant at) {
         if (!roles.remove(role)) {
             throw new InvalidIdentityException("The user does not have this role");
+        }
+        if (!hasRoleIn(Role.STAFF, role.societyId())) {
+            giveUpTrade(role.societyId());
         }
         recordEvent(new RoleRevoked(id, role, Objects.requireNonNull(revokedBy, "revokedBy"), at));
     }

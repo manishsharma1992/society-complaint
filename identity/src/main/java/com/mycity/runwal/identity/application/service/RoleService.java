@@ -1,5 +1,8 @@
 package com.mycity.runwal.identity.application.service;
 
+import com.mycity.runwal.identity.domain.model.user.Trade;
+import com.mycity.runwal.identity.domain.model.user.StaffTrade;
+import com.mycity.runwal.identity.application.command.SetTradeCommand;
 import com.mycity.runwal.identity.domain.model.user.CommitteeTitle;
 import com.mycity.runwal.identity.domain.model.user.CommitteeSeat;
 import com.mycity.runwal.identity.application.query.UserNameView;
@@ -71,6 +74,22 @@ public class RoleService {
                 user.leaveCommittee(societyId);
             } else {
                 user.joinCommittee(new CommitteeSeat(societyId, CommitteeTitle.from(command.title())));
+            }
+            users.save(user);
+            return UserNameView.of(user, societyId);
+        });
+    }
+
+    /** Labels a staff member as plumber, electrician, ... or takes the label away. It changes nothing they may do. */
+    @Transactional
+    public Optional<UserNameView> setTrade(SetTradeCommand command) {
+        SocietyId societyId = new SocietyId(command.societyId());
+        societyAdmin.require(societyId, "say what staff do");
+        return users.findById(new UserId(command.userId())).map(user -> {
+            if (command.trade() == null) {
+                user.giveUpTrade(societyId);
+            } else {
+                user.practise(new StaffTrade(societyId, Trade.from(command.trade())));
             }
             users.save(user);
             return UserNameView.of(user, societyId);

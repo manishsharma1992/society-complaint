@@ -133,7 +133,7 @@
       "signups": "Sign-ups",
       "settings": "Add-ons",
       "residents": "Residents by flat",
-      "committee": "Committee"
+      "committee": "Tags"
     },
     "whatsapp": "WhatsApp updates",
     "whatsappOn": "Send me complaint updates on WhatsApp",
@@ -262,21 +262,29 @@
     "removeName": "Remove {{name}}",
     "confirm": "Remove {{name}} from {{flat}}? If this is their only flat, they can no longer use the app as a resident. What they wrote stays."
   },
-  "committeeTitle": {
+  "tag": {
     "CHAIRMAN": "Chairman",
     "SECRETARY": "Secretary",
     "TREASURER": "Treasurer",
-    "COMMITTEE_MEMBER": "Committee member"
+    "COMMITTEE_MEMBER": "Committee member",
+    "SOCIETY_ADMIN": "Society admin",
+    "PLUMBER": "Plumber",
+    "ELECTRICIAN": "Electrician",
+    "HOUSEKEEPING": "Housekeeping",
+    "SECURITY": "Security"
   },
   "committee": {
-    "title": "Committee",
-    "lead": "Choose who is on the society’s committee. Everyone sees the tag beside their name. It does not change what they can do in the app.",
+    "title": "Tags",
+    "lead": "Choose who is on the society’s committee and what each staff member does. Everyone sees the tag beside their name. It does not change what they can do in the app.",
     "loading": "Loading…",
-    "error": "Could not load the residents.",
+    "error": "Could not load the names.",
     "find": "Find a resident by name",
     "nobody": "No resident with this name.",
     "empty": "Nobody is on the committee yet. Find a resident by name to add them.",
-    "none": "Remove the tag"
+    "none": "Remove the tag",
+    "committee": "Committee",
+    "staff": "Staff",
+    "noStaff": "No staff yet."
   },
   "register": {
     "welcome": "Welcome. Tell us who you are and which flat you live in; the society checks and approves it, usually within a day.",

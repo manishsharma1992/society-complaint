@@ -92,7 +92,7 @@
                         <div class="choices" role="radiogroup" [attr.aria-labelledby]="'act-title'">
                           @for (person of staff(); track person.id) {
                             <button type="button" role="radio" class="choice press" [attr.aria-checked]="chosenStaff() === person.id" (click)="chosenStaff.set(person.id)">
-                              {{ person.name }}
+                              {{ person.name }}<app-person-tags [userId]="person.id" />
                             </button>
                           }
                         </div>
@@ -165,7 +165,7 @@
                 @for (change of history(); track $index) {
                   <li>
                     <p class="what">{{ t('status.' + change.toStatus) }}</p>
-                    <p class="meta">{{ t(who(change.changedBy).key, { name: who(change.changedBy).name }) }}<app-committee-tag [userId]="change.changedBy" />, {{ when(change.changedAt) }}</p>
+                    <p class="meta">{{ t(who(change.changedBy).key, { name: who(change.changedBy).name }) }}<app-person-tags [userId]="change.changedBy" />, {{ when(change.changedAt) }}</p>
                     @if (change.note) {
                       <p class="note">{{ change.note === 'Assigned automatically' ? t('detail.assignedAutomatically') : change.note }}</p>
                     }
@@ -181,7 +181,7 @@
                   @for (comment of c.comments; track comment.sequence) {
                     <li>
                       <p class="meta">
-                        <span class="author">{{ t(who(comment.authorId).key, { name: who(comment.authorId).name }) }}</span><app-committee-tag [userId]="comment.authorId" />, {{ when(comment.postedAt) }}
+                        <span class="author">{{ t(who(comment.authorId).key, { name: who(comment.authorId).name }) }}</span><app-person-tags [userId]="comment.authorId" />, {{ when(comment.postedAt) }}
                       </p>
                       <p class="text">{{ comment.text }}</p>
                     </li>
