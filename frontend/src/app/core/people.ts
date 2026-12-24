@@ -6,7 +6,7 @@ import { API, SOCIETY_ID } from './api';
 export const COMMITTEE_TITLES = ['CHAIRMAN', 'SECRETARY', 'TREASURER', 'COMMITTEE_MEMBER'] as const;
 export type CommitteeTitle = (typeof COMMITTEE_TITLES)[number];
 
-export const TRADES = ['PLUMBER', 'ELECTRICIAN', 'HOUSEKEEPING', 'SECURITY'] as const;
+export const TRADES = ['PLUMBER', 'ELECTRICIAN', 'HOUSEKEEPING', 'TOWER_SECURITY_DAY', 'TOWER_SECURITY_NIGHT', 'COMMON_AREA_SECURITY', 'GARDENER'] as const;
 export type Trade = (typeof TRADES)[number];
 /** Labels beside a name: they permit nothing. */
 export type Tag = 'SOCIETY_ADMIN' | 'TOWER_ADMIN' | CommitteeTitle | Trade;

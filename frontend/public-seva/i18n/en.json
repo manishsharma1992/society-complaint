@@ -274,7 +274,10 @@
     "PLUMBER": "Plumber",
     "ELECTRICIAN": "Electrician",
     "HOUSEKEEPING": "Housekeeping",
-    "SECURITY": "Security"
+    "TOWER_SECURITY_DAY": "Tower security (day)",
+    "TOWER_SECURITY_NIGHT": "Tower security (night)",
+    "COMMON_AREA_SECURITY": "Common area security",
+    "GARDENER": "Gardener"
   },
   "committee": {
     "title": "Tags",

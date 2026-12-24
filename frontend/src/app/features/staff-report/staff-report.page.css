@@ -1,7 +1,8 @@
 /* Hallmark · shape: app screen · theme: Atelier · the full stamp heads src/styles.css */
-:host { display: block; }
+:host { display: block; padding-top: var(--space-xs); }
+.back { min-height: 44px; display: inline-flex; align-items: center; color: var(--color-brand-deep); }
 
-.head { padding-block: var(--space-sm) var(--space-md); display: grid; gap: var(--space-2xs); }
+.head { padding-block: 0 var(--space-md); display: grid; gap: var(--space-2xs); }
 h1 { font-size: var(--text-2xl); text-wrap: balance; }
 .lead { color: var(--color-ink-2); max-width: 60ch; }
 h2 { font-size: var(--text-lg); }

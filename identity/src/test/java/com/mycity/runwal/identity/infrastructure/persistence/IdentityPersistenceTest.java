@@ -108,6 +108,17 @@ class IdentityPersistenceTest {
     }
 
     @Test
+    void theDatabaseAcceptsEveryTrade() {
+        for (Trade trade : Trade.values()) {
+            AppUser staff = users.findById(new UserId(3)).orElseThrow();
+            staff.practise(new StaffTrade(RUNWAL, trade));
+            users.save(staff);
+            flushAndClear();
+            assertThat(users.findById(new UserId(3)).orElseThrow().tradeIn(RUNWAL)).contains(trade);
+        }
+    }
+
+    @Test
     void signUpIsStoredStepByStep() {
         AppUser user = AppUser.verified(users.nextId(), PhoneNumber.parse("9876543210"), NOW);
         assertThat(user.id().value()).isGreaterThanOrEqualTo(100);

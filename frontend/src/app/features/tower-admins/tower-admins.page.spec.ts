@@ -44,7 +44,7 @@ describe('tower admins page', () => {
     // staff who are also residents show once; those who already manage the tower not at all
     http.expectOne((r) => r.params.get('role') === 'STAFF').flush([{ id: 8, name: 'Asha Patil' }, radiant.user]);
     f.detectChanges();
-    expect([...el.querySelectorAll('.name')].map((n) => n.textContent!.trim().replace('tag.TOWER_ADMIN', ''))).toEqual(['Radiant Operations', 'Asha Patil']);
+    expect([...el.querySelectorAll('.name')].map((n) => n.textContent!.replace('tag.TOWER_ADMIN', '').trim())).toEqual(['Radiant Operations', 'Asha Patil']);
 
     press('towerAdmins.choose');
     http.expectNone((r) => r.method === 'POST');

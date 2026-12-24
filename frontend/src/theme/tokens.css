@@ -27,6 +27,9 @@
   --color-tag-yellow: oklch(90% 0.13 95);
   --color-tag-pink: oklch(87% 0.07 350);
   --color-tag-slate: oklch(84% 0.03 265);
+  --color-tag-peach: oklch(86% 0.08 55);
+  --color-tag-lavender: oklch(80% 0.09 295);
+  --color-tag-green: oklch(85% 0.10 140);
   --color-success: oklch(50% 0.12 150);
   --color-paper: oklch(94.5% 0.010 76);
   --color-paper-2: oklch(91.8% 0.013 74);

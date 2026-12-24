@@ -205,7 +205,8 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
 - Committee tags (`identity`): a resident can be labelled CHAIRMAN, SECRETARY, TREASURER or COMMITTEE_MEMBER by the society
   admin (`PUT /identity/societies/{id}/users/{userId}/committee`, `/committee` screen on Seva). A label, not a `Role`: it
   gives no permission and is not in the token. The screen finds residents with `pg_trgm` (`<%`, misspelt names too). It comes with the names API; `app-person-tags` shows it beside names.
-- Staff tags (`identity`): each staff member can have one trade, PLUMBER, ELECTRICIAN, HOUSEKEEPING or SECURITY (`PUT
+- Staff tags (`identity`): each staff member can have one trade, PLUMBER, ELECTRICIAN, HOUSEKEEPING, TOWER_SECURITY_DAY,
+  TOWER_SECURITY_NIGHT, COMMON_AREA_SECURITY or GARDENER (`PUT
   .../users/{userId}/trade`, same screen), also only a label: which complaints they get is `core`'s auto-assignment setting.
   The "Society admin" and "Tower admin" tags come from the roles themselves. The society admin chooses tower admins at `/tower-admins`
   (the role, not a label).

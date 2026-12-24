@@ -274,7 +274,10 @@
     "PLUMBER": "प्लंबर",
     "ELECTRICIAN": "इलेक्ट्रिशियन",
     "HOUSEKEEPING": "हाउसकीपिंग",
-    "SECURITY": "सुरक्षा"
+    "TOWER_SECURITY_DAY": "टॉवर सुरक्षा (दिवस)",
+    "TOWER_SECURITY_NIGHT": "टॉवर सुरक्षा (रात्र)",
+    "COMMON_AREA_SECURITY": "सामायिक जागा सुरक्षा",
+    "GARDENER": "माळी"
   },
   "committee": {
     "title": "टॅग",

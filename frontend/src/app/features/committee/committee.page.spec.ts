@@ -58,11 +58,11 @@ describe('committee page', () => {
 
     [...el.querySelectorAll<HTMLButtonElement>('.person')].at(-1)!.click();
     f.detectChanges();
-    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('tag.SECURITY'))!.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('tag.TOWER_SECURITY_NIGHT'))!.click();
     const trade = http.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/users/9/trade'));
-    expect(trade.request.body).toEqual({ trade: 'SECURITY' });
-    trade.flush({ id: 9, name: 'Anil More', trade: 'SECURITY' });
+    expect(trade.request.body).toEqual({ trade: 'TOWER_SECURITY_NIGHT' });
+    trade.flush({ id: 9, name: 'Anil More', trade: 'TOWER_SECURITY_NIGHT' });
     f.detectChanges();
-    expect([...el.querySelectorAll('.tag')].map((n) => n.getAttribute('data-tag'))).toContain('SECURITY');
+    expect([...el.querySelectorAll('.tag')].map((n) => n.getAttribute('data-tag'))).toContain('TOWER_SECURITY_NIGHT');
   });
 });

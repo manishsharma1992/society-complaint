@@ -131,7 +131,10 @@
     "PLUMBER": "प्लंबर",
     "ELECTRICIAN": "इलेक्ट्रीशियन",
     "HOUSEKEEPING": "हाउसकीपिंग",
-    "SECURITY": "सुरक्षा"
+    "TOWER_SECURITY_DAY": "टावर सुरक्षा (दिन)",
+    "TOWER_SECURITY_NIGHT": "टावर सुरक्षा (रात)",
+    "COMMON_AREA_SECURITY": "साझा क्षेत्र सुरक्षा",
+    "GARDENER": "माली"
   },
   "register": {
     "welcome": "स्वागत है। बताइए आप कौन हैं और किस फ़्लैट में रहते हैं; सोसाइटी जाँचकर मंज़ूरी देगी, आमतौर पर एक दिन में।",

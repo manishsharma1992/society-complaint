@@ -8,7 +8,13 @@ public enum Trade {
     PLUMBER,
     ELECTRICIAN,
     HOUSEKEEPING,
-    SECURITY;
+    /** Guards one tower, on the day shift. */
+    TOWER_SECURITY_DAY,
+    /** Guards one tower, on the night shift. */
+    TOWER_SECURITY_NIGHT,
+    COMMON_AREA_SECURITY,
+    /** Looks after the common area garden. */
+    GARDENER;
 
     public static Trade from(String name) {
         return Arrays.stream(values())

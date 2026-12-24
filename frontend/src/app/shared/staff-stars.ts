@@ -7,9 +7,10 @@ import { StaffRatings } from '../core/staff-ratings';
   selector: 'app-staff-stars',
   imports: [TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<ng-container *transloco="let t">@if (rating(); as r) { <span class="stars"><span aria-hidden="true">★ {{ average() }} ({{ r.ratings }})</span><span class="visually-hidden">{{ t('rating.average', { stars: average(), count: r.ratings }) }}</span></span> }</ng-container>`,
+  template: `<ng-container *transloco="let t">@if (rating(); as r) {&ngsp;<span class="stars"><span aria-hidden="true">★ {{ average() }} ({{ r.ratings }})</span><span class="visually-hidden">{{ t('rating.average', { stars: average(), count: r.ratings }) }}</span></span> }</ng-container>`,
   styles: `
-    .stars { display: inline-block; margin-inline-start: var(--space-xs); font: 500 var(--text-sm)/1.5 var(--font-body); letter-spacing: normal; vertical-align: middle; white-space: nowrap; color: var(--color-ink-2); }
+    :host { word-spacing: var(--space-2xs); }
+    .stars { display: inline-block; word-spacing: normal; font: 500 var(--text-sm)/1.5 var(--font-body); letter-spacing: normal; vertical-align: middle; white-space: nowrap; color: var(--color-ink-2); }
   `,
 })
 export class StaffStars {

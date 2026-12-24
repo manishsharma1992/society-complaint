@@ -445,7 +445,7 @@ class IdentityServicesTest {
                 .isInstanceOf(InvalidIdentityException.class);
         assertThat(roles.setTrade(new SetTradeCommand(1, 8, null)).orElseThrow().trade()).isNull();
 
-        roles.setTrade(new SetTradeCommand(1, 8, "SECURITY"));
+        roles.setTrade(new SetTradeCommand(1, 8, "GARDENER"));
         roles.revoke(new RevokeRoleCommand(1, 8, "STAFF", null));
         assertThat(users.findById(new UserId(8)).orElseThrow().staffTrade()).isEmpty();
     }

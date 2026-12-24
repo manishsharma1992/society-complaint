@@ -54,7 +54,8 @@ const MAX_RESIDENTS = 2;
                   <div class="member">
                     <div class="who">
                       <p class="name">{{ names()[member.userId] ?? '…' }}</p>
-                      <p class="about">{{ t('signups.' + member.type) }}<app-person-tags [userId]="member.userId" /></p>
+                      <p class="about">{{ t('signups.' + member.type) }}</p>
+                      <app-person-tags class="tags" [userId]="member.userId" />
                     </div>
                     <button type="button" class="trash" [disabled]="busy()" (click)="ask(flat, member)" [attr.aria-expanded]="confirming(flat, member)"
                             [attr.aria-label]="t('residents.removeName', { name: names()[member.userId] ?? '' })">
@@ -111,7 +112,9 @@ const MAX_RESIDENTS = 2;
     .member + .member { border-top: var(--rule-hair) solid var(--color-rule); }
     .name { overflow-wrap: anywhere; line-height: 1.35; }
     .about { font-size: var(--text-sm); color: var(--color-ink-2); }
+    .tags { display: block; line-height: 1.5; }
     .trash {
+      align-self: start;
       width: 44px;
       height: 44px;
       display: grid;

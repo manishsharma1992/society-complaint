@@ -131,7 +131,10 @@
     "PLUMBER": "Plumber",
     "ELECTRICIAN": "Electrician",
     "HOUSEKEEPING": "Housekeeping",
-    "SECURITY": "Security"
+    "TOWER_SECURITY_DAY": "Tower security (day)",
+    "TOWER_SECURITY_NIGHT": "Tower security (night)",
+    "COMMON_AREA_SECURITY": "Common area security",
+    "GARDENER": "Gardener"
   },
   "register": {
     "welcome": "Welcome. Tell us who you are and which flat you live in; the society checks and approves it, usually within a day.",
