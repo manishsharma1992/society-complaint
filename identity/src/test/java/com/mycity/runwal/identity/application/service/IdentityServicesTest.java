@@ -3,6 +3,7 @@ package com.mycity.runwal.identity.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.mycity.runwal.identity.application.query.UserNameView;
 import com.mycity.runwal.identity.application.command.SetTradeCommand;
 import com.mycity.runwal.identity.application.command.SetCommitteeTitleCommand;
 import com.mycity.runwal.identity.application.command.ApproveFromPhoneCommand;
@@ -414,6 +415,18 @@ class IdentityServicesTest {
         roles.setCommitteeTitle(new SetCommitteeTitleCommand(1, 7, "TREASURER"));
         registrations.movedOut(RUNWAL, new UserId(7), new UserId(1));
         assertThat(users.findById(new UserId(7)).orElseThrow().committeeSeat()).isEmpty();
+    }
+
+    @Test
+    void theAdminTagsFollowTheRoles() {
+        addUser(8, "9000000008", UserStatus.ACTIVE, false, RoleAssignment.societyWide(Role.STAFF, RUNWAL));
+        asAdmin();
+        roles.grant(new GrantRoleCommand(1, 8, "TOWER_ADMIN", 7L));
+        assertThat(UserNameView.of(users.findById(new UserId(8)).orElseThrow(), RUNWAL))
+                .returns(true, UserNameView::towerAdmin).returns(false, UserNameView::societyAdmin);
+
+        roles.revoke(new RevokeRoleCommand(1, 8, "TOWER_ADMIN", 7L));
+        assertThat(UserNameView.of(users.findById(new UserId(8)).orElseThrow(), RUNWAL).towerAdmin()).isFalse();
     }
 
     @Test

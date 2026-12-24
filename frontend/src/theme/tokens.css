@@ -17,6 +17,7 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --color-error: oklch(52% 0.19 27);
   --color-tag-admin: oklch(40% 0.10 150);
+  --color-tag-tower: oklch(42% 0.13 10);
   --color-tag-chairman: oklch(42% 0.15 300);
   --color-tag-secretary: oklch(42% 0.12 250);
   --color-tag-treasurer: oklch(44% 0.10 55);

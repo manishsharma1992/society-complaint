@@ -24,7 +24,7 @@ describe('committee page', () => {
     const f = TestBed.createComponent(CommitteePage);
     f.detectChanges();
     http.expectOne((r) => r.url.endsWith('/societies/1/committee')).flush([{ id: 7, name: 'Asha Patil', committeeTitle: 'SECRETARY' }]);
-    http.expectOne((r) => r.params.get('role') === 'STAFF').flush([{ id: 3, name: 'Suresh Pawar', trade: 'PLUMBER' }, { id: 9, name: 'Anil More', trade: null }]);
+    http.expectOne((r) => r.params.get('role') === 'STAFF').flush([{ id: 3, name: 'Suresh Pawar', trade: 'PLUMBER' }, { id: 9, name: 'Anil More', trade: null, towerAdmin: true }]);
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Asha Patil');
@@ -54,6 +54,7 @@ describe('committee page', () => {
     f.detectChanges();
     expect([...el.querySelectorAll('.name')].map((n) => n.textContent)).toEqual(['Rohan Shah', 'Asha Patil', 'Suresh Pawar', 'Anil More']);
     expect(el.textContent).toContain('tag.PLUMBER');
+    expect(el.textContent).toContain('tag.TOWER_ADMIN');
 
     [...el.querySelectorAll<HTMLButtonElement>('.person')].at(-1)!.click();
     f.detectChanges();

@@ -9,7 +9,7 @@ export type CommitteeTitle = (typeof COMMITTEE_TITLES)[number];
 export const TRADES = ['PLUMBER', 'ELECTRICIAN', 'HOUSEKEEPING', 'SECURITY'] as const;
 export type Trade = (typeof TRADES)[number];
 /** Labels beside a name: they permit nothing. */
-export type Tag = 'SOCIETY_ADMIN' | CommitteeTitle | Trade;
+export type Tag = 'SOCIETY_ADMIN' | 'TOWER_ADMIN' | CommitteeTitle | Trade;
 
 export interface Person {
   id: number;
@@ -19,9 +19,10 @@ export interface Person {
   /** what a staff member does: only a label */
   trade?: Trade | null;
   societyAdmin?: boolean;
+  towerAdmin?: boolean;
 }
 
-const tagsOf = (p: Person): Tag[] => [p.societyAdmin ? 'SOCIETY_ADMIN' : null, p.committeeTitle, p.trade].filter((tag): tag is Tag => !!tag);
+const tagsOf = (p: Person): Tag[] => [p.societyAdmin ? 'SOCIETY_ADMIN' : null, p.towerAdmin ? 'TOWER_ADMIN' : null, p.committeeTitle, p.trade].filter((tag): tag is Tag => !!tag);
 
 /** Names of the people on complaints and comments (names only; phone numbers are never shared). */
 @Injectable({ providedIn: 'root' })

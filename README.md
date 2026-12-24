@@ -33,9 +33,8 @@ A plain-language guide for committee members (which demo login to use for what) 
 
 ## Demo logins
 
-Login is **phone number + one-time code (OTP)**. Until WhatsApp login codes are switched on (after Meta business verification), use these placeholder
-numbers. They never receive an SMS; they accept the **demo code** set as `OTP_DEMO_CODE` on each server (ask Manish).
-The same four numbers exist on both sites, but each site has its own accounts and its own demo code.
+**Removed from both live sites** (Seva 2026-12-18, the feed 2026-12-24). The seed still creates these four accounts in a new
+database, for local use: they never receive a message and accept the 6-digit code set as `OTP_DEMO_CODE`.
 
 | Phone number | Name in the app | Role | What they can do |
 |---|---|---|---|
@@ -47,7 +46,7 @@ The same four numbers exist on both sites, but each site has its own accounts an
 Any other (real) number can sign up too: its code is written to the server log until SMS works
 (`journalctl -u complaint-service | grep "OTP for"` on the server), and the society admin approves it.
 
-Before going live: delete the demo users and remove `OTP_DEMO_CODE` from both servers.
+A new live site: delete the demo users and never set `OTP_DEMO_CODE` there.
 
 ## Logging in (API)
 

@@ -29,7 +29,7 @@ class UserDirectoryControllerTest {
     @Test
     void namesForIds() throws Exception {
         given(directory.names(new UserNamesQuery(1, List.of(4L, 3L))))
-                .willReturn(List.of(new UserNameView(4, "Meera", null, null, false), new UserNameView(3, "Suresh", null, null, false)));
+                .willReturn(List.of(new UserNameView(4, "Meera", null, null, false, false), new UserNameView(3, "Suresh", null, null, false, false)));
 
         mockMvc.perform(get("/identity/societies/1/users").param("ids", "4,3"))
                 .andExpect(status().isOk())
@@ -39,7 +39,7 @@ class UserDirectoryControllerTest {
 
     @Test
     void staffList() throws Exception {
-        given(directory.withRole(new UsersWithRoleQuery(1, "STAFF", null))).willReturn(List.of(new UserNameView(3, "Suresh", null, null, false)));
+        given(directory.withRole(new UsersWithRoleQuery(1, "STAFF", null))).willReturn(List.of(new UserNameView(3, "Suresh", null, null, false, false)));
 
         mockMvc.perform(get("/identity/societies/1/users").param("role", "STAFF"))
                 .andExpect(status().isOk())
@@ -49,7 +49,7 @@ class UserDirectoryControllerTest {
     @Test
     void residentsByName() throws Exception {
         given(directory.withRole(new UsersWithRoleQuery(1, "RESIDENT", "mee")))
-                .willReturn(List.of(new UserNameView(4, "Meera", null, null, false)));
+                .willReturn(List.of(new UserNameView(4, "Meera", null, null, false, false)));
 
         mockMvc.perform(get("/identity/societies/1/users").param("role", "RESIDENT").param("name", "mee"))
                 .andExpect(status().isOk())

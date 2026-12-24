@@ -87,7 +87,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
   short-lived presigned URLs. Bucket credentials come from environment variables, like the DB credentials.
 - Login: phone number + OTP (identity module). Codes by WhatsApp once Meta has verified the business (no SMS: DLT
   needs a registered business, which this personal effort avoids); until then codes
-  go to the server log, and the placeholder demo numbers 9000000001-4 accept OTP_DEMO_CODE. AUTH_SECRET (env only)
+  go to the server log, and the seeded demo numbers 9000000001-4 accept OTP_DEMO_CODE (local use only; removed from both live sites). AUTH_SECRET (env only)
   signs login tokens and hashes OTP codes.
   The feed logs in the other way round: the person sends a code to the feed's WhatsApp number
   (`POST /identity/login/whatsapp`, then `POST /identity/login/whatsapp/status` with `{requestId}`); no OTP is sent.
@@ -207,7 +207,7 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
   gives no permission and is not in the token. The screen finds residents with `pg_trgm` (`<%`, misspelt names too). It comes with the names API; `app-person-tags` shows it beside names.
 - Staff tags (`identity`): each staff member can have one trade, PLUMBER, ELECTRICIAN, HOUSEKEEPING or SECURITY (`PUT
   .../users/{userId}/trade`, same screen), also only a label: which complaints they get is `core`'s auto-assignment setting.
-  The "Society admin" tag comes from the role itself.
+  The "Society admin" and "Tower admin" tags come from the roles themselves.
 - Complaint scope: FLAT or COMMON_AREA (common-area complaints have no flatId). People raise only where they live: a flat
   complaint needs a link to that flat, a common-area one the RESIDENT role; staff and hired managers cannot raise.
 - Complaint lifecycle (inside the Complaint aggregate): OPEN -> ASSIGNED -> IN_PROGRESS -> RESOLVED -> CLOSED, or REJECTED. Invalid transitions throw a domain exception. Every transition is recorded in status history and raises a domain event.
@@ -293,8 +293,8 @@ lifecycle, and the web app for residents, staff and admins in three languages. A
 and `/mr/` for search engines; both domains are verified in Google Search Console (DNS TXT records) with their sitemaps submitted (2026-11-22).
 
 ## Next step
-1. Before real residents: WhatsApp login codes (after Meta business verification); remove the demo users and `OTP_DEMO_CODE`;
-   delete the SMOKE TEST complaints; take down the example feed posts (`deploy/demo-feed.sh remove`); have the
+1. Before real residents: WhatsApp login codes (after Meta business verification);
+   delete the SMOKE TEST complaints; have the
    Hindi and Marathi texts reviewed by native speakers; rotate the feed's Neon password (it was the shared one).
 2. Seva's server has 1 GB; watch its memory as use grows. Split contexts into services only when needed.
 3. WhatsApp (`notification`, design in `docs/superpowers/specs/2026-12-04-whatsapp-notifications-design.md`): built;
