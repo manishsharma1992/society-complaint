@@ -12,7 +12,9 @@ import com.mycity.runwal.complaint.domain.model.complaint.ComplaintLocation;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintPhoto;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintRepository;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintStatus;
+import com.mycity.runwal.complaint.domain.model.complaint.ComplaintRating;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintTitle;
+import com.mycity.runwal.complaint.domain.model.complaint.StaffRating;
 import com.mycity.runwal.complaint.domain.model.complaint.StatusChangeSnapshot;
 import com.mycity.runwal.complaint.domain.service.SlaPolicy;
 import com.mycity.runwal.shared.id.FlatId;
@@ -160,6 +162,27 @@ class ComplaintPersistenceTest {
         assertThat(complaints.findAssignedRaisedBetween(SOCIETY, null, NOW.plusSeconds(1), NOW.plusSeconds(10), 0, 10))
                 .isEmpty();
         assertThat(complaints.findAssignedRaisedBetween(SOCIETY, null, NOW, NOW.plusSeconds(60), 0, 1)).hasSize(1);
+    }
+
+    @Test
+    void storesRatingsAndAveragesThemPerStaffMember() {
+        for (int stars : new int[] {5, 2}) {
+            Complaint resolved = raise(ComplaintLocation.commonArea(new TowerId(3)), NOW);
+            resolved.assignTo(STAFF, ADMIN, NOW);
+            resolved.startWork(STAFF, NOW);
+            resolved.resolve(STAFF, NOW, "Done");
+            complaints.save(resolved);
+            flushAndClear();
+            Complaint loaded = complaints.findById(SOCIETY, resolved.id()).orElseThrow();
+            loaded.rate(stars, "As it was", NOW);
+            complaints.save(loaded);
+            flushAndClear();
+            assertThat(complaints.findById(SOCIETY, resolved.id()).orElseThrow().rating())
+                    .contains(new ComplaintRating(stars, "As it was", NOW));
+        }
+
+        assertThat(complaints.averageRatings(SOCIETY)).containsExactly(new StaffRating(STAFF, 3.5, 2));
+        assertThat(complaints.averageRatings(new SocietyId(2))).isEmpty();
     }
 
     @Test

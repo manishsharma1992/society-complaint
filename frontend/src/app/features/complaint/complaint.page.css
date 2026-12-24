@@ -139,6 +139,9 @@ h2 { font-size: var(--text-lg); font-weight: var(--serif-small); margin-bottom: 
   .photos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
+.assignee { color: var(--color-ink-2); }
+.assignee strong { font-weight: 500; color: var(--color-ink); }
+
 /* an open complaint waiting for a free staff member (automatic assignment) */
 .waiting {
   margin: var(--space-md) 0 0;

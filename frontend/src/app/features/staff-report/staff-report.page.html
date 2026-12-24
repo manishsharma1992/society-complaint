@@ -108,7 +108,7 @@
             <li class="card stock">
               <div class="who">
                 <span class="dot" [class.on]="row.onDuty" [attr.aria-label]="row.onDuty ? t('report.onDutyNow') : null"></span>
-                <h3>{{ nameOf(row) }}<app-person-tags [userId]="row.staffId" /></h3>
+                <h3>{{ nameOf(row) }}<app-person-tags [userId]="row.staffId" /><app-staff-stars [userId]="row.staffId" /></h3>
               </div>
               <dl>
                 <div><dt>{{ t('report.col.assigned') }}</dt><dd class="num">{{ row.perf.assigned }}</dd></div>
@@ -116,6 +116,7 @@
                 <div><dt>{{ t('report.col.sla') }}</dt><dd class="num">{{ percent(slaOf(row)) }}</dd></div>
                 <div><dt>{{ t('report.col.toStart') }}</dt><dd class="num">{{ duration(row.perf.medianMinutesToStart) }}</dd></div>
                 <div><dt>{{ t('report.col.toResolve') }}</dt><dd class="num">{{ duration(row.perf.medianMinutesToResolve) }}</dd></div>
+                <div><dt>{{ t('report.col.rating') }}</dt><dd class="num">{{ stars(row) }}</dd></div>
                 <div><dt>{{ t('report.col.open') }}</dt><dd class="num">{{ row.perf.openNow }}</dd></div>
                 <div><dt>{{ t('report.col.overdue') }}</dt><dd class="num" [class.alert]="row.perf.overdueNow > 0">{{ row.perf.overdueNow }}</dd></div>
                 <div><dt>{{ t('report.col.hours') }}</dt><dd class="num">{{ hours(row.minutesWorked) }}</dd></div>
@@ -138,6 +139,7 @@
                 }
                 <th scope="col">{{ t('report.col.toStart') }}</th>
                 <th scope="col" [attr.aria-sort]="ariaSort('toResolve')"><button type="button" (click)="sortBy('toResolve')">{{ t('report.col.toResolve') }}</button></th>
+                <th scope="col">{{ t('report.col.rating') }}</th>
                 <th scope="col">{{ t('report.col.open') }}</th>
                 <th scope="col" [attr.aria-sort]="ariaSort('overdue')"><button type="button" (click)="sortBy('overdue')">{{ t('report.col.overdue') }}</button></th>
                 <th scope="col" [attr.aria-sort]="ariaSort('hours')"><button type="button" (click)="sortBy('hours')">{{ t('report.col.hours') }}</button></th>
@@ -155,6 +157,7 @@
                   <td class="num">{{ percent(slaOf(row)) }}</td>
                   <td class="num">{{ duration(row.perf.medianMinutesToStart) }}</td>
                   <td class="num">{{ duration(row.perf.medianMinutesToResolve) }}</td>
+                  <td class="num">{{ stars(row) }}</td>
                   <td class="num">{{ row.perf.openNow }}</td>
                   <td class="num" [class.alert]="row.perf.overdueNow > 0">{{ row.perf.overdueNow }}</td>
                   <td class="num">{{ hours(row.minutesWorked) }}</td>

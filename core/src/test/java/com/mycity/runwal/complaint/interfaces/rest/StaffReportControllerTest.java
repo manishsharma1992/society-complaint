@@ -36,7 +36,7 @@ class StaffReportControllerTest {
     @Test
     void reportsPerStaffMemberUnderTheComplaintPrefix() throws Exception {
         given(service.report(new StaffPerformanceQuery(1, FROM, TO, 7L))).willReturn(List.of(
-                new StaffPerformanceView(30, 3, 3, 2, 0, 120L, 1050L, 1, 1, 1)));
+                new StaffPerformanceView(30, 3, 3, 2, 0, 120L, 1050L, 1, 1, 1, 4.5, 12)));
 
         mockMvc.perform(get("/complaint/societies/1/reports/staff")
                         .param("from", FROM.toString()).param("to", TO.toString()).param("towerId", "7"))

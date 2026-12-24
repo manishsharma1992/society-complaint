@@ -16,6 +16,8 @@ import { People, Person } from '../../core/people';
 import { Roles } from '../../core/roles';
 import { ResidencyApi } from '../../core/residency';
 import { SessionStore } from '../../core/session';
+import { StaffStars } from '../../shared/staff-stars';
+import { RateWork } from './rate-work';
 import { PersonTags } from '../../shared/person-tags';
 import { ComplaintCard } from '../../shared/complaint-card';
 
@@ -26,7 +28,7 @@ type NextStep = 'assign' | 'start' | 'resolve' | 'close' | null;
 /** One complaint: its card, photos, what happened to it so far, and the conversation about it. */
 @Component({
   selector: 'app-complaint-page',
-  imports: [TranslocoDirective, NgIcon, HlmButtonImports, HlmSpinnerImports, ComplaintCard, PersonTags],
+  imports: [TranslocoDirective, NgIcon, HlmButtonImports, HlmSpinnerImports, ComplaintCard, PersonTags, StaffStars, RateWork],
   providers: [provideIcons({ lucideChevronLeft, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './complaint.page.html',
@@ -93,6 +95,16 @@ export default class ComplaintPage {
       default:
         return null;
     }
+  });
+  /** Never to the staff member it is about; a mirror of the server's rule. */
+  protected readonly ratingShown = computed(() => {
+    const complaint = this.complaint();
+    return (
+      complaint !== null &&
+      (complaint.status === 'RESOLVED' || complaint.status === 'CLOSED') &&
+      complaint.assignedTo !== this.me()?.id &&
+      (this.raisedIt() || this.manages())
+    );
   });
   /** Whoever works on it (or an admin) says how long it will take, and may change it. */
   protected readonly mayEstimate = computed(() => {

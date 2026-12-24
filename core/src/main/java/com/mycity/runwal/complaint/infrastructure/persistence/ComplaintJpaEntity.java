@@ -74,6 +74,15 @@ class ComplaintJpaEntity {
     @Column(name = "reminded_at")
     Instant remindedAt;
 
+    @Column(name = "rating_stars")
+    Integer ratingStars;
+
+    @Column(name = "rating_comment", length = 500)
+    String ratingComment;
+
+    @Column(name = "rated_at")
+    Instant ratedAt;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "complaint_id", nullable = false)
     @OrderBy("sequenceNo")

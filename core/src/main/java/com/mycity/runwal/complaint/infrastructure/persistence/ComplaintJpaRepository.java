@@ -80,6 +80,21 @@ interface ComplaintJpaRepository extends JpaRepository<ComplaintJpaEntity, Long>
                    and c.estimate is null)""")
     List<ComplaintJpaEntity> findWaiting();
 
+    @Query("""
+            select c.assignedTo as staffId, avg(c.ratingStars) as averageStars, count(c) as ratings
+            from ComplaintJpaEntity c
+            where c.societyId = :societyId and c.assignedTo is not null and c.ratingStars is not null
+            group by c.assignedTo""")
+    List<AverageRating> averageRatings(@Param("societyId") long societyId);
+
+    interface AverageRating {
+        long getStaffId();
+
+        double getAverageStars();
+
+        int getRatings();
+    }
+
     @Query(value = "select nextval('complaint.complaint_id_seq')", nativeQuery = true)
     long nextId();
 }

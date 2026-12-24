@@ -87,6 +87,8 @@ class PdfStaffReportPrinter implements StaffReportPrinter {
                 "resolved", words.number(performance.resolved()),
                 "onTime", words.share(performance.resolvedWithinSla(), performance.resolved()),
                 "timeToFix", words.duration(performance.medianMinutesToResolve()),
+                "rating", performance.averageStars() == null ? NOTHING
+                        : words.number(performance.averageStars()) + " (" + words.number(performance.ratings()) + ")",
                 "assigned", words.number(performance.assigned()),
                 "shifts", words.number(row.hours().shifts()),
                 "hours", words.hours(row.hours().minutes()),

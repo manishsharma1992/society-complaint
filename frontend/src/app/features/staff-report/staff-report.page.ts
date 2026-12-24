@@ -12,6 +12,7 @@ import { ResidencyApi } from '../../core/residency';
 import { Roles } from '../../core/roles';
 import { SessionStore } from '../../core/session';
 import { Shift, ShiftHours, WorkforceApi } from '../../core/workforce';
+import { oneDecimal, StaffStars } from '../../shared/staff-stars';
 import { PersonTags } from '../../shared/person-tags';
 
 export type Preset =
@@ -30,7 +31,7 @@ export interface Row {
 
 const ZERO = (staffId: number): StaffPerformance => ({
   staffId, assigned: 0, started: 0, resolved: 0, rejected: 0, medianMinutesToStart: null,
-  medianMinutesToResolve: null, resolvedWithinSla: 0, openNow: 0, overdueNow: 0,
+  medianMinutesToResolve: null, resolvedWithinSla: 0, openNow: 0, overdueNow: 0, averageStars: null, ratings: 0,
 });
 
 /** [from, to) in local time (the society's time zone) for a preset; custom uses the two dates, both inclusive. */
@@ -77,7 +78,7 @@ export const slaShare = (p: StaffPerformance) => (p.resolved === 0 ? null : p.re
  */
 @Component({
   selector: 'app-staff-report-page',
-  imports: [TranslocoDirective, HlmButtonImports, RouterLink, PersonTags],
+  imports: [TranslocoDirective, HlmButtonImports, RouterLink, PersonTags, StaffStars],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-report.page.html',
   styleUrl: './staff-report.page.css',
@@ -231,6 +232,11 @@ export default class StaffReportPage {
 
   protected nameOf(row: { staffId: number; name?: string }): string {
     return row.name || this.people.names()[row.staffId] || `#${row.staffId}`;
+  }
+
+  /** The average for this period and how many ratings it is from. */
+  protected stars(row: Row): string {
+    return row.perf.averageStars === null ? '—' : `${oneDecimal(row.perf.averageStars)} (${row.perf.ratings})`;
   }
 
   protected sortBy(key: SortKey): void {

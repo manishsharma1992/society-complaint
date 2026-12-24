@@ -7,13 +7,15 @@ package com.mycity.runwal.complaint.application.query;
  *
  * @param medianMinutesToStart   from assignment to "work started", or null if nothing was started
  * @param medianMinutesToResolve from assignment to "resolved", or null if nothing was resolved
+ * @param averageStars           what residents gave for the complaints resolved in the period, or null
+ * @param ratings                how many of those they rated
  * @param resolvedWithinSla      resolved no later than the category's SLA deadline
  */
 public record StaffPerformanceView(long staffId, int assigned, int started, int resolved, int rejected,
                                    Long medianMinutesToStart, Long medianMinutesToResolve, int resolvedWithinSla,
-                                   int openNow, int overdueNow) {
+                                   int openNow, int overdueNow, Double averageStars, int ratings) {
 
     public static StaffPerformanceView nothing(long staffId) {
-        return new StaffPerformanceView(staffId, 0, 0, 0, 0, null, null, 0, 0, 0);
+        return new StaffPerformanceView(staffId, 0, 0, 0, 0, null, null, 0, 0, 0, null, 0);
     }
 }

@@ -44,6 +44,9 @@ public interface ComplaintRepository {
     List<Complaint> findResolvedBetween(SocietyId societyId, TowerId towerId, Instant from, Instant to,
                                         int page, int size);
 
+    /** For each staff member of the society with rated work, the average over all their ratings. */
+    List<StaffRating> averageRatings(SocietyId societyId);
+
     /**
      * What a resident may see, newest first: complaints they raised, complaints about their flats and all
      * common-area complaints of the society. Same optional filters as {@link #findBySociety}.

@@ -29,6 +29,14 @@ interface UploadTicket {
 }
 
 /** One staff member's row of the staff report (complaints raised in the period and assigned to them). */
+export interface WorkRating {
+  /** 1 to 5; null when not rated yet */
+  stars: number | null;
+  comment: string | null;
+  ratedAt: string | null;
+  mayRate: boolean;
+}
+
 export interface StaffPerformance {
   staffId: number;
   assigned: number;
@@ -40,6 +48,9 @@ export interface StaffPerformance {
   resolvedWithinSla: number;
   openNow: number;
   overdueNow: number;
+  /** residents' average for the complaints resolved in the period; null without any */
+  averageStars: number | null;
+  ratings: number;
 }
 
 /** Automatic assignment; `staff` lists who handles which categories and is empty for non-admins. */
@@ -124,6 +135,15 @@ export class ComplaintsApi {
   /** How long it will take; the resident is told. */
   giveEstimate(id: number, estimate: Estimate): Observable<Complaint> {
     return this.http.post<Complaint>(`${BASE}/complaints/${id}/estimate`, { estimate });
+  }
+
+  /** What the person who raised it thought of the work; refused to staff and other residents. */
+  rating(id: number): Observable<WorkRating> {
+    return this.http.get<WorkRating>(`${BASE}/complaints/${id}/rating`);
+  }
+
+  rate(id: number, stars: number, comment: string | null): Observable<WorkRating> {
+    return this.http.put<WorkRating>(`${BASE}/complaints/${id}/rating`, { stars, comment });
   }
 
   /** The person who raised it confirms the fix. */

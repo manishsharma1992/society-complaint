@@ -25,7 +25,7 @@ class PdfStaffReportPrinterTest {
                 LocalDate.of(2026, month, 1), LocalDate.of(2026, month, 1).plusMonths(1).minusDays(1))).toList();
         List<PrintedStaffReportView.RowView> rows = IntStream.range(0, staff).mapToObj(i -> new PrintedStaffReportView.RowView(
                 i == 0 ? "सुनीता <Deshpande> & क्षितिज" : "Suresh Pawar " + i, i % 2 == 0 ? "PLUMBER" : null,
-                new HoursWorkedView(52, 24_630), new StaffPerformanceView(30 + i, 70, 66, 61, 1, 25L, 200L, 56, 3, 1),
+                new HoursWorkedView(52, 24_630), new StaffPerformanceView(30 + i, 70, 66, 61, 1, 25L, 200L, 56, 3, 1, 4.5, 12),
                 IntStream.range(0, 12).mapToObj(m -> new PrintedStaffReportView.PartResultView(m == 11 ? 0 : 2_190, m % 6)).toList()))
                 .toList();
         return new PrintedStaffReportView("Runwal MyCity", "B2 Radiant", LocalDate.of(2026, 1, 1),
@@ -46,7 +46,7 @@ class PdfStaffReportPrinterTest {
             byte[] pdf = printer.print(year(language, language.equals("en") ? 40 : 3));
             Files.write(Path.of("target", "staff-report-" + language + ".pdf"), pdf); // to look at
             try (PDDocument document = Loader.loadPDF(pdf)) {
-                assertThat(new PDFTextStripper().getText(document)).contains("Suresh Pawar 2", "B2 Radiant", "410.5");
+                assertThat(new PDFTextStripper().getText(document)).contains("Suresh Pawar 2", "B2 Radiant", "410.5", "4.5 (12)");
                 assertThat(document.getNumberOfPages()).isGreaterThan(language.equals("en") ? 2 : 0);
             }
         }

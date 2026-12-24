@@ -181,7 +181,8 @@
     "translate": "Translate into English",
     "showOriginal": "Show original",
     "translateFailed": "Translation is not available right now. Please try again later.",
-    "onHold": "On hold for {{time}}. Expected by {{by}}."
+    "onHold": "On hold for {{time}}. Expected by {{by}}.",
+    "assignedTo": "Handled by"
   },
   "estimate": {
     "title": "How long will it take?",
@@ -380,14 +381,15 @@
       "open": "Open now",
       "overdue": "Overdue now",
       "hours": "Shift hours",
-      "perShift": "Fixed per 8 h"
+      "perShift": "Fixed per 8 h",
+      "rating": "Stars (of 5)"
     },
     "unit": {
       "d": "{{n}} d",
       "h": "{{n}} h",
       "min": "{{n}} min"
     },
-    "footnote": "Resolved complaints count on the day they were resolved. Times are medians from assignment. \"On time\" is the share of fixed complaints resolved within their SLA. Shift hours cover the whole society; a shift counts for at most 16 hours.",
+    "footnote": "Resolved complaints count on the day they were resolved. Times are medians from assignment. \"On time\" is the share of fixed complaints resolved within their SLA. Shift hours cover the whole society; a shift counts for at most 16 hours. Stars are what residents gave for the complaints resolved in the period.",
     "reviewShifts": "Review shifts",
     "pdf": "Download PDF",
     "pdfBusy": "Making the PDF…",
@@ -575,5 +577,23 @@
     "cancel": "Cancel",
     "confirmAdd": "Make {{name}} a tower admin of {{tower}}?",
     "confirmRemove": "{{name}} will no longer manage {{tower}}. They stay in the society."
+  },
+  "rating": {
+    "average": "rated {{stars}} out of 5 stars, from {{count}} ratings",
+    "question": "How well was this done?",
+    "word": {
+      "1": "very poor",
+      "2": "poor",
+      "3": "fair",
+      "4": "good",
+      "5": "excellent"
+    },
+    "commentLabel": "Anything to add? (optional)",
+    "whoSees": "The staff member sees only their average, not your rating. The society admin and tower admins see your stars and comment. You can change them for 7 days.",
+    "save": "Send rating",
+    "yours": "Your rating",
+    "theirs": "The resident’s rating",
+    "outOf": "{{stars}} out of 5",
+    "change": "Change rating"
   }
 }

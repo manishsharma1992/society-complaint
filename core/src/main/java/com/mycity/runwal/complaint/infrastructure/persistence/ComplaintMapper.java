@@ -6,6 +6,7 @@ import com.mycity.runwal.complaint.domain.model.complaint.ComplaintComment;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintId;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintLocation;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintPhoto;
+import com.mycity.runwal.complaint.domain.model.complaint.ComplaintRating;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintTitle;
 import com.mycity.runwal.complaint.domain.model.complaint.GivenEstimate;
 import com.mycity.runwal.complaint.domain.model.complaint.StatusChangeSnapshot;
@@ -45,6 +46,9 @@ final class ComplaintMapper {
         entity.estimate = complaint.estimate().map(GivenEstimate::estimate).orElse(null);
         entity.estimatedAt = complaint.estimate().map(GivenEstimate::givenAt).orElse(null);
         entity.remindedAt = complaint.remindedAt().orElse(null);
+        entity.ratingStars = complaint.rating().map(ComplaintRating::stars).orElse(null);
+        entity.ratingComment = complaint.rating().map(ComplaintRating::comment).orElse(null);
+        entity.ratedAt = complaint.rating().map(ComplaintRating::ratedAt).orElse(null);
         List<StatusChangeSnapshot> history = complaint.history();
         for (StatusChangeSnapshot change : history.subList(entity.history.size(), history.size())) {
             entity.history.add(toEntity(change));
@@ -78,7 +82,9 @@ final class ComplaintMapper {
                 entity.photos.stream().map(ComplaintMapper::toPhoto).toList(),
                 entity.comments.stream().map(ComplaintMapper::toComment).toList(),
                 entity.estimate == null ? null : new GivenEstimate(entity.estimate, entity.estimatedAt),
-                entity.remindedAt);
+                entity.remindedAt,
+                entity.ratingStars == null ? null
+                        : new ComplaintRating(entity.ratingStars, entity.ratingComment, entity.ratedAt));
     }
 
     private static ComplaintStatusChangeJpaEntity toEntity(StatusChangeSnapshot change) {

@@ -58,6 +58,7 @@ public class Complaint extends AbstractAggregateRoot {
     private UserId assignedTo;
     private GivenEstimate estimate;
     private Instant remindedAt;
+    private ComplaintRating rating;
 
     private Complaint(ComplaintId id, SocietyId societyId, ComplaintLocation location, ComplaintCategoryId categoryId,
                       ComplaintTitle title, String description, UserId raisedBy, Instant raisedAt, Instant dueAt,
@@ -105,13 +106,14 @@ public class Complaint extends AbstractAggregateRoot {
                                          UserId raisedBy, Instant raisedAt, Instant dueAt, ComplaintStatus status,
                                          UserId assignedTo, List<StatusChangeSnapshot> history,
                                          List<ComplaintPhoto> photos, List<ComplaintComment> comments,
-                                         GivenEstimate estimate, Instant remindedAt) {
+                                         GivenEstimate estimate, Instant remindedAt, ComplaintRating rating) {
         List<StatusChange> entries = new ArrayList<>(history.stream().map(StatusChange::from).toList());
         Complaint complaint = new Complaint(id, societyId, location, categoryId, title, description,
                 raisedBy, raisedAt, dueAt, status, assignedTo, entries, new ArrayList<>(photos),
                 new ArrayList<>(comments));
         complaint.estimate = estimate;
         complaint.remindedAt = remindedAt;
+        complaint.rating = rating;
         return complaint;
     }
 
@@ -184,6 +186,21 @@ public class Complaint extends AbstractAggregateRoot {
         }
         moveTo(ComplaintStatus.REJECTED, rejectedBy, at, reason.strip());
         recordEvent(new ComplaintRejected(id, societyId, rejectedBy, reason.strip(), at));
+    }
+
+    /** The resident says how well the work was done; for a while they may change their mind. */
+    public void rate(int stars, String comment, Instant at) {
+        if (!canBeRatedAt(at)) {
+            throw new InvalidComplaintException(rating == null
+                    ? "Only a resolved complaint can be rated, not one that is " + status
+                    : "A rating can be changed for " + ComplaintRating.CHANGEABLE_FOR.toDays() + " days");
+        }
+        rating = new ComplaintRating(stars, comment, rating == null ? at : rating.ratedAt());
+    }
+
+    public boolean canBeRatedAt(Instant now) {
+        return (status == ComplaintStatus.RESOLVED || status == ComplaintStatus.CLOSED)
+                && (rating == null || rating.changeableAt(now));
     }
 
     /**
@@ -328,6 +345,10 @@ public class Complaint extends AbstractAggregateRoot {
 
     public Optional<Instant> remindedAt() {
         return Optional.ofNullable(remindedAt);
+    }
+
+    public Optional<ComplaintRating> rating() {
+        return Optional.ofNullable(rating);
     }
 
     /** The status history, oldest first. */

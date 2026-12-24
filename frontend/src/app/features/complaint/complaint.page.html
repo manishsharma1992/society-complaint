@@ -44,6 +44,10 @@
               <p class="waiting" role="status">{{ t('detail.onHold', { time: t('estimate.' + c.estimate), by: when(c.expectedBy) }) }}</p>
             }
 
+            @if (c.assignedTo; as staffId) {
+              <p class="assignee">{{ t('detail.assignedTo') }} <strong>{{ t(who(staffId).key, { name: who(staffId).name }) }}</strong><app-person-tags [userId]="staffId" /><app-staff-stars [userId]="staffId" /></p>
+            }
+
             @if (c.description) {
               <p class="description" [attr.lang]="translated()?.language">{{ c.description }}</p>
             }
@@ -92,7 +96,7 @@
                         <div class="choices" role="radiogroup" [attr.aria-labelledby]="'act-title'">
                           @for (person of staff(); track person.id) {
                             <button type="button" role="radio" class="choice press" [attr.aria-checked]="chosenStaff() === person.id" (click)="chosenStaff.set(person.id)">
-                              {{ person.name }}<app-person-tags [userId]="person.id" />
+                              {{ person.name }}<app-person-tags [userId]="person.id" /><app-staff-stars [userId]="person.id" />
                             </button>
                           }
                         </div>
@@ -140,6 +144,10 @@
                   <p class="error" role="alert">{{ t('act.failed') }}</p>
                 }
               </section>
+            }
+
+            @if (ratingShown()) {
+              <app-rate-work [complaintId]="c.id" [mine]="raisedIt()" />
             }
 
             @if (c.photos.length) {

@@ -45,11 +45,12 @@ class StaffReportController {
 
     record StaffPerformanceResponse(long staffId, int assigned, int started, int resolved, int rejected,
                                     Long medianMinutesToStart, Long medianMinutesToResolve, int resolvedWithinSla,
-                                    int openNow, int overdueNow) {
+                                    int openNow, int overdueNow, Double averageStars, int ratings) {
         static StaffPerformanceResponse of(StaffPerformanceView view) {
             return new StaffPerformanceResponse(view.staffId(), view.assigned(), view.started(), view.resolved(),
                     view.rejected(), view.medianMinutesToStart(), view.medianMinutesToResolve(),
-                    view.resolvedWithinSla(), view.openNow(), view.overdueNow());
+                    view.resolvedWithinSla(), view.openNow(), view.overdueNow(),
+                    view.averageStars(), view.ratings());
         }
     }
 }

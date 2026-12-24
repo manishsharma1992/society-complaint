@@ -8,6 +8,7 @@ import com.mycity.runwal.complaint.domain.model.actor.Actor;
 import com.mycity.runwal.complaint.domain.model.complaint.Complaint;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintRepository;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintStatus;
+import com.mycity.runwal.complaint.domain.model.complaint.StaffRating;
 import com.mycity.runwal.complaint.domain.service.ComplaintAccessPolicy;
 import com.mycity.runwal.complaint.domain.model.report.ReportPeriod;
 import com.mycity.runwal.shared.ddd.annotation.ApplicationService;
@@ -78,7 +79,7 @@ public class StaffReportService {
             forEachPage(page -> complaints.findBySociety(societyId, active, towerId, onlyStaff, page, PAGE_SIZE),
                     complaint -> rowOf(rows, complaint, onlyStaff).ifPresent(row -> row.backlog(complaint, now)));
         }
-        return rows.entrySet().stream().map(entry -> entry.getValue().view(entry.getKey())).toList();
+        return rows.entrySet().stream().map(entry -> entry.getValue().view(entry.getKey(), actor)).toList();
     }
 
     private static Optional<Row> rowOf(Map<Long, Row> rows, Complaint complaint, UserId onlyStaff) {
@@ -110,6 +111,8 @@ public class StaffReportService {
         private int resolvedWithinSla;
         private int openNow;
         private int overdueNow;
+        private int stars;
+        private int ratings;
         private final List<Long> minutesToStart = new ArrayList<>();
         private final List<Long> minutesToResolve = new ArrayList<>();
 
@@ -133,6 +136,10 @@ public class StaffReportService {
             if (complaint.resolvedWithinSla()) {
                 resolvedWithinSla++;
             }
+            complaint.rating().ifPresent(rating -> {
+                stars += rating.stars();
+                ratings++;
+            });
         }
 
         void backlog(Complaint complaint, Instant now) {
@@ -142,9 +149,13 @@ public class StaffReportService {
             }
         }
 
-        StaffPerformanceView view(long staffId) {
+        /** Nobody sees their own few ratings: they could tell who gave them. */
+        StaffPerformanceView view(long staffId, Actor viewer) {
+            StaffRating rating = new StaffRating(new UserId(staffId), ratings == 0 ? 0 : (double) stars / ratings, ratings);
+            boolean showRating = ratings > 0 && (rating.mayBeShown() || !viewer.is(rating.staff()));
             return new StaffPerformanceView(staffId, assigned, started, resolved, rejected, median(minutesToStart),
-                    median(minutesToResolve), resolvedWithinSla, openNow, overdueNow);
+                    median(minutesToResolve), resolvedWithinSla, openNow, overdueNow,
+                    showRating ? rating.averageStars() : null, showRating ? ratings : 0);
         }
 
         private static Long median(List<Long> values) {

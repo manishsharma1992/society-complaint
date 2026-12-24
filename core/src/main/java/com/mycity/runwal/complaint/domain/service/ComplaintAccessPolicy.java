@@ -59,6 +59,26 @@ public class ComplaintAccessPolicy {
         return actor.active() && (actor.is(complaint.raisedBy()) || manages(actor, complaint));
     }
 
+    /** Only the person who raised it says how well it was done, and nobody rates their own work. */
+    public boolean mayRate(Actor actor, Complaint complaint) {
+        return actor.active() && actor.is(complaint.raisedBy()) && !isAssignee(actor, complaint);
+    }
+
+    /** The one who gave it and the managers; never the staff member it is about, even if they manage the tower. */
+    public boolean maySeeRating(Actor actor, Complaint complaint) {
+        return mayRate(actor, complaint)
+                || actor.active() && manages(actor, complaint) && !isAssignee(actor, complaint);
+    }
+
+    /** Everyone in the society sees the averages. */
+    public boolean maySeeStaffRatings(Actor actor, SocietyId societyId) {
+        return actor.active() && (actor.belongsTo(societyId) || actor.worksIn(societyId));
+    }
+
+    private static boolean isAssignee(Actor actor, Complaint complaint) {
+        return complaint.assignedTo().map(actor::is).orElse(false);
+    }
+
     /** Whoever may see a complaint may talk about it (e.g. "same problem in my flat" on a common-area complaint). */
     public boolean mayComment(Actor actor, Complaint complaint, Set<FlatId> actorFlats) {
         return maySee(actor, complaint, actorFlats);

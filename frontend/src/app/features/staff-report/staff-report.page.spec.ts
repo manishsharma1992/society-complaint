@@ -33,7 +33,7 @@ describe('staff report period', () => {
   });
 
   it('measures on-time share among resolved complaints only', () => {
-    const base = { staffId: 1, assigned: 5, started: 4, rejected: 0, medianMinutesToStart: null, medianMinutesToResolve: null, openNow: 1, overdueNow: 0 };
+    const base = { staffId: 1, assigned: 5, started: 4, rejected: 0, medianMinutesToStart: null, medianMinutesToResolve: null, openNow: 1, overdueNow: 0, averageStars: null, ratings: 0 };
     expect(slaShare({ ...base, resolved: 4, resolvedWithinSla: 3 })).toBe(0.75);
     expect(slaShare({ ...base, resolved: 0, resolvedWithinSla: 0 })).toBeNull();
   });

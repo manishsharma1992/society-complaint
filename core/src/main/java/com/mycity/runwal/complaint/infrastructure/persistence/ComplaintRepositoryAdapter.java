@@ -5,6 +5,7 @@ import com.mycity.runwal.complaint.domain.model.complaint.ComplaintId;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintRepository;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintScope;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintStatus;
+import com.mycity.runwal.complaint.domain.model.complaint.StaffRating;
 import com.mycity.runwal.shared.id.FlatId;
 import com.mycity.runwal.shared.id.SocietyId;
 import com.mycity.runwal.shared.id.TowerId;
@@ -77,6 +78,13 @@ class ComplaintRepositoryAdapter implements ComplaintRepository {
                         from, to, PageRequest.of(page, size))
                 .stream()
                 .map(ComplaintMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<StaffRating> averageRatings(SocietyId societyId) {
+        return jpaRepository.averageRatings(societyId.value()).stream()
+                .map(r -> new StaffRating(new UserId(r.getStaffId()), r.getAverageStars(), r.getRatings()))
                 .toList();
     }
 

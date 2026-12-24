@@ -41,9 +41,9 @@ b { font-weight: 600; }
 </tr></table>
 {{^hasRows}}<p>{{t.nobody}}</p>{{/hasRows}}
 {{#hasRows}}
-<table><thead><tr><th class="l">{{t.name}}</th><th class="l">{{t.trade}}</th><th>{{t.resolved}}</th><th>{{t.onTime}}</th><th>{{t.timeToFix}}</th><th>{{t.assigned}}</th><th>{{t.shifts}}</th><th>{{t.hours}}</th></tr></thead>
+<table><thead><tr><th class="l">{{t.name}}</th><th class="l">{{t.trade}}</th><th>{{t.resolved}}</th><th>{{t.onTime}}</th><th>{{t.timeToFix}}</th><th>{{t.rating}}</th><th>{{t.assigned}}</th><th>{{t.shifts}}</th><th>{{t.hours}}</th></tr></thead>
 <tbody>
-{{#rows}}<tr><td class="l"><b>{{name}}</b></td><td class="l">{{trade}}</td><td><b>{{resolved}}</b></td><td>{{onTime}}</td><td>{{timeToFix}}</td><td>{{assigned}}</td><td>{{shifts}}</td><td>{{hours}}</td></tr>
+{{#rows}}<tr><td class="l"><b>{{name}}</b></td><td class="l">{{trade}}</td><td><b>{{resolved}}</b></td><td>{{onTime}}</td><td>{{timeToFix}}</td><td>{{rating}}</td><td>{{assigned}}</td><td>{{shifts}}</td><td>{{hours}}</td></tr>
 {{/rows}}</tbody></table>
 {{#hasParts}}
 <h2>{{t.overTime}}</h2>
@@ -54,6 +54,6 @@ b { font-weight: 600; }
 {{/rows}}<tr class="sum"><td class="l">{{t.total}}</td>{{#partTotals}}<td>{{resolved}}<span>{{hours}}</span></td>{{/partTotals}}</tr></tbody></table>
 {{/hasParts}}
 {{/hasRows}}
-<div class="notes"><p>{{t.noteResolved}}</p><p>{{t.noteHours}}</p>{{#oneTower}}<p>{{t.noteTower}}</p>{{/oneTower}}</div>
+<div class="notes"><p>{{t.noteResolved}}</p><p>{{t.noteRating}}</p><p>{{t.noteHours}}</p>{{#oneTower}}<p>{{t.noteTower}}</p>{{/oneTower}}</div>
 </body>
 </html>

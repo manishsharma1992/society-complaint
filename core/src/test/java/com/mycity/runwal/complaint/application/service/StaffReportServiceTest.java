@@ -99,8 +99,8 @@ class StaffReportServiceTest {
     @Test
     void theSocietyAdminSeesEveryStaffMembersVolumeSpeedSlaAndBacklog() {
         assertThat(service.report(november(null))).containsExactly(
-                new StaffPerformanceView(30, 3, 3, 2, 0, 120L, 1020L, 1, 1, 1),
-                new StaffPerformanceView(31, 1, 0, 0, 0, null, null, 0, 1, 0));
+                new StaffPerformanceView(30, 3, 3, 2, 0, 120L, 1020L, 1, 1, 1, null, 0),
+                new StaffPerformanceView(31, 1, 0, 0, 0, null, null, 0, 1, 0, null, 0));
     }
 
     @Test
@@ -112,7 +112,7 @@ class StaffReportServiceTest {
         save(f);
 
         assertThat(service.report(november(null))).filteredOn(row -> row.staffId() == 31).containsExactly(
-                new StaffPerformanceView(31, 1, 0, 1, 0, null, 180L, 1, 1, 0));
+                new StaffPerformanceView(31, 1, 0, 1, 0, null, 180L, 1, 1, 0, null, 0));
         assertThat(service.report(new StaffPerformanceQuery(1, NOV.minus(Duration.ofDays(1)), NOV, null)))
                 .filteredOn(row -> row.staffId() == 31).singleElement()
                 .returns(1, StaffPerformanceView::assigned).returns(0, StaffPerformanceView::resolved);
@@ -123,7 +123,7 @@ class StaffReportServiceTest {
         caller.become(TestActors.towerAdmin(2, 7));
 
         assertThat(service.report(november(7L))).containsExactly(
-                new StaffPerformanceView(30, 2, 2, 2, 0, 90L, 1020L, 1, 0, 0));
+                new StaffPerformanceView(30, 2, 2, 2, 0, 90L, 1020L, 1, 0, 0, null, 0));
         assertThatThrownBy(() -> service.report(november(3L))).isInstanceOf(ActionNotAllowedException.class);
         assertThatThrownBy(() -> service.report(november(null))).isInstanceOf(ActionNotAllowedException.class);
     }

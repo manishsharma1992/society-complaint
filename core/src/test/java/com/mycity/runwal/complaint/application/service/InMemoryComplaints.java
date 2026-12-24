@@ -5,11 +5,13 @@ import com.mycity.runwal.complaint.domain.model.complaint.ComplaintId;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintRepository;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintScope;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintStatus;
+import com.mycity.runwal.complaint.domain.model.complaint.StaffRating;
 import com.mycity.runwal.shared.id.FlatId;
 import com.mycity.runwal.shared.id.SocietyId;
 import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
 import java.time.Instant;
+import java.util.stream.Collectors;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +65,16 @@ final class InMemoryComplaints implements ComplaintRepository {
                 .filter(c -> towerId == null || towerId.equals(c.location().towerId()))
                 .filter(c -> !c.raisedAt().isBefore(from) && c.raisedAt().isBefore(to))
                 .toList(), page, size);
+    }
+
+    @Override
+    public List<StaffRating> averageRatings(SocietyId societyId) {
+        return stored.values().stream().filter(c -> c.societyId().equals(societyId) && c.rating().isPresent())
+                .collect(Collectors.groupingBy(c -> c.assignedTo().orElseThrow(),
+                        Collectors.summarizingInt(c -> c.rating().orElseThrow().stars())))
+                .entrySet().stream()
+                .map(e -> new StaffRating(e.getKey(), e.getValue().getAverage(), (int) e.getValue().getCount()))
+                .toList();
     }
 
     @Override

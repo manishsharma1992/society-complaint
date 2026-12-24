@@ -259,6 +259,11 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
   with hours and names through ports answered in `integration`. The committee decides staff bonuses from it, so the numbers
   must mean exactly what its notes say. Society admin sees everyone, a tower admin only their tower, staff only themselves. The Angular screen
   joins it with shift hours from `workforce`; no cross-context call on the server. A shift counts for at most 16 h.
+- Star ratings (`core`, `PUT/GET .../complaints/{cid}/rating`): whoever raised a complaint rates the work once it is resolved,
+  1 to 5 stars and an optional comment, changeable for 7 days. A single rating is seen only by them and the admins, never by
+  the staff member it is about (even one who manages the tower), so it is not part of `ComplaintView`. The average
+  (`GET .../staff-ratings`, `app-staff-stars`) shows beside the name to everyone in the society, from 5 ratings on
+  (`StaffRating.MIN_RATINGS_TO_SHOW`). The staff report and its PDF have the average for the complaints resolved in the period.
 - Shift evidence (`workforce`): clocking in and out needs a live front-camera selfie (never from the gallery) and
   sends the phone's location at that moment. Locations come from the browser, not photo metadata (the app strips
   EXIF). The server checks the location against the society's site (`workforce.sites.<id>` in application.yml:

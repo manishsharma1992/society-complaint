@@ -350,6 +350,28 @@ class ComplaintTest {
     }
 
     @Test
+    void theWorkIsRatedOnceItIsResolvedAndTheRatingCanBeChangedForAWeek() {
+        Complaint complaint = raisedComplaint();
+        complaint.assignTo(STAFF, ADMIN, RAISED_AT);
+        complaint.startWork(STAFF, RAISED_AT);
+        assertThatThrownBy(() -> complaint.rate(5, null, RAISED_AT)).isInstanceOf(InvalidComplaintException.class);
+        complaint.resolve(STAFF, RAISED_AT, null);
+        assertThatThrownBy(() -> complaint.rate(0, null, RAISED_AT)).isInstanceOf(InvalidComplaintException.class);
+        assertThatThrownBy(() -> complaint.rate(6, null, RAISED_AT)).isInstanceOf(InvalidComplaintException.class);
+        assertThatThrownBy(() -> complaint.rate(3, "x".repeat(501), RAISED_AT)).isInstanceOf(InvalidComplaintException.class);
+        assertThat(complaint.rating()).isEmpty();
+
+        complaint.rate(2, "  ", RAISED_AT);
+        complaint.close(RESIDENT, RAISED_AT);
+        Instant weekLater = RAISED_AT.plus(Duration.ofDays(7));
+        complaint.rate(4, " Came back and fixed it ", weekLater);
+
+        assertThat(complaint.rating()).contains(new ComplaintRating(4, "Came back and fixed it", RAISED_AT));
+        assertThatThrownBy(() -> complaint.rate(1, null, weekLater.plusSeconds(1)))
+                .isInstanceOf(InvalidComplaintException.class).hasMessageContaining("7 days");
+    }
+
+    @Test
     void reconstitutedComplaintContinuesItsHistoryWithoutEvents() {
         Complaint original = raisedComplaint();
         original.assignTo(STAFF, ADMIN, RAISED_AT);
@@ -358,7 +380,7 @@ class ComplaintTest {
                 original.categoryId(), original.title(), original.description().orElse(null), original.raisedBy(),
                 original.raisedAt(), original.dueAt(), original.status(), STAFF, original.history(),
                 List.of(photo("a.jpg")),
-                List.of(new ComplaintComment(1, RESIDENT, "Still leaking", RAISED_AT)), null, null);
+                List.of(new ComplaintComment(1, RESIDENT, "Still leaking", RAISED_AT)), null, null, null);
         restored.startWork(STAFF, RAISED_AT);
         restored.comment(STAFF, "Coming at 4 pm", RAISED_AT);
 
