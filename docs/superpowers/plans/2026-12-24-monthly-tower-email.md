@@ -205,7 +205,7 @@ language files. Remove `MonthlyReportProperties` and `REPORT_EMAIL_*`.
 
 **Interfaces:**
 - `GET /complaint/societies/{id}/report-mailboxes` -> `[{towerId, email}]`; `PUT .../report-mailboxes/{towerId}` `{email}` -> the same
-  list; a blank address removes it. Society admin only (403), malformed address or unknown tower 400.
+  list; a blank address removes it. Society admin only (403), malformed address or unknown tower 422.
 - `MonthlyReportService.toSend(YearMonth): List<SendMonthlyReportCommand>`; `MonthlyReportJob` loops over it.
 
 - [ ] Failing tests: `EmailAddressTest` (malformed, line break, two addresses), `ReportMailboxServiceTest` (only the society admin reads

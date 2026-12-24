@@ -102,6 +102,11 @@ public class ComplaintAccessPolicy {
         return actor.active() && actor.isStaffIn(societyId);
     }
 
+    /** The monthly reports hold staff names and hours: only the society admin sees and decides where they go. */
+    public boolean mayManageReportMailboxes(Actor actor, SocietyId societyId) {
+        return actor.active() && actor.manages(societyId, null);
+    }
+
     /** Automatic assignment and who handles which categories are the society admin's to decide. */
     public boolean mayManageAssignment(Actor actor, SocietyId societyId) {
         return actor.active() && actor.manages(societyId, null);

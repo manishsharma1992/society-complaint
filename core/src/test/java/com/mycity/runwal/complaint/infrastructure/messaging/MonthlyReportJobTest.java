@@ -1,18 +1,20 @@
 package com.mycity.runwal.complaint.infrastructure.messaging;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 
 import com.mycity.runwal.complaint.application.command.SendMonthlyReportCommand;
 import com.mycity.runwal.complaint.application.service.MonthlyReportService;
-import com.mycity.runwal.complaint.infrastructure.config.MonthlyReportProperties;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
-import java.util.Map;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -30,10 +32,13 @@ class MonthlyReportJobTest {
 
     private final MonthlyReportService reports = mock(MonthlyReportService.class);
 
+    @BeforeEach
+    void twoTowersHaveAnAddress() {
+        given(reports.toSend(DECEMBER)).willReturn(List.of(TO_7, TO_8));
+    }
+
     private MonthlyReportJob job(String now, String username, String password) {
-        return new MonthlyReportJob(reports, new MonthlyReportProperties(Map.of(1L,
-                Map.of(7L, "seven@example.org", 8L, "eight@example.org", 9L, " "))),
-                Clock.fixed(Instant.parse(now), ZoneOffset.UTC), username, password);
+        return new MonthlyReportJob(reports, Clock.fixed(Instant.parse(now), ZoneOffset.UTC), username, password);
     }
 
     @Test
@@ -42,7 +47,6 @@ class MonthlyReportJobTest {
 
         then(reports).should().send(TO_7);
         then(reports).should().send(TO_8);
-        then(reports).shouldHaveNoMoreInteractions();
     }
 
     @Test
@@ -69,7 +73,7 @@ class MonthlyReportJobTest {
         job("2027-01-01T03:30:00Z", "", "").sendLastMonth();
         job("2027-01-01T03:30:00Z", "seva@example.org", "").sendLastMonth();
 
-        then(reports).shouldHaveNoInteractions();
+        then(reports).should(never()).send(any());
         assertThat(log).contains("MAIL_PASSWORD");
     }
 

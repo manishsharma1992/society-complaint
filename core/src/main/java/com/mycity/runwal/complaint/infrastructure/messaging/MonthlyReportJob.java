@@ -2,7 +2,6 @@ package com.mycity.runwal.complaint.infrastructure.messaging;
 
 import com.mycity.runwal.complaint.application.command.SendMonthlyReportCommand;
 import com.mycity.runwal.complaint.application.service.MonthlyReportService;
-import com.mycity.runwal.complaint.infrastructure.config.MonthlyReportProperties;
 import java.time.Clock;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -20,15 +19,13 @@ class MonthlyReportJob {
     private static final String INDIA = "Asia/Kolkata";
 
     private final MonthlyReportService reports;
-    private final MonthlyReportProperties properties;
     private final Clock clock;
     private final boolean mailAccountSet;
 
-    MonthlyReportJob(MonthlyReportService reports, MonthlyReportProperties properties, Clock clock,
+    MonthlyReportJob(MonthlyReportService reports, Clock clock,
                      @Value("${spring.mail.username:}") String username,
                      @Value("${spring.mail.password:}") String password) {
         this.reports = reports;
-        this.properties = properties;
         this.clock = clock;
         this.mailAccountSet = !username.isBlank() && !password.isBlank();
     }
@@ -40,11 +37,7 @@ class MonthlyReportJob {
             return;
         }
         YearMonth month = YearMonth.now(clock.withZone(ZoneId.of(INDIA))).minusMonths(1);
-        properties.mailboxes().forEach((societyId, towers) -> towers.forEach((towerId, email) -> {
-            if (!email.isBlank()) {
-                send(new SendMonthlyReportCommand(societyId, towerId, month, email));
-            }
-        }));
+        reports.toSend(month).forEach(this::send);
     }
 
     /** Logs only the kind of error: the message of a mail error can contain the address. */

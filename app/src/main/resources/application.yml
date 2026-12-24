@@ -77,20 +77,6 @@ complaint:
     # Google Cloud Translation for Marathi (Amazon dropped words). An API key restricted to the Cloud Translation
     # API. Leave unset to translate Marathi with Amazon too.
     google-api-key: ${GOOGLE_TRANSLATE_API_KEY:}
-  # On the 1st each tower that uses the complaints app is emailed last month's staff and attendance reports.
-  monthly-report:
-    mailboxes:
-      1: # Runwal MyCity: tower id -> the committee's mailbox; unset means no email
-        1: ${REPORT_EMAIL_A1:}
-        2: ${REPORT_EMAIL_C1:}
-        3: ${REPORT_EMAIL_A2:}
-        4: ${REPORT_EMAIL_C2:}
-        5: ${REPORT_EMAIL_A3:}
-        6: ${REPORT_EMAIL_C3:}
-        7: ${REPORT_EMAIL_B2:}
-        8: ${REPORT_EMAIL_C4:}
-        9: ${REPORT_EMAIL_B1:}
-        10: ${REPORT_EMAIL_A4:}
 
 # WhatsApp (Meta Cloud API, the Garden City Seva number): complaint updates to users who opted in. A permanent
 # system-user token; leave it unset to only log messages. Login codes go by WhatsApp only once Meta has verified

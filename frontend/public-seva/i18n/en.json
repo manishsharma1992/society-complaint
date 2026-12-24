@@ -494,6 +494,18 @@
       "staffTitle": "Who handles what",
       "staffLead": "Tick the categories each staff member handles. Staff with none are only assigned by hand. Tower managers get their tower's complaints of a category at any hour, e.g. lifts serviced by the lift company.",
       "noStaff": "No staff members yet."
+    },
+    "mail": {
+      "label": "Monthly report goes to",
+      "lead": "On the 1st of each month a tower's staff and attendance reports are emailed to its committee.",
+      "none": "No address yet, so no email goes out.",
+      "save": "Save",
+      "ask": "Send {{tower}}'s staff reports to {{email}}?",
+      "askNone": "Stop emailing reports to {{tower}}?",
+      "yes": "Yes, save",
+      "cancel": "Cancel",
+      "saved": "Saved",
+      "invalid": "Enter one email address, like committee@example.org."
     }
   },
   "help": {

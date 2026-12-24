@@ -2,7 +2,9 @@ package com.mycity.runwal.complaint.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mycity.runwal.complaint.application.port.ReportMailboxes;
 import com.mycity.runwal.complaint.application.port.SentReports;
+import com.mycity.runwal.complaint.application.query.ReportMailboxView;
 import com.mycity.runwal.complaint.domain.model.category.ComplaintCategory;
 import com.mycity.runwal.complaint.domain.model.category.ComplaintCategoryId;
 import com.mycity.runwal.complaint.domain.model.category.ComplaintCategoryRepository;
@@ -17,6 +19,7 @@ import com.mycity.runwal.complaint.domain.model.complaint.ComplaintRating;
 import com.mycity.runwal.complaint.domain.model.complaint.ComplaintTitle;
 import com.mycity.runwal.complaint.domain.model.complaint.StaffRating;
 import com.mycity.runwal.complaint.domain.model.complaint.StatusChangeSnapshot;
+import com.mycity.runwal.complaint.domain.model.report.EmailAddress;
 import com.mycity.runwal.complaint.domain.service.SlaPolicy;
 import com.mycity.runwal.shared.id.FlatId;
 import com.mycity.runwal.shared.id.SocietyId;
@@ -43,7 +46,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers(disabledWithoutDocker = true)
 @Import({ComplaintSchemaConfig.class, ComplaintRepositoryAdapter.class, ComplaintCategoryRepositoryAdapter.class,
-        SentReportsAdapter.class})
+        SentReportsAdapter.class, ReportMailboxesAdapter.class})
 class ComplaintPersistenceTest {
 
     @Container
@@ -66,6 +69,9 @@ class ComplaintPersistenceTest {
 
     @Autowired
     private SentReports sentReports;
+
+    @Autowired
+    private ReportMailboxes mailboxes;
 
     @Autowired
     private EntityManager entityManager;
@@ -263,6 +269,24 @@ class ComplaintPersistenceTest {
         assertThat(sentReports.wasSent(SOCIETY, new TowerId(8), december)).isFalse();
         assertThat(sentReports.wasSent(SOCIETY, radiant, YearMonth.of(2026, 11))).isFalse();
         assertThat(sentReports.wasSent(new SocietyId(2), radiant, december)).isFalse();
+    }
+
+    @Test
+    void aTowerHasOneReportMailbox() {
+        TowerId radiant = new TowerId(7);
+        mailboxes.save(SOCIETY, radiant, new EmailAddress("old@example.org"), ADMIN, NOW);
+        flushAndClear();
+        mailboxes.save(SOCIETY, radiant, new EmailAddress("new@example.org"), ADMIN, NOW);
+        mailboxes.save(new SocietyId(2), new TowerId(50), new EmailAddress("other@example.org"), ADMIN, NOW);
+        flushAndClear();
+
+        assertThat(mailboxes.of(SOCIETY)).containsExactly(new ReportMailboxView(1, 7, "new@example.org"));
+        assertThat(mailboxes.all()).hasSize(2);
+
+        mailboxes.remove(SOCIETY, radiant);
+        mailboxes.remove(SOCIETY, radiant);
+        flushAndClear();
+        assertThat(mailboxes.of(SOCIETY)).isEmpty();
     }
 
     private void flushAndClear() {

@@ -9,6 +9,7 @@ import { ResidencyApi } from '../../core/residency';
 import { Roles } from '../../core/roles';
 import { AddOn, AddOnName, Society, SocietyStore } from '../../core/society';
 import { PersonTags } from '../../shared/person-tags';
+import { ReportMailbox } from './report-mailbox';
 
 /**
  * A society's add-ons. The platform owner decides which are available to the society; the society admin switches
@@ -17,7 +18,7 @@ import { PersonTags } from '../../shared/person-tags';
  */
 @Component({
   selector: 'app-settings-page',
-  imports: [TranslocoDirective, RouterLink, PersonTags],
+  imports: [TranslocoDirective, RouterLink, PersonTags, ReportMailbox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
@@ -81,6 +82,7 @@ import { PersonTags } from '../../shared/person-tags';
                 <fieldset class="towers">
                   <legend>{{ t('settings.towers.title') }}</legend>
                   <p class="muted small">{{ t('settings.towers.lead') }}</p>
+                  <p class="muted small">{{ t('settings.mail.lead') }}</p>
                   <ul class="tower-list">
                     @for (tower of towers(); track tower.id) {
                       <li>
@@ -89,6 +91,11 @@ import { PersonTags } from '../../shared/person-tags';
                                  [disabled]="busyTower() === tower.id" (change)="turnTower(tower, $any($event.target))" />
                           <span><span class="num">{{ tower.code }}</span> {{ tower.name }}</span>
                         </label>
+                        @if (mailboxes(); as boxes) {
+                          @if (!society.complaintsOffInTowers.includes(tower.id)) {
+                            <app-report-mailbox [tower]="tower" [email]="boxes.get(tower.id) ?? ''" />
+                          }
+                        }
                       </li>
                     }
                   </ul>
@@ -124,6 +131,7 @@ import { PersonTags } from '../../shared/person-tags';
     .towers legend { font-weight: 600; padding: 0; }
     .tower-list { list-style: none; margin: var(--space-xs) 0 0; padding: 0; display: grid;
       grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0 var(--space-md); }
+    .tower-list li:has(app-report-mailbox) { grid-column: 1 / -1; }
     .num { font-variant-numeric: tabular-nums; font-weight: 600; }
     .sub { font-weight: 600; margin: var(--space-md) 0 0; }
     .staff { padding-block: var(--space-sm); }
@@ -142,6 +150,8 @@ export default class SettingsPage {
   protected readonly busy = signal<AddOnName | null>(null);
   protected readonly busyTower = signal<number | null>(null);
   protected readonly towers = signal<Tower[]>([]);
+  /** Tower id to address; null until loaded, so an address is never shown as missing. */
+  protected readonly mailboxes = signal<Map<number, string> | null>(null);
   protected readonly auto = signal<AutoAssignment | null>(null);
   protected readonly busyAuto = signal(false);
   protected readonly staff = signal<Person[]>([]);
@@ -155,6 +165,10 @@ export default class SettingsPage {
     if (this.roles.isSocietyAdmin()) {
       this.complaints.autoAssignment().subscribe({ next: (a) => this.auto.set(a), error: () => this.auto.set(null) });
       this.complaints.categories().subscribe((c) => this.categories.set(c));
+      this.complaints.reportMailboxes().subscribe({
+        next: (all) => this.mailboxes.set(new Map(all.map((m) => [m.towerId, m.email]))),
+        error: () => this.failed.set(true),
+      });
       const people = inject(People);
       forkJoin([people.withRole(), people.withRole('TOWER_ADMIN')]).subscribe(([staff, managers]) =>
         this.staff.set([...staff, ...managers.filter((m) => !staff.some((s) => s.id === m.id))]),

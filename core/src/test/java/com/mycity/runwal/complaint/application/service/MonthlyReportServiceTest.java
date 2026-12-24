@@ -8,8 +8,10 @@ import static org.mockito.Mockito.mock;
 
 import com.mycity.runwal.complaint.application.command.SendMonthlyReportCommand;
 import com.mycity.runwal.complaint.application.port.ComplaintsAddOn;
+import com.mycity.runwal.complaint.application.port.ReportMailboxes;
 import com.mycity.runwal.complaint.application.port.SentReports;
 import com.mycity.runwal.complaint.application.query.ReportMailView;
+import com.mycity.runwal.complaint.application.query.ReportMailboxView;
 import com.mycity.runwal.complaint.application.query.TowerReportsView;
 import com.mycity.runwal.shared.id.SocietyId;
 import com.mycity.runwal.shared.id.TowerId;
@@ -32,6 +34,7 @@ class MonthlyReportServiceTest {
 
     private final StaffReportDocumentService documents = mock(StaffReportDocumentService.class);
     private final List<ReportMailView> sent = new ArrayList<>();
+    private final ReportMailboxes mailboxes = mock(ReportMailboxes.class);
     private final List<String> marked = new ArrayList<>();
     private boolean switchedOn = true;
     private boolean mailServerWorks = true;
@@ -56,7 +59,7 @@ class MonthlyReportServiceTest {
         public void markSent(SocietyId societyId, TowerId towerId, YearMonth month, Instant at) {
             marked.add(towerId.value() + " " + month);
         }
-    }, mail -> {
+    }, mailboxes, mail -> {
         if (!mailServerWorks) {
             throw new IllegalArgumentException("refused");
         }
@@ -67,6 +70,15 @@ class MonthlyReportServiceTest {
     void decemberHasReports() {
         given(documents.monthFor(any(), any(), any())).willReturn(Optional.empty());
         given(documents.monthFor(new SocietyId(1), new TowerId(7), DECEMBER)).willReturn(Optional.of(REPORTS));
+    }
+
+    @Test
+    void everyTowerWithAnAddressIsToBeSentItsReports() {
+        given(mailboxes.all()).willReturn(List.of(new ReportMailboxView(1, 7, "tower@example.org"),
+                new ReportMailboxView(2, 50, "other@example.org")));
+
+        assertThat(service.toSend(DECEMBER)).containsExactly(SEND,
+                new SendMonthlyReportCommand(2, 50, DECEMBER, "other@example.org"));
     }
 
     @Test

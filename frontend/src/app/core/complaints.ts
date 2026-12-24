@@ -21,6 +21,11 @@ export interface NewComplaint {
   description: string | null;
 }
 
+export interface Mailbox {
+  towerId: number;
+  email: string;
+}
+
 interface UploadTicket {
   storageKey: string;
   uploadUrl: string;
@@ -115,6 +120,16 @@ export class ComplaintsApi {
 
   setStaffCategories(staffId: number, categoryIds: number[]): Observable<AutoAssignment> {
     return this.http.put<AutoAssignment>(`${BASE}/auto-assignment/staff/${staffId}`, { categoryIds });
+  }
+
+  /** Where each tower's monthly report is emailed to; for the society admin only. */
+  reportMailboxes(): Observable<Mailbox[]> {
+    return this.http.get<Mailbox[]>(`${BASE}/report-mailboxes`);
+  }
+
+  /** An empty address stops the tower's emails. */
+  setReportMailbox(towerId: number, email: string): Observable<Mailbox[]> {
+    return this.http.put<Mailbox[]>(`${BASE}/report-mailboxes/${towerId}`, { email });
   }
 
   /** The categories change rarely: fetched once per visit. */
