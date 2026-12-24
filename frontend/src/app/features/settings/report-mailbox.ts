@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, input, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { ComplaintsApi } from '../../core/complaints';
+import { ComplaintsApi, Mailbox } from '../../core/complaints';
 import { Tower } from '../../core/models';
 
 /** One address, as the server accepts it. */
@@ -67,9 +67,10 @@ const ADDRESS = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+
 export class ReportMailbox {
   readonly tower = input.required<Tower>();
   readonly email = input.required<string>();
+  /** Every tower's address after a change: the page keeps them, or a redrawn field would show the old one. */
+  readonly changedTo = output<Mailbox[]>();
 
   private readonly api = inject(ComplaintsApi);
-  protected readonly stored = linkedSignal(() => this.email());
   protected readonly draft = linkedSignal(() => this.email());
   protected readonly asking = signal(false);
   protected readonly busy = signal(false);
@@ -78,7 +79,7 @@ export class ReportMailbox {
   protected readonly saved = signal(false);
 
   protected changed(): boolean {
-    return this.draft().trim() !== this.stored();
+    return this.draft().trim() !== this.email();
   }
 
   protected edit(text: string): void {
@@ -100,7 +101,7 @@ export class ReportMailbox {
     this.busy.set(true);
     this.api.setReportMailbox(this.tower().id, this.draft()).subscribe({
       next: (all) => {
-        this.stored.set(all.find((m) => m.towerId === this.tower().id)?.email ?? '');
+        this.changedTo.emit(all);
         this.done(this.saved);
       },
       error: () => this.done(this.failed),

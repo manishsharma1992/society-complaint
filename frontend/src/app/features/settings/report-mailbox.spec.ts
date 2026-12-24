@@ -18,6 +18,7 @@ describe('where a tower\'s monthly report goes', () => {
     const f = TestBed.createComponent(ReportMailbox);
     f.componentRef.setInput('tower', { id: 7, code: 'B2', name: 'Radiant' });
     f.componentRef.setInput('email', email);
+    f.componentInstance.changedTo.subscribe((all) => f.componentRef.setInput('email', all[0]?.email ?? '')); // as the page does
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
     return {

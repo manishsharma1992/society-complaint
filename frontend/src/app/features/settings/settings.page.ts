@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Observable, forkJoin } from 'rxjs';
-import { AutoAssignment, ComplaintsApi } from '../../core/complaints';
+import { AutoAssignment, ComplaintsApi, Mailbox } from '../../core/complaints';
 import { Category, Tower } from '../../core/models';
 import { People, Person } from '../../core/people';
 import { ResidencyApi } from '../../core/residency';
@@ -93,7 +93,7 @@ import { ReportMailbox } from './report-mailbox';
                         </label>
                         @if (mailboxes(); as boxes) {
                           @if (!society.complaintsOffInTowers.includes(tower.id)) {
-                            <app-report-mailbox [tower]="tower" [email]="boxes.get(tower.id) ?? ''" />
+                            <app-report-mailbox [tower]="tower" [email]="boxes.get(tower.id) ?? ''" (changedTo)="keep($event)" />
                           }
                         }
                       </li>
@@ -165,15 +165,24 @@ export default class SettingsPage {
     if (this.roles.isSocietyAdmin()) {
       this.complaints.autoAssignment().subscribe({ next: (a) => this.auto.set(a), error: () => this.auto.set(null) });
       this.complaints.categories().subscribe((c) => this.categories.set(c));
-      this.complaints.reportMailboxes().subscribe({
-        next: (all) => this.mailboxes.set(new Map(all.map((m) => [m.towerId, m.email]))),
-        error: () => this.failed.set(true),
+      // the server refuses this while complaints are off
+      effect(() => {
+        if (this.store.society() && this.store.complaintsOn()) untracked(() => this.loadMailboxes());
       });
       const people = inject(People);
       forkJoin([people.withRole(), people.withRole('TOWER_ADMIN')]).subscribe(([staff, managers]) =>
         this.staff.set([...staff, ...managers.filter((m) => !staff.some((s) => s.id === m.id))]),
       );
     }
+  }
+
+  private loadMailboxes(): void {
+    if (this.mailboxes()) return;
+    this.complaints.reportMailboxes().subscribe({ next: (all) => this.keep(all), error: () => this.failed.set(true) });
+  }
+
+  protected keep(all: Mailbox[]): void {
+    this.mailboxes.set(new Map(all.map((m) => [m.towerId, m.email])));
   }
 
   /** This app is about complaints: the other add-on is not its business. */

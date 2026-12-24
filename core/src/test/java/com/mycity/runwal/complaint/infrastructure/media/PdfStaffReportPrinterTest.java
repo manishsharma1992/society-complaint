@@ -84,7 +84,7 @@ class PdfStaffReportPrinterTest {
 
         assertThat(html).contains("Attendance: B2 Radiant", "1 Dec 2026 – 31 Dec 2026", "सुनीता &lt;Deshpande&gt;", "Gardener",
                 "1 Dec", "8:02 am", "4:31 pm", "8.5", "Confirmed", "Not reviewed yet", "Disputed, not counted",
-                "24 days present", "204 h", "Hours cover work in all towers").doesNotContain("{{", "<Deshpande>");
+                "24 days present", "204 h", "Hours cover work in all towers", "on the day the report was made").doesNotContain("{{", "<Deshpande>");
         assertThat(attendanceOf(1, shift("2026-12-01T02:32:00Z", "2026-12-01T11:01:00Z", 509, "CONFIRMED")))
                 .contains("1 day present");
     }
