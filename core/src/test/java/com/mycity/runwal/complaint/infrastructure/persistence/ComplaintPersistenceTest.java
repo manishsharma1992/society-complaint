@@ -2,6 +2,7 @@ package com.mycity.runwal.complaint.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mycity.runwal.complaint.application.port.SentReports;
 import com.mycity.runwal.complaint.domain.model.category.ComplaintCategory;
 import com.mycity.runwal.complaint.domain.model.category.ComplaintCategoryId;
 import com.mycity.runwal.complaint.domain.model.category.ComplaintCategoryRepository;
@@ -24,6 +25,7 @@ import com.mycity.runwal.shared.id.UserId;
 import jakarta.persistence.EntityManager;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -40,7 +42,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers(disabledWithoutDocker = true)
-@Import({ComplaintSchemaConfig.class, ComplaintRepositoryAdapter.class, ComplaintCategoryRepositoryAdapter.class})
+@Import({ComplaintSchemaConfig.class, ComplaintRepositoryAdapter.class, ComplaintCategoryRepositoryAdapter.class,
+        SentReportsAdapter.class})
 class ComplaintPersistenceTest {
 
     @Container
@@ -60,6 +63,9 @@ class ComplaintPersistenceTest {
 
     @Autowired
     private ComplaintCategoryRepository categories;
+
+    @Autowired
+    private SentReports sentReports;
 
     @Autowired
     private EntityManager entityManager;
@@ -243,6 +249,20 @@ class ComplaintPersistenceTest {
         return Complaint.raise(id, SOCIETY, location, categories.findById(SOCIETY, PLUMBING).orElseThrow(),
                 new ComplaintTitle("Leak " + id.value()), "Since yesterday", RESIDENT,
                 raisedAt, new SlaPolicy());
+    }
+
+    @Test
+    void aSentReportIsRememberedPerTowerAndMonth() {
+        TowerId radiant = new TowerId(7);
+        YearMonth december = YearMonth.of(2026, 12);
+
+        sentReports.markSent(SOCIETY, radiant, december, NOW);
+        flushAndClear();
+
+        assertThat(sentReports.wasSent(SOCIETY, radiant, december)).isTrue();
+        assertThat(sentReports.wasSent(SOCIETY, new TowerId(8), december)).isFalse();
+        assertThat(sentReports.wasSent(SOCIETY, radiant, YearMonth.of(2026, 11))).isFalse();
+        assertThat(sentReports.wasSent(new SocietyId(2), radiant, december)).isFalse();
     }
 
     private void flushAndClear() {
