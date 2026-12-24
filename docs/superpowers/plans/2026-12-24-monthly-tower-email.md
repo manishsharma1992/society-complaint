@@ -195,3 +195,21 @@ complaint:
 
 Deploying to Seva (backend only) and putting the real values on the server follow after the owner's go-ahead. Before the first
 real run, send one test email to the owner's own mailbox by setting it as `REPORT_EMAIL_B2`, then switch to the tower's.
+
+### Task 7: Addresses on the Settings screen (spec, "Step two")
+
+**Files:** complaint `V9__create_monthly_report_mailbox.sql`; `domain/model/report/EmailAddress.java`; port `ReportMailboxes`;
+`SetReportMailboxCommand`, `ListReportMailboxesQuery`, `ReportMailboxView`; `ReportMailboxService`; `ReportMailboxesAdapter` with its
+JPA entity and repository; `ReportMailboxController`; frontend `features/settings/report-mailbox.ts`, `core/complaints.ts`, three
+language files. Remove `MonthlyReportProperties` and `REPORT_EMAIL_*`.
+
+**Interfaces:**
+- `GET /complaint/societies/{id}/report-mailboxes` -> `[{towerId, email}]`; `PUT .../report-mailboxes/{towerId}` `{email}` -> the same
+  list; a blank address removes it. Society admin only (403), malformed address or unknown tower 400.
+- `MonthlyReportService.toSend(YearMonth): List<SendMonthlyReportCommand>`; `MonthlyReportJob` loops over it.
+
+- [ ] Failing tests: `EmailAddressTest` (malformed, line break, two addresses), `ReportMailboxServiceTest` (only the society admin reads
+  or changes; blank removes; unknown tower refused), `ReportMailboxControllerTest`, `ComplaintPersistenceTest.reportMailboxes...`,
+  `MonthlyReportServiceTest.toSend...`, `MonthlyReportJobTest` without properties, frontend `report-mailbox.spec.ts` (asks before saving).
+- [ ] Implement; `mvn -q clean verify`, `ng test`, both site builds; look at the screen at 320, 402, 1366 and 1920.
+- [ ] Commit `feat: each tower's report address on the Settings screen`

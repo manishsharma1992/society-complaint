@@ -146,6 +146,16 @@ file is a 404, never the app's page.
 
 Rolling back the jar does not undo Flyway migrations; keep migrations backward compatible.
 
+### Monthly report emails (Seva)
+At 9 am on the 1st, each tower that uses the complaints app is emailed last month's staff and attendance reports. In
+`complaint.env` (then `sudo systemctl restart complaint-service`):
+- `MAIL_USERNAME` and `MAIL_PASSWORD`: the Gmail account and an app password for it (turn on 2-Step Verification, then
+  https://myaccount.google.com/apppasswords), without spaces. A new Google password cancels app passwords: make a new one.
+- `REPORT_EMAIL_<tower code>`, e.g. `REPORT_EMAIL_B2`: where that tower's reports go. Never commit an address.
+
+To stop all emails, remove `MAIL_PASSWORD` and restart. What was sent: `complaint.monthly_report`; delete a tower's row to
+send that month again (it goes out on the next run, up to the 7th). Check: `journalctl -u complaint-service | grep MonthlyReport`.
+
 ### Platform owner and society admins
 
 Only the platform owner can appoint or remove a society admin, and there is no screen for it. Make yourself platform

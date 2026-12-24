@@ -25,7 +25,7 @@ Bonuses are decided from these reports, so the total hours per person in the att
 
 ## Not included
 - An email for the society's apex body. Added once all ten towers use the app.
-- Choosing addresses, language or dates on a screen; a "send now" button.
+- Choosing language or dates on a screen; a "send now" button. (Choosing addresses: see "Step two" below.)
 - Selfies, locations and phone numbers never go into the email or the PDFs.
 
 ## Constraints
@@ -50,3 +50,30 @@ Bonuses are decided from these reports, so the total hours per person in the att
 ## Before it goes live (owner)
 Turn on 2-Step Verification for the Gmail account, create an app password, and put it with the tower addresses into
 `complaint.env` on the Seva server.
+
+## Step two: tower addresses on a screen
+Asked for by the owner on 2026-12-24. Approved the same day.
+
+**Why:** a committee changes its mailbox, or a new tower joins, and the society admin should not need the server for that.
+
+- On the Settings screen, where complaints are switched on or off per tower, each tower that uses the complaints app gets a
+  field "Monthly report goes to" with its address. Empty means no email.
+
+  ```
+  B2 Radiant                                   Complaints [on]
+    Monthly report goes to  [ committee@example.org      ] [Save]
+  A3 Orion                                     Complaints [off]
+  ```
+- Only the society admin sees and changes the addresses. Tower admins, staff and residents never get them from the server.
+- The reports hold staff names and hours, so a wrong address is a leak: the address must be well formed, and saving asks
+  "Send B2 Radiant's staff reports to ...?" first.
+- Kept in the database by Complaint Management, which sends the emails: table `monthly_report_mailbox` (society, tower, email,
+  changed by, changed at). `GET` and `PUT /complaint/societies/{id}/report-mailboxes[/{towerId}]`. Never logged.
+- The screen replaces `REPORT_EMAIL_<tower code>`: one place to look, not two. The owner types B2's address in once after the
+  deploy. The Gmail account and its password stay in `complaint.env`; a password does not belong on a screen.
+
+| Approach | Trade-off | |
+|---|---|---|
+| Field on the Settings screen, address in the database | One more table and endpoint; no server access needed | **Picked** |
+| Screen that overrides `complaint.env` | Keeps both, but nobody can tell which address is in force | Rejected |
+| Send to the tower admins' own addresses | No setting, but the app does not hold email addresses of people and should not start | Rejected |

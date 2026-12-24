@@ -265,6 +265,10 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
   the staff member it is about (even one who manages the tower), so it is not part of `ComplaintView`. The average
   (`GET .../staff-ratings`, `app-staff-stars`) shows beside the name to everyone in the society, from 5 ratings on
   (`StaffRating.MIN_RATINGS_TO_SHOW`). The staff report and its PDF have the average for the complaints resolved in the period.
+- Monthly email (`core`, `MonthlyReportJob`): at 9 am on the 1st each tower that uses COMPLAINTS gets last month's staff report
+  and attendance PDF (every shift, English) by Gmail; what failed is tried again daily up to the 7th (`monthly_report` remembers
+  what was sent). Hours per person must equal the staff report's. Addresses (`REPORT_EMAIL_<tower code>`) and `MAIL_*` are only in
+  the server's env: this repository is public, and they are never logged. No signed-in user: the methods marked "no caller check".
 - Shift evidence (`workforce`): clocking in and out needs a live front-camera selfie (never from the gallery) and
   sends the phone's location at that moment. Locations come from the browser, not photo metadata (the app strips
   EXIF). The server checks the location against the society's site (`workforce.sites.<id>` in application.yml:
