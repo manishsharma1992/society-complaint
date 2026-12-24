@@ -65,6 +65,18 @@ public class StaffReportService {
             throw new ActionNotAllowedException(
                     "Only the society admin, the tower's admin or the staff member themself can see this report");
         }
+        return report(query, onlyStaff, actor);
+    }
+
+    /** Everyone's rows for the monthly email, which nobody signed in asks for: no caller check. */
+    @Transactional(readOnly = true)
+    public List<StaffPerformanceView> reportForMailing(StaffPerformanceQuery query) {
+        return report(query, null, null);
+    }
+
+    private List<StaffPerformanceView> report(StaffPerformanceQuery query, UserId onlyStaff, Actor viewer) {
+        SocietyId societyId = new SocietyId(query.societyId());
+        TowerId towerId = query.towerId() == null ? null : new TowerId(query.towerId());
         ReportPeriod period = new ReportPeriod(query.from(), query.to());
         if (Duration.between(period.from(), period.to()).compareTo(MAX_PERIOD) > 0) {
             throw new InvalidComplaintException("The report period can be at most " + MAX_PERIOD.toDays() + " days");
@@ -79,7 +91,7 @@ public class StaffReportService {
             forEachPage(page -> complaints.findBySociety(societyId, active, towerId, onlyStaff, page, PAGE_SIZE),
                     complaint -> rowOf(rows, complaint, onlyStaff).ifPresent(row -> row.backlog(complaint, now)));
         }
-        return rows.entrySet().stream().map(entry -> entry.getValue().view(entry.getKey(), actor)).toList();
+        return rows.entrySet().stream().map(entry -> entry.getValue().view(entry.getKey(), viewer)).toList();
     }
 
     private static Optional<Row> rowOf(Map<Long, Row> rows, Complaint complaint, UserId onlyStaff) {
@@ -149,10 +161,10 @@ public class StaffReportService {
             }
         }
 
-        /** Nobody sees their own few ratings: they could tell who gave them. */
+        /** Nobody sees their own few ratings: they could tell who gave them. No viewer: the report goes to the committee. */
         StaffPerformanceView view(long staffId, Actor viewer) {
             StaffRating rating = new StaffRating(new UserId(staffId), ratings == 0 ? 0 : (double) stars / ratings, ratings);
-            boolean showRating = ratings > 0 && (rating.mayBeShown() || !viewer.is(rating.staff()));
+            boolean showRating = ratings > 0 && (rating.mayBeShown() || viewer == null || !viewer.is(rating.staff()));
             return new StaffPerformanceView(staffId, assigned, started, resolved, rejected, median(minutesToStart),
                     median(minutesToResolve), resolvedWithinSla, openNow, overdueNow,
                     showRating ? rating.averageStars() : null, showRating ? ratings : 0);

@@ -6,11 +6,14 @@ import static org.mockito.Mockito.mock;
 
 import com.mycity.runwal.complaint.application.query.HoursWorkedView;
 import com.mycity.runwal.complaint.application.query.PersonLabelView;
+import com.mycity.runwal.complaint.application.query.ShiftWorkedView;
 import com.mycity.runwal.identity.application.query.UserNameView;
 import com.mycity.runwal.identity.application.query.UserNamesQuery;
 import com.mycity.runwal.residency.application.query.ListTowersQuery;
 import com.mycity.runwal.residency.application.query.TowerView;
 import com.mycity.runwal.residency.application.service.ResidencyQueryService;
+import com.mycity.runwal.workforce.application.query.AttendanceQuery;
+import com.mycity.runwal.workforce.application.query.AttendanceView;
 import com.mycity.runwal.workforce.application.query.ShiftHoursQuery;
 import com.mycity.runwal.workforce.application.query.ShiftHoursView;
 import java.time.Instant;
@@ -48,6 +51,17 @@ class InProcessStaffTest {
 
         assertThat(new InProcessStaffHours(shifts).workedBetween(new SocietyId(1), from, from.plusSeconds(86_400)))
                 .containsOnly(Map.entry(new UserId(30), new HoursWorkedView(2, 540)));
+    }
+
+    @Test
+    void attendanceComesFromWorkforce() {
+        ShiftQueryService shifts = mock(ShiftQueryService.class);
+        Instant from = Instant.parse("2026-11-30T18:30:00Z");
+        Instant to = from.plusSeconds(86_400);
+        given(shifts.attendance(new AttendanceQuery(1, from, to))).willReturn(List.of(new AttendanceView(30, from, null, 540, "NOT_REVIEWED")));
+
+        assertThat(new InProcessStaffAttendance(shifts).shiftsBetween(new SocietyId(1), from, to))
+                .containsExactly(new ShiftWorkedView(new UserId(30), from, null, 540, "NOT_REVIEWED"));
     }
 
     @Test

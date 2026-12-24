@@ -8,7 +8,10 @@ import com.mycity.runwal.complaint.application.port.ReportLabels;
 import com.mycity.runwal.complaint.application.query.HoursWorkedView;
 import com.mycity.runwal.complaint.application.query.PersonLabelView;
 import com.mycity.runwal.complaint.application.query.StaffPerformanceQuery;
+import com.mycity.runwal.complaint.application.query.PrintedAttendanceView;
 import com.mycity.runwal.complaint.application.query.PrintedStaffReportView;
+import com.mycity.runwal.complaint.application.query.ShiftWorkedView;
+import com.mycity.runwal.complaint.application.query.TowerReportsView;
 import com.mycity.runwal.complaint.domain.exception.InvalidComplaintException;
 import com.mycity.runwal.complaint.domain.model.assignment.StaffMember;
 import com.mycity.runwal.complaint.domain.model.category.ComplaintCategory;
@@ -25,6 +28,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
@@ -45,6 +49,12 @@ class StaffReportDocumentServiceTest {
     private final InMemoryComplaints complaints = new InMemoryComplaints();
     private final TestActors.Switchable caller = new TestActors.Switchable(TestActors.societyAdmin(1));
     private PrintedStaffReportView printed;
+    private PrintedAttendanceView attendance;
+    /** Raju worked 8 hours on the 5th; his shift on the 6th is disputed. Sunil works in another tower. */
+    private final List<ShiftWorkedView> shifts = List.of(
+            new ShiftWorkedView(new UserId(30), NOV_5, NOV_5.plusSeconds(28_800), 480, "CONFIRMED"),
+            new ShiftWorkedView(new UserId(31), NOV_5, NOV_5.plusSeconds(28_800), 480, "CONFIRMED"),
+            new ShiftWorkedView(new UserId(30), NOV_5.plusSeconds(86_400), NOV_5.plusSeconds(90_000), 0, "DISPUTED"));
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-24T06:00:00Z"), ZoneOffset.UTC);
     private final StaffReportDocumentService service = new StaffReportDocumentService(
             new StaffReportService(complaints, new ComplaintAccessPolicy(), caller, clock), new ComplaintAccessPolicy(),
@@ -57,6 +67,11 @@ class StaffReportDocumentServiceTest {
             new Labels(), report -> {
                 printed = report;
                 return new byte[] {1};
+            }, (society, from, to) -> shifts.stream()
+                    .filter(shift -> !shift.startedAt().isBefore(from) && shift.startedAt().isBefore(to)).toList(),
+            sheet -> {
+                attendance = sheet;
+                return new byte[] {2};
             }, clock);
 
     StaffReportDocumentServiceTest() {
@@ -113,6 +128,39 @@ class StaffReportDocumentServiceTest {
     void anUnknownLanguageOrTowerIsRefused() {
         assertThatThrownBy(() -> service.create(quarter(null), "../en")).isInstanceOf(InvalidComplaintException.class);
         assertThatThrownBy(() -> service.create(quarter(99L), "en")).isInstanceOf(InvalidComplaintException.class);
+    }
+
+    @Test
+    void aMonthForATowerNeedsNoCallerAndHasTheTowersStaffOnly() {
+        caller.become(null);
+
+        TowerReportsView reports = service.monthFor(SOCIETY, new TowerId(7), YearMonth.of(2026, 11)).orElseThrow();
+
+        assertThat(reports.tower()).isEqualTo("Tower 7");
+        assertThat(reports.staffReport()).containsExactly(1);
+        assertThat(reports.attendance()).containsExactly(2);
+        assertThat(printed.rows()).extracting(PrintedStaffReportView.RowView::name).containsExactly("Person 30", "Person 32");
+        assertThat(printed.madeBy()).isEqualTo("Garden City Seva");
+        assertThat(printed.language()).isEqualTo("en");
+        assertThat(attendance.firstDay()).isEqualTo(LocalDate.of(2026, 11, 1));
+        assertThat(attendance.lastDay()).isEqualTo(LocalDate.of(2026, 11, 30));
+        assertThat(attendance.people()).extracting(PrintedAttendanceView.PersonView::name).containsExactly("Person 30");
+    }
+
+    @Test
+    void attendanceTotalsMatchTheStaffReport() {
+        service.monthFor(SOCIETY, new TowerId(7), YearMonth.of(2026, 11));
+
+        PrintedAttendanceView.PersonView raju = attendance.people().getFirst();
+        assertThat(raju.shifts()).containsExactly(shifts.get(0), shifts.get(2));
+        assertThat(raju.daysPresent()).as("not the disputed day").isEqualTo(1);
+        assertThat(raju.minutes()).isEqualTo(480).isEqualTo(printed.rows().getFirst().hours().minutes());
+    }
+
+    @Test
+    void aMonthWithoutShiftsOrComplaintsHasNoReports() {
+        assertThat(service.monthFor(SOCIETY, new TowerId(3), YearMonth.of(2026, 12))).isEmpty();
+        assertThat(printed).isNull();
     }
 
     /** Sunil (31) has left the society, so he has no name. */
