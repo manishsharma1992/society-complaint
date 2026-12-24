@@ -2,6 +2,7 @@ package com.mycity.runwal.complaint.infrastructure.config;
 
 import com.mycity.runwal.shared.ddd.annotation.ApplicationService;
 import com.mycity.runwal.shared.ddd.annotation.DomainService;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.FilterType;
@@ -13,6 +14,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  */
 @Configuration
 @EnableScheduling
+@EnableConfigurationProperties(MonthlyReportProperties.class)
 @ComponentScan(
         basePackages = "com.mycity.runwal.complaint",
         useDefaultFilters = false,
