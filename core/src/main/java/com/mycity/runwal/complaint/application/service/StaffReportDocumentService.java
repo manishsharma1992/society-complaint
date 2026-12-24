@@ -17,6 +17,7 @@ import com.mycity.runwal.complaint.application.query.PrintedStaffReportView;
 import com.mycity.runwal.complaint.application.query.ShiftWorkedView;
 import com.mycity.runwal.complaint.domain.exception.InvalidComplaintException;
 import com.mycity.runwal.complaint.domain.model.actor.Actor;
+import com.mycity.runwal.complaint.domain.model.assignment.StaffMember;
 import com.mycity.runwal.complaint.domain.model.report.ReportPeriod;
 import com.mycity.runwal.complaint.domain.service.ComplaintAccessPolicy;
 import com.mycity.runwal.shared.ddd.annotation.ApplicationService;
@@ -46,6 +47,8 @@ import java.util.stream.Collectors;
 public class StaffReportDocumentService {
 
     private static final String THE_APP = "Garden City Seva";
+    /** Printed instead of a trade, which goes when someone stops being staff. */
+    private static final String LEFT = "LEFT";
     private static final Set<String> LANGUAGES = Set.of("en", "hi", "mr");
 
     private final StaffReportService reports;
@@ -142,10 +145,13 @@ public class StaffReportDocumentService {
             hoursPerPart.add(staffHours.workedBetween(societyId, part.from(), part.to()));
         }
 
-        Set<Long> staff = staffDirectory.staffOf(societyId).stream()
+        List<StaffMember> workingNow = staffDirectory.staffOf(societyId);
+        Set<Long> staff = workingNow.stream()
                 .filter(member -> !member.onCall() && (towerId == null || member.covers(towerId)))
                 .map(member -> member.id().value()).collect(Collectors.toCollection(TreeSet::new));
         staff.addAll(performance.keySet());
+        attendance.staffWhoWorked(societyId, towerId, period.from(), period.to()).forEach(id -> staff.add(id.value()));
+        Set<UserId> stillHere = workingNow.stream().map(StaffMember::id).collect(Collectors.toSet());
         Set<UserId> people = staff.stream().map(UserId::new).collect(Collectors.toCollection(HashSet::new));
         if (madeBy != null) {
             people.add(madeBy);
@@ -154,14 +160,15 @@ public class StaffReportDocumentService {
 
         List<PrintedStaffReportView.RowView> rows = staff.stream().map(id -> {
             UserId userId = new UserId(id);
-            PersonLabelView person = names.getOrDefault(userId, new PersonLabelView("#" + id, null));
+            PersonLabelView person = names.getOrDefault(userId, new PersonLabelView("#" + id, null, false));
             List<PrintedStaffReportView.PartResultView> perPart = new ArrayList<>();
             for (int i = 0; i < parts.size(); i++) {
                 perPart.add(new PrintedStaffReportView.PartResultView(
                         hoursPerPart.get(i).getOrDefault(userId, HoursWorkedView.NONE).minutes(),
                         performancePerPart.get(i).containsKey(id) ? performancePerPart.get(i).get(id).resolved() : 0));
             }
-            return new PrintedStaffReportView.RowView(person.name(), person.trade(),
+            return new PrintedStaffReportView.RowView(person.name(),
+                    stillHere.contains(userId) || person.admin() ? person.trade() : LEFT,
                     hours.getOrDefault(userId, HoursWorkedView.NONE),
                     performance.getOrDefault(id, StaffPerformanceView.nothing(id)), perPart);
         }).sorted(Comparator.comparing((PrintedStaffReportView.RowView row) -> row.performance().resolved()).reversed()
@@ -169,7 +176,7 @@ public class StaffReportDocumentService {
 
         return new PrintedStaffReportView(labels.society(societyId).orElse(""), tower, period.firstDay(),
                 period.lastDay(), LocalDate.now(clock.withZone(ReportPeriod.ZONE)),
-                madeBy == null ? THE_APP : names.getOrDefault(madeBy, new PersonLabelView("#" + madeBy.value(), null)).name(),
+                madeBy == null ? THE_APP : names.getOrDefault(madeBy, new PersonLabelView("#" + madeBy.value(), null, true)).name(),
                 language, parts.stream().map(p -> new PrintedStaffReportView.PartView(p.firstDay(), p.lastDay())).toList(),
                 rows);
     }

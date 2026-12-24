@@ -1,6 +1,7 @@
 package com.mycity.runwal.workforce.infrastructure.persistence;
 
 import com.mycity.runwal.shared.id.SocietyId;
+import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
 import com.mycity.runwal.workforce.domain.model.shift.ClockEvidence;
 import com.mycity.runwal.workforce.domain.model.shift.GeoPoint;
@@ -11,6 +12,8 @@ import com.mycity.runwal.workforce.domain.model.shift.Shift;
 import com.mycity.runwal.workforce.domain.model.shift.ShiftId;
 import com.mycity.runwal.workforce.domain.model.shift.ShiftReview;
 import com.mycity.runwal.workforce.domain.model.shift.SiteCheck;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 
 /** Maps the Shift aggregate to its one table row and back; clock evidence is flattened into start_* and end_*. */
 final class ShiftMapper {
@@ -23,6 +26,7 @@ final class ShiftMapper {
         e.id = shift.id().value();
         e.societyId = shift.societyId().value();
         e.staffId = shift.staffId().value();
+        e.towerIds = shift.towers().map(t -> t.stream().map(TowerId::value).toArray(Long[]::new)).orElse(null);
         e.startedAt = shift.startedAt();
         e.endedAt = shift.endedAt().orElse(null);
         shift.startEvidence().ifPresent(ev -> {
@@ -57,8 +61,9 @@ final class ShiftMapper {
                 e.endLongitude, e.endAccuracyMeters);
         ShiftReview review = e.reviewDecision == null ? null : new ShiftReview(
                 ShiftReview.Decision.valueOf(e.reviewDecision), new UserId(e.reviewerId), e.reviewedAt, e.reviewReason);
-        return Shift.reconstitute(new ShiftId(e.id), new SocietyId(e.societyId), new UserId(e.staffId), e.startedAt,
-                e.endedAt, start, end, review);
+        return Shift.reconstitute(new ShiftId(e.id), new SocietyId(e.societyId), new UserId(e.staffId),
+                e.towerIds == null ? null : Arrays.stream(e.towerIds).map(TowerId::new).collect(Collectors.toSet()),
+                e.startedAt, e.endedAt, start, end, review);
     }
 
     /** No placement means the clock event has no evidence (shifts recorded before it was required). */

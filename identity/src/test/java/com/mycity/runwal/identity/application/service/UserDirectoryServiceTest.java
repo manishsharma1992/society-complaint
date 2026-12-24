@@ -57,8 +57,16 @@ class UserDirectoryServiceTest {
     void namesForAReportNeedNoCaller() {
         caller = 99; // nobody
 
-        assertThat(directory.namesOf(new UserNamesQuery(1, List.of(3L, 6L)))).containsExactly(
+        assertThat(directory.namesOf(new UserNamesQuery(1, List.of(3L)))).containsExactly(
                 new UserNameView(3, "Suresh (Plumber)", null, null, false, false));
+    }
+
+    @Test
+    void aReportNamesPeopleWhoLeftTheSociety() {
+        save(8, "Kamal (Guard)", UserStatus.VERIFIED, null);
+
+        assertThat(directory.namesOf(new UserNamesQuery(1, List.of(8L)))).extracting(UserNameView::name).containsExactly("Kamal (Guard)");
+        assertThat(directory.names(new UserNamesQuery(1, List.of(8L)))).as("the app's own screens").isEmpty();
     }
 
     @Test

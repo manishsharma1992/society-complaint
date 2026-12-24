@@ -98,9 +98,13 @@ class ComplaintRatingServiceTest {
         caller.become(TestActors.towerAdmin(2, 7));
         assertThat(report.report(today)).singleElement().returns(5.0, StaffPerformanceView::averageStars)
                 .returns(4, StaffPerformanceView::ratings);
+        assertThat(report.reportForMailing(today)).as("the email says only that there are too few").singleElement()
+                .returns(null, StaffPerformanceView::averageStars).returns(4, StaffPerformanceView::ratings);
 
         caller.become(TestActors.resident(10));
         rate(5, 2);
+        assertThat(report.reportForMailing(today)).singleElement().returns(4.4, StaffPerformanceView::averageStars)
+                .returns(5, StaffPerformanceView::ratings);
         caller.become(TestActors.staff(30));
         assertThat(service.staffRatings(1)).containsExactly(new StaffRatingView(30, 4.4, 5));
         assertThat(report.report(new StaffPerformanceQuery(1, NOW, NOW.plusSeconds(1), null))).singleElement()

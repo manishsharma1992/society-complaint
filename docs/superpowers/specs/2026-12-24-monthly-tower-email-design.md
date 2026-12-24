@@ -77,3 +77,20 @@ Asked for by the owner on 2026-12-24. Approved the same day.
 | Field on the Settings screen, address in the database | One more table and endpoint; no server access needed | **Picked** |
 | Screen that overrides `complaint.env` | Keeps both, but nobody can tell which address is in force | Rejected |
 | Send to the tower admins' own addresses | No setting, but the app does not hold email addresses of people and should not start | Rejected |
+
+## Step three: people who left, and few ratings (approved by the owner on 2026-12-24)
+
+**Why:** the committee decides bonuses from this report. Whoever left before the 1st was missing with all their hours, and
+an average from one or two ratings gives away who rated.
+
+**Approaches.** (A, chosen) Each shift remembers the towers its staff member worked in at clock-in. (B) Identity keeps a
+history of staff roles: more to build, and it lists people who never worked that month.
+
+- `workforce.shift.tower_ids` (V3): empty means all towers, null a shift from before this. It comes from the login token.
+- The staff report PDF (emailed and downloaded) and the attendance PDF list today's staff of the tower, whoever was given
+  its complaints, and whoever worked a shift for it in the period. The Staff Report screen does not change.
+- Whoever no longer works in the society keeps their name (Identity gives it to reports without asking for a role) and has
+  "Left" in the Work column: their trade went with the role. An admin with complaints of their own has not left.
+- Someone who changed towers is in both reports with all their hours; the note about hours already says so.
+- In the email, 1 to 4 ratings in the month show "Too few", with a note; the screen and the downloaded PDF keep the
+  average, since admins can see each rating in the app anyway.

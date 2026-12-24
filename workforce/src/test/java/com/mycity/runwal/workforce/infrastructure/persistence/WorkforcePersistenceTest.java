@@ -1,5 +1,7 @@
 package com.mycity.runwal.workforce.infrastructure.persistence;
 
+import com.mycity.runwal.shared.id.TowerId;
+import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -62,12 +64,13 @@ class WorkforcePersistenceTest {
 
     @Test
     void shiftsAreStoredWithEvidenceEndedReviewedAndFoundByPeriod() {
-        Shift shift = Shift.start(shifts.nextId(), RUNWAL, RAJU, NOW, selfie(NOW, GATE));
+        Shift shift = Shift.start(shifts.nextId(), RUNWAL, RAJU, Set.of(new TowerId(7), new TowerId(8)), NOW, selfie(NOW, GATE));
         shifts.save(shift);
         flushAndClear();
 
         assertThat(shifts.findOpen(RUNWAL, RAJU)).hasValueSatisfying(open -> {
             assertThat(open.id()).isEqualTo(shift.id());
+            assertThat(open.towers()).contains(Set.of(new TowerId(7), new TowerId(8)));
             assertThat(open.startEvidence()).contains(shift.startEvidence().orElseThrow());
         });
         assertThat(shifts.findAllOpen(RUNWAL)).hasSize(1);
@@ -100,7 +103,7 @@ class WorkforcePersistenceTest {
     @Test
     void oldShiftsHoldingEvidenceAreFoundAndForgottenEvidenceIsStored() {
         Instant old = NOW.minus(Duration.ofDays(100));
-        Shift shift = Shift.start(shifts.nextId(), RUNWAL, RAJU, old, selfie(old, GATE));
+        Shift shift = Shift.start(shifts.nextId(), RUNWAL, RAJU, Set.of(), old, selfie(old, GATE));
         shift.end(old.plus(Duration.ofHours(8)), selfie(old.plus(Duration.ofHours(8)), GATE));
         shifts.save(shift);
         flushAndClear();
@@ -109,6 +112,7 @@ class WorkforcePersistenceTest {
         assertThat(shifts.findHoldingEvidenceStartedBefore(old, 10)).isEmpty();
 
         Shift loaded = shifts.findById(RUNWAL, shift.id()).orElseThrow();
+        assertThat(loaded.towers()).as("all towers").contains(Set.of());
         loaded.forgetEvidence();
         shifts.save(loaded);
         flushAndClear();
@@ -120,10 +124,10 @@ class WorkforcePersistenceTest {
 
     @Test
     void theDatabaseAllowsOnlyOneOpenShiftPerStaffMember() {
-        shifts.save(Shift.start(shifts.nextId(), RUNWAL, RAJU, NOW, selfie(NOW, GATE)));
+        shifts.save(Shift.start(shifts.nextId(), RUNWAL, RAJU, Set.of(), NOW, selfie(NOW, GATE)));
         entityManager.flush();
 
-        shifts.save(Shift.start(shifts.nextId(), RUNWAL, RAJU, NOW.plusSeconds(1), selfie(NOW.plusSeconds(1), GATE)));
+        shifts.save(Shift.start(shifts.nextId(), RUNWAL, RAJU, Set.of(), NOW.plusSeconds(1), selfie(NOW.plusSeconds(1), GATE)));
         assertThatThrownBy(() -> entityManager.flush()).isInstanceOf(RuntimeException.class);
     }
 }

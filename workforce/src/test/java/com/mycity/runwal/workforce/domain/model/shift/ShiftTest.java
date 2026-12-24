@@ -1,5 +1,7 @@
 package com.mycity.runwal.workforce.domain.model.shift;
 
+import com.mycity.runwal.shared.id.TowerId;
+import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -31,7 +33,7 @@ class ShiftTest {
     }
 
     static Shift startedAtSix() {
-        return Shift.start(new ShiftId(1), RUNWAL, RAJU, SIX, selfieAt(SIX, AT_GATE));
+        return Shift.start(new ShiftId(1), RUNWAL, RAJU, Set.of(), SIX, selfieAt(SIX, AT_GATE));
     }
 
     static Shift endedAfterEightHours() {
@@ -39,6 +41,18 @@ class ShiftTest {
         shift.end(SIX.plus(Duration.ofHours(8)), selfieAt(SIX.plus(Duration.ofHours(8)), AT_GATE));
         shift.pullDomainEvents();
         return shift;
+    }
+
+    @Test
+    void remembersWhichTowersItWasWorkedFor() {
+        TowerId b2 = new TowerId(7);
+        TowerId a1 = new TowerId(1);
+        assertThat(Shift.start(new ShiftId(1), RUNWAL, RAJU, Set.of(b2), SIX, selfieAt(SIX, AT_GATE)).workedFor(b2)).isTrue();
+        assertThat(Shift.start(new ShiftId(1), RUNWAL, RAJU, Set.of(b2), SIX, selfieAt(SIX, AT_GATE)).workedFor(a1)).isFalse();
+        assertThat(Shift.start(new ShiftId(1), RUNWAL, RAJU, Set.of(), SIX, selfieAt(SIX, AT_GATE)).workedFor(a1))
+                .as("works in all towers").isTrue();
+        assertThat(Shift.reconstitute(new ShiftId(1), RUNWAL, RAJU, null, SIX, null, null, null, null).workedFor(b2))
+                .as("recorded before towers were").isFalse();
     }
 
     @Nested
@@ -73,7 +87,7 @@ class ShiftTest {
         void aShiftCannotEndBeforeItStarted() {
             assertThatThrownBy(() -> startedAtSix().end(SIX.minusSeconds(1), selfieAt(SIX, AT_GATE)))
                     .isInstanceOf(InvalidShiftException.class);
-            assertThatThrownBy(() -> Shift.reconstitute(new ShiftId(1), RUNWAL, RAJU, SIX, SIX.minusSeconds(1),
+            assertThatThrownBy(() -> Shift.reconstitute(new ShiftId(1), RUNWAL, RAJU, null, SIX, SIX.minusSeconds(1),
                     null, null, null)).isInstanceOf(InvalidShiftException.class);
         }
 
@@ -88,7 +102,7 @@ class ShiftTest {
             ClockEvidence noSelfie = new ClockEvidence(null, AT_GATE, SITE.check(AT_GATE));
 
             for (ClockEvidence bad : new ClockEvidence[] {someoneElses, otherSociety, yesterdays, noSelfie}) {
-                assertThatThrownBy(() -> Shift.start(new ShiftId(1), RUNWAL, RAJU, SIX, bad))
+                assertThatThrownBy(() -> Shift.start(new ShiftId(1), RUNWAL, RAJU, Set.of(), SIX, bad))
                         .isInstanceOf(InvalidShiftException.class);
             }
             Shift shift = startedAtSix();
@@ -99,8 +113,8 @@ class ShiftTest {
 
         @Test
         void clockingInOutsideTheSiteOrWithoutALocationIsAllowedButNeedsAttention() {
-            Shift outside = Shift.start(new ShiftId(1), RUNWAL, RAJU, SIX, selfieAt(SIX, AT_STATION));
-            Shift noLocation = Shift.start(new ShiftId(2), RUNWAL, RAJU, SIX, selfieAt(SIX, null));
+            Shift outside = Shift.start(new ShiftId(1), RUNWAL, RAJU, Set.of(), SIX, selfieAt(SIX, AT_STATION));
+            Shift noLocation = Shift.start(new ShiftId(2), RUNWAL, RAJU, Set.of(), SIX, selfieAt(SIX, null));
             Shift endsOutside = startedAtSix();
             endsOutside.end(SIX.plus(Duration.ofHours(8)), selfieAt(SIX.plus(Duration.ofHours(8)), AT_STATION));
 
@@ -108,7 +122,7 @@ class ShiftTest {
             assertThat(noLocation.needsAttention()).isTrue();
             assertThat(endsOutside.needsAttention()).isTrue();
             assertThat(endedAfterEightHours().needsAttention()).isFalse();
-            assertThat(Shift.reconstitute(new ShiftId(3), RUNWAL, RAJU, SIX, null, null, null, null).needsAttention())
+            assertThat(Shift.reconstitute(new ShiftId(3), RUNWAL, RAJU, null, SIX, null, null, null, null).needsAttention())
                     .isTrue();
         }
     }

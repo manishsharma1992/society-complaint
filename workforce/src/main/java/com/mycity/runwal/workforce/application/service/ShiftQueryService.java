@@ -2,6 +2,7 @@ package com.mycity.runwal.workforce.application.service;
 
 import com.mycity.runwal.shared.ddd.annotation.ApplicationService;
 import com.mycity.runwal.shared.id.SocietyId;
+import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
 import com.mycity.runwal.workforce.application.port.CurrentActor;
 import com.mycity.runwal.workforce.application.port.SelfieStorage;
@@ -14,6 +15,7 @@ import com.mycity.runwal.workforce.application.query.ShiftHoursView;
 import com.mycity.runwal.workforce.application.query.ShiftView;
 import com.mycity.runwal.workforce.application.query.ShiftsQuery;
 import com.mycity.runwal.workforce.application.query.StaffOnDutyQuery;
+import com.mycity.runwal.workforce.application.query.StaffWhoWorkedQuery;
 import com.mycity.runwal.workforce.domain.model.actor.Actor;
 import com.mycity.runwal.workforce.domain.model.shift.Period;
 import com.mycity.runwal.workforce.domain.model.shift.Shift;
@@ -26,6 +28,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Reads shifts: staff see their own, admins see everyone's. */
@@ -126,13 +129,29 @@ public class ShiftQueryService {
     public List<AttendanceView> attendance(AttendanceQuery query) {
         Period period = new Period(query.from(), query.to());
         Instant now = clock.instant();
-        return shifts.findOverlapping(new SocietyId(query.societyId()), period.from(), period.to()).stream()
-                .filter(shift -> !shift.startedAt().isBefore(period.from())
-                        || shift.workedWithin(period.from(), period.to(), now).isPositive())
+        return shiftsIn(query.societyId(), period, now)
                 .map(shift -> new AttendanceView(shift.staffId().value(), shift.startedAt(), shift.endedAt().orElse(null),
                         shift.isDisputed() ? 0 : shift.workedWithin(period.from(), period.to(), now).toMinutes(),
                         shift.review().map(review -> review.decision().name()).orElse("NOT_REVIEWED")))
                 .toList();
+    }
+
+    /**
+     * For other contexts (no caller check, they check it themselves): who is on {@link #attendance}, also those who
+     * have left the tower or the society since.
+     */
+    @Transactional(readOnly = true)
+    public List<Long> staffWhoWorked(StaffWhoWorkedQuery query) {
+        TowerId tower = query.towerId() == null ? null : new TowerId(query.towerId());
+        return shiftsIn(query.societyId(), new Period(query.from(), query.to()), clock.instant())
+                .filter(shift -> tower == null || shift.workedFor(tower))
+                .map(shift -> shift.staffId().value()).distinct().toList();
+    }
+
+    private Stream<Shift> shiftsIn(long societyId, Period period, Instant now) {
+        return shifts.findOverlapping(new SocietyId(societyId), period.from(), period.to()).stream()
+                .filter(shift -> !shift.startedAt().isBefore(period.from())
+                        || shift.workedWithin(period.from(), period.to(), now).isPositive());
     }
 
     private List<ShiftHoursView> hours(ShiftHoursQuery query, UserId onlyStaff) {

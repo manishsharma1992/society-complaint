@@ -41,7 +41,8 @@ class InProcessReportLabels implements ReportLabels {
         for (int i = 0; i < ids.size(); i += UserNamesQuery.MAX_IDS) {
             List<Long> some = ids.subList(i, Math.min(i + UserNamesQuery.MAX_IDS, ids.size()));
             for (UserNameView user : users.namesOf(new UserNamesQuery(societyId.value(), some))) {
-                people.put(new UserId(user.id()), new PersonLabelView(user.name(), user.trade()));
+                people.put(new UserId(user.id()), new PersonLabelView(user.name(), user.trade(),
+                        user.societyAdmin() || user.towerAdmin()));
             }
         }
         return people;

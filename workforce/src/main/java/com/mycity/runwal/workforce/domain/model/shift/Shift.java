@@ -3,6 +3,7 @@ package com.mycity.runwal.workforce.domain.model.shift;
 import com.mycity.runwal.shared.ddd.AbstractAggregateRoot;
 import com.mycity.runwal.shared.ddd.annotation.AggregateRoot;
 import com.mycity.runwal.shared.id.SocietyId;
+import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
 import com.mycity.runwal.workforce.domain.event.ShiftConfirmed;
 import com.mycity.runwal.workforce.domain.event.ShiftDisputed;
@@ -13,6 +14,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * One period a maintenance staff member was on duty: they clock in, and later clock out, each time with a live
@@ -35,6 +37,8 @@ public class Shift extends AbstractAggregateRoot {
     private final ShiftId id;
     private final SocietyId societyId;
     private final UserId staffId;
+    /** the towers they worked in at clock-in, empty for all; null only for shifts recorded before this was kept */
+    private final Set<TowerId> towers;
     private final Instant startedAt;
     private Instant endedAt;
     /** null only for shifts recorded before evidence was required */
@@ -42,11 +46,12 @@ public class Shift extends AbstractAggregateRoot {
     private ClockEvidence endEvidence;
     private ShiftReview review;
 
-    private Shift(ShiftId id, SocietyId societyId, UserId staffId, Instant startedAt, Instant endedAt,
-                  ClockEvidence startEvidence, ClockEvidence endEvidence, ShiftReview review) {
+    private Shift(ShiftId id, SocietyId societyId, UserId staffId, Set<TowerId> towers, Instant startedAt,
+                  Instant endedAt, ClockEvidence startEvidence, ClockEvidence endEvidence, ShiftReview review) {
         this.id = Objects.requireNonNull(id, "id");
         this.societyId = Objects.requireNonNull(societyId, "societyId");
         this.staffId = Objects.requireNonNull(staffId, "staffId");
+        this.towers = towers == null ? null : Set.copyOf(towers);
         this.startedAt = Objects.requireNonNull(startedAt, "startedAt");
         if (endedAt != null && endedAt.isBefore(startedAt)) {
             throw new InvalidShiftException("A shift cannot end before it started");
@@ -60,19 +65,25 @@ public class Shift extends AbstractAggregateRoot {
         this.review = review;
     }
 
-    /** The staff member clocks in with a fresh selfie of their own. */
-    public static Shift start(ShiftId id, SocietyId societyId, UserId staffId, Instant at, ClockEvidence evidence) {
+    /**
+     * The staff member clocks in with a fresh selfie of their own.
+     *
+     * @param towers where they work now; empty for all towers
+     */
+    public static Shift start(ShiftId id, SocietyId societyId, UserId staffId, Set<TowerId> towers, Instant at,
+                              ClockEvidence evidence) {
+        Objects.requireNonNull(towers, "towers");
         requireOwnFreshSelfie(evidence, societyId, staffId, at);
-        Shift shift = new Shift(id, societyId, staffId, at, null, evidence, null, null);
+        Shift shift = new Shift(id, societyId, staffId, towers, at, null, evidence, null, null);
         shift.recordEvent(new ShiftStarted(id, societyId, staffId, at));
         return shift;
     }
 
     /** Rebuilds a stored shift; raises no events. */
-    public static Shift reconstitute(ShiftId id, SocietyId societyId, UserId staffId, Instant startedAt,
-                                     Instant endedAt, ClockEvidence startEvidence, ClockEvidence endEvidence,
-                                     ShiftReview review) {
-        return new Shift(id, societyId, staffId, startedAt, endedAt, startEvidence, endEvidence, review);
+    public static Shift reconstitute(ShiftId id, SocietyId societyId, UserId staffId, Set<TowerId> towers,
+                                     Instant startedAt, Instant endedAt, ClockEvidence startEvidence,
+                                     ClockEvidence endEvidence, ShiftReview review) {
+        return new Shift(id, societyId, staffId, towers, startedAt, endedAt, startEvidence, endEvidence, review);
     }
 
     /** The staff member clocks out with a fresh selfie of their own. */
@@ -177,6 +188,15 @@ public class Shift extends AbstractAggregateRoot {
 
     public UserId staffId() {
         return staffId;
+    }
+
+    public Optional<Set<TowerId>> towers() {
+        return Optional.ofNullable(towers);
+    }
+
+    /** Whether they worked in this tower at the time, also when they have left since. */
+    public boolean workedFor(TowerId tower) {
+        return towers != null && (towers.isEmpty() || towers.contains(tower));
     }
 
     public Instant startedAt() {

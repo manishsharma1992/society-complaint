@@ -19,6 +19,10 @@ class ShiftJpaEntity {
     @Column(name = "staff_id", nullable = false)
     long staffId;
 
+    /** empty for all towers, null for shifts recorded before this was kept */
+    @Column(name = "tower_ids")
+    Long[] towerIds;
+
     @Column(name = "started_at", nullable = false)
     Instant startedAt;
 

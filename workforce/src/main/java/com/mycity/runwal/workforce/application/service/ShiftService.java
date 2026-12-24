@@ -82,7 +82,8 @@ public class ShiftService {
         Instant now = clock.instant();
         ClockEvidence evidence = evidence(societyId, command.selfieKey(),
                 location(command.latitude(), command.longitude(), command.accuracyMeters()));
-        Shift shift = Shift.start(shifts.nextId(), societyId, actor.userId(), now, evidence);
+        Shift shift = Shift.start(shifts.nextId(), societyId, actor.userId(), actor.staffTowers(societyId), now,
+                evidence);
         shifts.save(shift);
         eventPublisher.publish(shift.pullDomainEvents());
         return ShiftView.of(shift, now, selfies);

@@ -54,6 +54,6 @@ b { font-weight: 600; }
 {{/rows}}<tr class="sum"><td class="l">{{t.total}}</td>{{#partTotals}}<td>{{resolved}}<span>{{hours}}</span></td>{{/partTotals}}</tr></tbody></table>
 {{/hasParts}}
 {{/hasRows}}
-<div class="notes"><p>{{t.noteResolved}}</p><p>{{t.noteRating}}</p><p>{{t.noteHours}}</p>{{#oneTower}}<p>{{t.noteTower}}</p>{{/oneTower}}</div>
+<div class="notes"><p>{{t.noteResolved}}</p><p>{{t.noteRating}}</p>{{#tooFewRatings}}<p>{{t.noteTooFew}}</p>{{/tooFewRatings}}<p>{{t.noteHours}}</p>{{#oneTower}}<p>{{t.noteTower}}</p>{{/oneTower}}</div>
 </body>
 </html>

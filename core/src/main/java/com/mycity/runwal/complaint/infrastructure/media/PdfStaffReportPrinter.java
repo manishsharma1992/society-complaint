@@ -85,6 +85,7 @@ class PdfStaffReportPrinter implements StaffReportPrinter, AttendancePrinter {
                 "assigned", words.number(sum(rows, row -> row.performance().assigned())),
                 "hours", words.hours(sum(rows, row -> row.hours().minutes()))));
         page.put("hasRows", !rows.isEmpty());
+        page.put("tooFewRatings", rows.stream().anyMatch(PdfStaffReportPrinter::tooFewRatings));
         page.put("hasParts", !report.parts().isEmpty());
         page.put("rows", rows.stream().map(row -> row(row, words)).toList());
         page.put("parts", report.parts().stream().map(part -> words.part(part.firstDay(), part.lastDay())).toList());
@@ -140,12 +141,16 @@ class PdfStaffReportPrinter implements StaffReportPrinter, AttendancePrinter {
                 "resolved", words.number(performance.resolved()),
                 "onTime", words.share(performance.resolvedWithinSla(), performance.resolved()),
                 "timeToFix", words.duration(performance.medianMinutesToResolve()),
-                "rating", performance.averageStars() == null ? NOTHING
+                "rating", tooFewRatings(row) ? words.label("tooFew") : performance.averageStars() == null ? NOTHING
                         : words.number(performance.averageStars()) + " (" + words.number(performance.ratings()) + ")",
                 "assigned", words.number(performance.assigned()),
                 "shifts", words.number(row.hours().shifts()),
                 "hours", words.hours(row.hours().minutes()),
                 "perPart", row.perPart().stream().map(p -> part(p.resolved(), p.minutes(), words)).toList());
+    }
+
+    private static boolean tooFewRatings(PrintedStaffReportView.RowView row) {
+        return row.performance().averageStars() == null && row.performance().ratings() > 0;
     }
 
     private static Map<String, String> part(long resolved, long minutes, Words words) {

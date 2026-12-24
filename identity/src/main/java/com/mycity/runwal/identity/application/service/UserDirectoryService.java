@@ -22,6 +22,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,19 +51,26 @@ public class UserDirectoryService {
         if (!platformOwner) {
             requireCaller(societyId, "look up names", Role.values());
         }
-        return namesOf(query);
+        return named(query, user -> user.roles().stream().anyMatch(r -> r.societyId().equals(societyId)));
     }
 
-    /** For other contexts (no caller check, they check it themselves): names for a report. */
+    /**
+     * For other contexts (no caller check, they check it themselves): names for a report, also of people who have
+     * left. Only ask for people the society's own records mention.
+     */
     @Transactional(readOnly = true)
     public List<UserNameView> namesOf(UserNamesQuery query) {
+        return named(query, user -> true);
+    }
+
+    private List<UserNameView> named(UserNamesQuery query, Predicate<AppUser> who) {
         SocietyId societyId = new SocietyId(query.societyId());
         if (query.userIds().size() > UserNamesQuery.MAX_IDS) {
             throw new InvalidIdentityException("Ask for at most " + UserNamesQuery.MAX_IDS + " names at a time");
         }
         List<UserId> ids = query.userIds().stream().distinct().map(UserId::new).toList();
         return users.findAllById(ids).stream()
-                .filter(user -> user.roles().stream().anyMatch(r -> r.societyId().equals(societyId)))
+                .filter(who)
                 .map(user -> UserNameView.of(user, societyId))
                 .toList();
     }

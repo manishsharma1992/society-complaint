@@ -1,9 +1,11 @@
 package com.mycity.runwal.complaint.application.service;
 
+import static org.assertj.core.api.Assertions.tuple;
 import static com.mycity.runwal.complaint.application.service.TestActors.SOCIETY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.mycity.runwal.complaint.application.port.StaffAttendance;
 import com.mycity.runwal.complaint.application.port.ReportLabels;
 import com.mycity.runwal.complaint.application.query.HoursWorkedView;
 import com.mycity.runwal.complaint.application.query.PersonLabelView;
@@ -24,6 +26,7 @@ import com.mycity.runwal.complaint.domain.service.SlaPolicy;
 import com.mycity.runwal.shared.id.SocietyId;
 import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
+import java.util.HashSet;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -55,6 +58,8 @@ class StaffReportDocumentServiceTest {
             new ShiftWorkedView(new UserId(30), NOV_5, NOV_5.plusSeconds(28_800), 480, "CONFIRMED"),
             new ShiftWorkedView(new UserId(31), NOV_5, NOV_5.plusSeconds(28_800), 480, "CONFIRMED"),
             new ShiftWorkedView(new UserId(30), NOV_5.plusSeconds(86_400), NOV_5.plusSeconds(90_000), 0, "DISPUTED"));
+    /** Who worked for tower 7 in November; for the whole society Sunil too. */
+    private final Set<UserId> workedForTower7 = new HashSet<>(Set.of(new UserId(30)));
     private final Clock clock = Clock.fixed(Instant.parse("2026-12-24T06:00:00Z"), ZoneOffset.UTC);
     private final StaffReportDocumentService service = new StaffReportDocumentService(
             new StaffReportService(complaints, new ComplaintAccessPolicy(), caller, clock), new ComplaintAccessPolicy(),
@@ -67,8 +72,7 @@ class StaffReportDocumentServiceTest {
             new Labels(), report -> {
                 printed = report;
                 return new byte[] {1};
-            }, (society, from, to) -> shifts.stream()
-                    .filter(shift -> !shift.startedAt().isBefore(from) && shift.startedAt().isBefore(to)).toList(),
+            }, new Attendance(),
             sheet -> {
                 attendance = sheet;
                 return new byte[] {2};
@@ -163,12 +167,62 @@ class StaffReportDocumentServiceTest {
         assertThat(printed).isNull();
     }
 
-    /** Sunil (31) has left the society, so he has no name. */
+    @Test
+    void whoeverLeftOrMovedAfterWorkingForTheTowerIsStillListed() {
+        workedForTower7.addAll(Set.of(new UserId(31), new UserId(33)));
+
+        service.monthFor(SOCIETY, new TowerId(7), YearMonth.of(2026, 11));
+
+        assertThat(printed.rows()).extracting(PrintedStaffReportView.RowView::name, PrintedStaffReportView.RowView::trade)
+                .containsExactly(tuple("Person 30", "PLUMBER"), tuple("#31", null), tuple("Person 32", null), tuple("Person 33", "LEFT"));
+        assertThat(attendance.people()).extracting(PrintedAttendanceView.PersonView::name).containsExactly("#31", "Person 30");
+
+        service.create(quarter(null), "en");
+        assertThat(printed.rows()).extracting(PrintedStaffReportView.RowView::name).contains("Person 33");
+        service.create(quarter(3L), "en");
+        assertThat(printed.rows()).extracting(PrintedStaffReportView.RowView::name).containsExactly("#31", "Person 32");
+    }
+
+    @Test
+    void onlySomeoneWhoNoLongerWorksHereHasLeft() {
+        give(1); // the society admin takes a complaint
+        give(34);
+
+        service.monthFor(SOCIETY, new TowerId(7), YearMonth.of(2026, 11));
+
+        assertThat(printed.rows()).extracting(PrintedStaffReportView.RowView::name, PrintedStaffReportView.RowView::trade)
+                .contains(tuple("Person 1", null), tuple("Person 34", "LEFT"));
+    }
+
+    private void give(long staffId) {
+        Complaint leak = Complaint.raise(complaints.nextId(), SOCIETY, ComplaintLocation.commonArea(new TowerId(7)),
+                PLUMBING, new ComplaintTitle("Leak"), null, new UserId(10), NOV_5, new SlaPolicy());
+        leak.assignTo(new UserId(staffId), new UserId(1), NOV_5);
+        leak.pullDomainEvents();
+        complaints.save(leak);
+    }
+
+    private final class Attendance implements StaffAttendance {
+        @Override
+        public List<ShiftWorkedView> shiftsBetween(SocietyId society, Instant from, Instant to) {
+            return shifts.stream().filter(shift -> !shift.startedAt().isBefore(from) && shift.startedAt().isBefore(to)).toList();
+        }
+
+        @Override
+        public Set<UserId> staffWhoWorked(SocietyId society, TowerId tower, Instant from, Instant to) {
+            if (NOV_5.isBefore(from) || !NOV_5.isBefore(to)) {
+                return Set.of();
+            }
+            return tower == null || tower.value() == 7 ? workedForTower7 : Set.of(new UserId(31));
+        }
+    }
+
+    /** Identity has no name for Sunil (31). */
     private static final class Labels implements ReportLabels {
         @Override
         public Map<UserId, PersonLabelView> people(SocietyId societyId, Collection<UserId> userIds) {
             return userIds.stream().filter(id -> id.value() != 31).collect(java.util.stream.Collectors.toMap(id -> id,
-                    id -> new PersonLabelView("Person " + id.value(), id.value() == 30 ? "PLUMBER" : null)));
+                    id -> new PersonLabelView("Person " + id.value(), id.value() == 30 ? "PLUMBER" : null, id.value() == 1)));
         }
 
         @Override

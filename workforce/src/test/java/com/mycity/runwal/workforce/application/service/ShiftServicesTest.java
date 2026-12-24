@@ -1,5 +1,7 @@
 package com.mycity.runwal.workforce.application.service;
 
+import com.mycity.runwal.workforce.application.query.StaffWhoWorkedQuery;
+import com.mycity.runwal.shared.id.TowerId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -72,7 +74,7 @@ class ShiftServicesTest {
     private final ShiftEvidenceRetentionService retention = new ShiftEvidenceRetentionService(shifts, selfies, clock);
 
     private static Actor actor(long id, Part part) {
-        return new Actor(new UserId(id), true, Set.of(new ActorRole(part, RUNWAL)));
+        return new Actor(new UserId(id), true, Set.of(new ActorRole(part, RUNWAL, null)));
     }
 
     private void as(Actor actor) {
@@ -266,6 +268,29 @@ class ShiftServicesTest {
 
         reviewService.review(new ReviewShiftCommand(1, id, Decision.CONFIRM, null));
         assertThat(queryService.hours(day)).containsExactly(new ShiftHoursView(30, 1, 8 * 60, false));
+    }
+
+    @Test
+    void whoWorkedForATowerIsKnownAfterTheyLeft() {
+        as(new Actor(new UserId(30), true, Set.of(new ActorRole(Part.STAFF, RUNWAL, new TowerId(7)),
+                new ActorRole(Part.TOWER_ADMIN, RUNWAL, new TowerId(8)))));
+        clockIn(GATE);
+        as(new Actor(new UserId(31), true, Set.of(new ActorRole(Part.STAFF, RUNWAL, new TowerId(3)))));
+        clockIn(GATE);
+        as(new Actor(new UserId(32), true, Set.of(new ActorRole(Part.STAFF, RUNWAL, null),
+                new ActorRole(Part.STAFF, RUNWAL, new TowerId(3)))));
+        clockIn(GATE);
+        current = null;
+
+        assertThat(workedFor(7L, DAY_START)).containsExactlyInAnyOrder(30L, 32L);
+        assertThat(workedFor(8L, DAY_START)).as("only manages tower 8").containsExactly(32L);
+        assertThat(workedFor(null, DAY_START)).containsExactlyInAnyOrder(30L, 31L, 32L);
+        clock.advance(Duration.ofDays(40));
+        assertThat(workedFor(7L, DAY_END.plus(Duration.ofDays(1)))).as("a forgotten shift counts once").isEmpty();
+    }
+
+    private List<Long> workedFor(Long towerId, Instant from) {
+        return queryService.staffWhoWorked(new StaffWhoWorkedQuery(1, towerId, from, from.plus(Duration.ofDays(30))));
     }
 
     @Test

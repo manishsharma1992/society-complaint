@@ -161,13 +161,16 @@ public class StaffReportService {
             }
         }
 
-        /** Nobody sees their own few ratings: they could tell who gave them. No viewer: the report goes to the committee. */
+        /**
+         * Nobody sees the average of their own few ratings: they could tell who gave them. Neither does a mailbox (no
+         * viewer), but it learns that there are some.
+         */
         StaffPerformanceView view(long staffId, Actor viewer) {
             StaffRating rating = new StaffRating(new UserId(staffId), ratings == 0 ? 0 : (double) stars / ratings, ratings);
-            boolean showRating = ratings > 0 && (rating.mayBeShown() || viewer == null || !viewer.is(rating.staff()));
+            boolean showRating = ratings > 0 && (rating.mayBeShown() || (viewer != null && !viewer.is(rating.staff())));
             return new StaffPerformanceView(staffId, assigned, started, resolved, rejected, median(minutesToStart),
                     median(minutesToResolve), resolvedWithinSla, openNow, overdueNow,
-                    showRating ? rating.averageStars() : null, showRating ? ratings : 0);
+                    showRating ? rating.averageStars() : null, showRating || viewer == null ? ratings : 0);
         }
 
         private static Long median(List<Long> values) {

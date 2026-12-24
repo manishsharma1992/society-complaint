@@ -56,6 +56,29 @@ class PdfStaffReportPrinterTest {
         }
     }
 
+    private static PrintedStaffReportView rated(Double stars, int ratings, String trade) {
+        return new PrintedStaffReportView("Runwal MyCity", "B2 Radiant", LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31),
+                LocalDate.of(2027, 1, 1), "Garden City Seva", "en", List.of(), List.of(new PrintedStaffReportView.RowView("Anil", trade,
+                HoursWorkedView.NONE, new StaffPerformanceView(30, 5, 5, 5, 0, 25L, 200L, 5, 0, 0, stars, ratings), List.of())));
+    }
+
+    @Test
+    void aHiddenAverageSaysTooFewAndWhy() {
+        assertThat(printer.html(rated(null, 4, null))).contains("Too few", "at least 5 ratings");
+        assertThat(printer.html(rated(4.2, 5, null))).contains("4.2 (5)").doesNotContain("Too few", "at least 5 ratings");
+        assertThat(printer.html(rated(null, 0, null))).doesNotContain("Too few", "at least 5 ratings");
+    }
+
+    @Test
+    void whoeverLeftIsMarkedInEveryLanguage() {
+        assertThat(printer.html(rated(null, 0, "LEFT"))).contains("<td class=\"l\">Left</td>");
+        for (String language : List.of("hi", "mr")) {
+            PrintedStaffReportView en = rated(null, 0, "LEFT");
+            assertThat(printer.html(new PrintedStaffReportView(en.society(), en.tower(), en.firstDay(), en.lastDay(), en.madeOn(),
+                    en.madeBy(), language, en.parts(), en.rows()))).doesNotContain("trade.LEFT");
+        }
+    }
+
     @Test
     void saysSoWhenThereIsNobodyToShow() {
         assertThat(printer.html(year("mr", 0))).contains("दाखवण्यासाठी कर्मचारी नाहीत.").doesNotContain("<tbody>");
@@ -84,7 +107,7 @@ class PdfStaffReportPrinterTest {
 
         assertThat(html).contains("Attendance: B2 Radiant", "1 Dec 2026 – 31 Dec 2026", "सुनीता &lt;Deshpande&gt;", "Gardener",
                 "1 Dec", "8:02 am", "4:31 pm", "8.5", "Confirmed", "Not reviewed yet", "Disputed, not counted",
-                "24 days present", "204 h", "Hours cover work in all towers", "on the day the report was made").doesNotContain("{{", "<Deshpande>");
+                "24 days present", "204 h", "Hours cover work in all towers").doesNotContain("{{", "<Deshpande>", "day the report was made");
         assertThat(attendanceOf(1, shift("2026-12-01T02:32:00Z", "2026-12-01T11:01:00Z", 509, "CONFIRMED")))
                 .contains("1 day present");
     }
