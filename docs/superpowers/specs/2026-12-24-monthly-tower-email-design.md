@@ -1,0 +1,52 @@
+# Monthly report email to each tower
+
+Design approved by the owner on 2026-12-24.
+
+**Why:** a tower's committee should see every month who worked and what got done, without anyone having to log in and
+download it. It also shows a tower that has just joined that the app is worth keeping.
+
+## What happens
+- On the 1st of each month at 9 am (India time), every tower that uses the complaints app gets one email about the previous
+  month, from the Garden City Seva Gmail account to the tower committee's mailbox.
+- "Uses the complaints app" is the existing COMPLAINTS switch per tower. Today that is B2 only; another tower starts getting
+  the email once the society admin switches it on.
+- Attached, in English: the existing staff report PDF for the tower, and a new attendance PDF.
+- The attendance PDF lists, per staff member who covers the tower, each shift: date, in, out, hours, and whether it is
+  confirmed, not reviewed yet or disputed. Below that: days present and total hours.
+- A month with no shifts and no complaint work for the tower sends nothing.
+- If sending fails, it is tried again at 9 am on the following days, up to the 7th. A report that was sent is not sent again.
+
+## Rules for the numbers
+Bonuses are decided from these reports, so the total hours per person in the attendance PDF equal those in the staff report:
+- A disputed shift is listed but counts 0 hours and is not a day present. A shift not reviewed yet counts.
+- A shift counts for at most 16 hours. One that runs over midnight at the end of the month counts only the hours inside the
+  month.
+- A shift is not tied to a tower: someone who covers several towers shows all their hours in each. The PDF says so.
+
+## Not included
+- An email for the society's apex body. Added once all ten towers use the app.
+- Choosing addresses, language or dates on a screen; a "send now" button.
+- Selfies, locations and phone numbers never go into the email or the PDFs.
+
+## Constraints
+- The repository is public: addresses and the Gmail app password live only in the server's `complaint.env`, and are not logged.
+- One JVM on a 1 GB server: one tower at a time, no new service.
+- Neon must be able to sleep: a fixed time on seven days a month, no polling.
+
+## Approaches
+| | Approach | Trade-off | |
+|---|---|---|---|
+| A | PDFs attached, sent through Gmail (SMTP, app password) | Free; the mailbox needs no login; Gmail's limits are far above 10 a month | **Picked** |
+| B | Email with a link to the report | Nothing leaves the app, but a shared mailbox has no Seva login | Rejected |
+| C | Email service (Amazon SES and the like) | Better delivery at volume; another account and domain setup for 10 emails | Rejected |
+
+## My calls
+- The report says it was made by "Garden City Seva", since no person asked for it.
+- "Complaint work" means what the staff report counts: complaints assigned to staff. A month with only unassigned complaints
+  and no shifts sends nothing.
+- If the server stops between Gmail accepting the email and the app noting it, that email can arrive twice. Accepted.
+- Without the Gmail password on the server the job does nothing except write one line in the log.
+
+## Before it goes live (owner)
+Turn on 2-Step Verification for the Gmail account, create an app password, and put it with the tower addresses into
+`complaint.env` on the Seva server.
