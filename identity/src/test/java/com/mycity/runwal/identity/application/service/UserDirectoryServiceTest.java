@@ -4,7 +4,9 @@ import com.mycity.runwal.identity.application.query.StaffOfSocietyQuery;
 import com.mycity.runwal.identity.application.query.StaffMemberView;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
+import com.mycity.runwal.identity.application.query.StaffTowersView;
 import com.mycity.runwal.identity.application.query.TowerAdminView;
 import com.mycity.runwal.identity.application.query.UserNameView;
 import com.mycity.runwal.identity.application.query.UserNamesQuery;
@@ -76,6 +78,15 @@ class UserDirectoryServiceTest {
 
         assertThat(directory.towerAdmins(RUNWAL)).containsExactly(
                 new TowerAdminView(7, new UserNameView(2, "Ravi (B2 Admin)", null, null, false, true)));
+    }
+
+    @Test
+    void adminsSeeWhichTowersStaffWorkIn() {
+        assertThatThrownBy(() -> directory.staffTowers(RUNWAL)).isInstanceOf(ActionNotAllowedException.class);
+        caller = 2;
+
+        assertThat(directory.staffTowers(RUNWAL)).extracting(view -> view.user().id(), StaffTowersView::towerIds)
+                .containsExactlyInAnyOrder(tuple(3L, List.of()), tuple(5L, List.of(7L)));
     }
 
     @Test

@@ -10,6 +10,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.mycity.runwal.identity.application.query.UserNameView;
+import com.mycity.runwal.identity.application.query.StaffTowersView;
+import com.mycity.runwal.identity.application.command.SetStaffTowersCommand;
 import com.mycity.runwal.identity.application.command.ApproveRegistrationCommand;
 import com.mycity.runwal.identity.application.command.GrantRoleCommand;
 import com.mycity.runwal.identity.application.command.RegisterCommand;
@@ -45,7 +48,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest({LoginController.class, MeController.class, RegistrationController.class, UserRoleController.class})
+@WebMvcTest({LoginController.class, MeController.class, StaffTowersController.class, RegistrationController.class, UserRoleController.class})
 class IdentityControllersTest {
 
     private static final UserView PENDING = new UserView(100, "+919876543210", "Manish Sharma", "PENDING", List.of(),
@@ -269,5 +272,19 @@ class IdentityControllersTest {
         mockMvc.perform(post("/identity/login/whatsapp").contentType(MediaType.APPLICATION_JSON).content("""
                                 {"language": "en"}"""))
                 .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void staffTowersAreSetTogetherAndMustBeGiven() throws Exception {
+        given(roleService.setStaffTowers(new SetStaffTowersCommand(1, 3, List.of(3L, 7L)))).willReturn(Optional.of(
+                new StaffTowersView(new UserNameView(3, "Suresh", null, null, false, false), List.of(3L, 7L))));
+
+        mockMvc.perform(put("/identity/societies/1/users/3/towers").contentType(MediaType.APPLICATION_JSON).content("""
+                                {"towerIds": [3, 7]}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.towerIds[0]").value(3));
+        // a missing list must not be read as "all towers"
+        mockMvc.perform(put("/identity/societies/1/users/3/towers").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
     }
 }

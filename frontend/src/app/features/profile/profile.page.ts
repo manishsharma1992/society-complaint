@@ -114,7 +114,7 @@ export default class ProfilePage {
     const feed = HAS_FEED && this.society.feedOn();
     const links: { path: string; label: string }[] = [];
     if (feed && this.roles.isSocietyAdmin()) links.push({ path: '/feed/moderation', label: 'profile.links.moderation' });
-    if (complaints && this.roles.isAdmin()) links.push({ path: '/staff', label: 'profile.links.staff' }, { path: '/shifts', label: 'profile.links.shifts' });
+    if (complaints && this.roles.isAdmin()) links.push({ path: '/staff', label: 'profile.links.staff' }, { path: '/shifts', label: 'profile.links.shifts' }, { path: '/staff-towers', label: 'profile.links.staffTowers' });
     if (this.roles.reviewsSignUps()) links.push({ path: '/signups', label: 'profile.links.signups' });
     if (this.roles.isPlatformOwner()) links.push({ path: '/residents', label: 'profile.links.residents' });
     if (HAS_COMPLAINTS && this.roles.isSocietyAdmin()) links.push({ path: '/tower-admins', label: 'profile.links.towerAdmins' }, { path: '/committee', label: 'profile.links.committee' });

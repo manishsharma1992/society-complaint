@@ -6,10 +6,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.mycity.runwal.identity.application.query.StaffTowersView;
 import com.mycity.runwal.identity.application.query.UserNameView;
 import com.mycity.runwal.identity.application.query.UserNamesQuery;
 import com.mycity.runwal.identity.application.query.UsersWithRoleQuery;
 import com.mycity.runwal.identity.application.service.UserDirectoryService;
+import com.mycity.runwal.shared.id.SocietyId;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,6 +56,17 @@ class UserDirectoryControllerTest {
         mockMvc.perform(get("/identity/societies/1/users").param("role", "RESIDENT").param("name", "mee"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(4));
+    }
+
+    @Test
+    void staffAndTheirTowers() throws Exception {
+        given(directory.staffTowers(new SocietyId(1))).willReturn(List.of(
+                new StaffTowersView(new UserNameView(3, "Suresh", null, "PLUMBER", false, false), List.of(3L, 7L))));
+
+        mockMvc.perform(get("/identity/societies/1/users/staff-towers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].user.name").value("Suresh"))
+                .andExpect(jsonPath("$[0].towerIds[1]").value(7));
     }
 
     @Test

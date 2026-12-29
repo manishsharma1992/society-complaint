@@ -1,5 +1,6 @@
 package com.mycity.runwal.identity.interfaces.rest;
 
+import com.mycity.runwal.identity.application.query.StaffTowersView;
 import com.mycity.runwal.identity.application.query.UserNameView;
 import com.mycity.runwal.identity.application.query.UserNamesQuery;
 import com.mycity.runwal.identity.application.query.UsersWithRoleQuery;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Names of the society's people: GET .../users?ids=4,3 (names for complaints and comments)
  * or GET .../users/tower-admins (who manages which tower)
+ * or GET .../users/staff-towers (which towers each staff member works in)
  * or GET .../users?role=STAFF (whom to assign), with &name=mee only those whose name comes closest. Never returns phone numbers.
  */
 @RestController
@@ -46,6 +48,19 @@ class UserDirectoryController {
     List<TowerAdminResponse> towerAdmins(@PathVariable long societyId) {
         return directory.towerAdmins(new SocietyId(societyId)).stream()
                 .map(view -> new TowerAdminResponse(view.towerId(), UserNameResponse.from(view.user()))).toList();
+    }
+
+    @GetMapping("/staff-towers")
+    List<StaffTowersResponse> staffTowers(@PathVariable long societyId) {
+        return directory.staffTowers(new SocietyId(societyId)).stream().map(StaffTowersResponse::from).toList();
+    }
+
+    /** No tower IDs: all towers. */
+    record StaffTowersResponse(UserNameResponse user, List<Long> towerIds) {
+
+        static StaffTowersResponse from(StaffTowersView view) {
+            return new StaffTowersResponse(UserNameResponse.from(view.user()), view.towerIds());
+        }
     }
 
     record TowerAdminResponse(long towerId, UserNameResponse user) {

@@ -134,7 +134,8 @@
       "settings": "Add-ons",
       "residents": "Residents by flat",
       "committee": "Tags",
-      "towerAdmins": "Tower admins"
+      "towerAdmins": "Tower admins",
+      "staffTowers": "Staff towers"
     },
     "whatsapp": "WhatsApp updates",
     "whatsappOn": "Send me complaint updates on WhatsApp",
@@ -592,6 +593,16 @@
     "cancel": "Cancel",
     "confirmAdd": "Make {{name}} a tower admin of {{tower}}?",
     "confirmRemove": "{{name}} will no longer manage {{tower}}. They stay in the society."
+  },
+  "staffTowers": {
+    "title": "Staff towers",
+    "lead": "Choose the towers each staff member works in.",
+    "leadTower": "Add staff to the towers you manage, or take them off. The society admin changes other towers, and staff who work in all towers.",
+    "nobody": "There are no staff yet.",
+    "change": "Change",
+    "changeName": "Change the towers of {{ name }}",
+    "help": "Pick at least one. Jobs they already have stay with them. If you take a tower away, they have to log in again.",
+    "save": "Save towers"
   },
   "rating": {
     "average": "rated {{stars}} out of 5 stars, from {{count}} ratings",

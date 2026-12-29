@@ -2,9 +2,11 @@ package com.mycity.runwal.identity.application.service;
 
 import com.mycity.runwal.identity.domain.model.user.Trade;
 import com.mycity.runwal.identity.domain.model.user.StaffTrade;
+import com.mycity.runwal.identity.application.command.SetStaffTowersCommand;
 import com.mycity.runwal.identity.application.command.SetTradeCommand;
 import com.mycity.runwal.identity.domain.model.user.CommitteeTitle;
 import com.mycity.runwal.identity.domain.model.user.CommitteeSeat;
+import com.mycity.runwal.identity.application.query.StaffTowersView;
 import com.mycity.runwal.identity.application.query.UserNameView;
 import com.mycity.runwal.identity.application.command.SetCommitteeTitleCommand;
 import com.mycity.runwal.identity.application.command.GrantRoleCommand;
@@ -22,6 +24,8 @@ import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
 import java.time.Clock;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -32,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RoleService {
 
     private final AppUserRepository users;
+    private final CurrentUser currentUser;
     private final SocietyAdminCheck societyAdmin;
     private final DomainEventPublisher eventPublisher;
     private final Clock clock;
@@ -39,6 +44,7 @@ public class RoleService {
     public RoleService(AppUserRepository users, CurrentUser currentUser, DomainEventPublisher eventPublisher,
                        Clock clock) {
         this.users = users;
+        this.currentUser = currentUser;
         this.societyAdmin = new SocietyAdminCheck(users, currentUser);
         this.eventPublisher = eventPublisher;
         this.clock = clock;
@@ -93,6 +99,23 @@ public class RoleService {
             }
             users.save(user);
             return UserNameView.of(user, societyId);
+        });
+    }
+
+    /** Sets all the towers a staff member works in, in one go. Tower admins: only the towers they manage may change. */
+    @Transactional
+    public Optional<StaffTowersView> setStaffTowers(SetStaffTowersCommand command) {
+        SocietyId societyId = new SocietyId(command.societyId());
+        Set<TowerId> towers = command.towerIds().stream().map(TowerId::new).collect(Collectors.toSet());
+        return users.findById(new UserId(command.userId())).map(user -> {
+            AppUser admin = users.findById(currentUser.userId())
+                    .filter(caller -> caller.mayMoveStaff(societyId, user.staffTowersIn(societyId), towers))
+                    .orElseThrow(() -> new ActionNotAllowedException(
+                            "You may only change the towers you manage"));
+            user.workInTowers(societyId, towers, admin.id(), clock.instant());
+            users.save(user);
+            eventPublisher.publish(user.pullDomainEvents());
+            return StaffTowersView.of(user, societyId);
         });
     }
 

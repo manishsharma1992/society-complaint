@@ -210,6 +210,9 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
   .../users/{userId}/trade`, same screen), also only a label: which complaints they get is `core`'s auto-assignment setting.
   The "Society admin" and "Tower admin" tags come from the roles themselves. The society admin chooses tower admins at `/tower-admins`
   (the role, not a label).
+- Staff towers: `/staff-towers` sets all towers of a staff member at once (`PUT /identity/societies/{id}/users/{userId}/towers`,
+  empty list = all towers). The society admin changes any; a tower admin only the towers they manage (`AppUser.mayMoveStaff`), never
+  "all". Taking a tower away signs that person out once (their token claims more than is stored).
 - Complaint scope: FLAT or COMMON_AREA (common-area complaints have no flatId). People raise only where they live: a flat
   complaint needs a link to that flat, a common-area one the RESIDENT role; staff and hired managers cannot raise.
 - Complaint lifecycle (inside the Complaint aggregate): OPEN -> ASSIGNED -> IN_PROGRESS -> RESOLVED -> CLOSED, or REJECTED. Invalid transitions throw a domain exception. Every transition is recorded in status history and raises a domain event.
@@ -233,7 +236,7 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
   complaints already raised are not affected. Only COMPLAINTS works per tower.
 - Automatic assignment (`core`, a switch per society, on for Runwal MyCity): the society admin says which categories
   each staff member handles (`/complaint/societies/{id}/auto-assignment[/staff/{staffId}]`). When a complaint is
-  raised, resolved or rejected, a shift starts, or the setup changes, `AssignmentPlanner` gives the most urgent
+  raised, resolved or rejected, a shift starts, someone's towers change, or the setup changes, `AssignmentPlanner` gives the most urgent
   waiting complaints to free staff (on shift, no job assigned or in progress, the category, their towers): one job
   each, one transaction per complaint. Event-driven, never polled (Neon must be able to sleep). On shift comes
   from Workforce and staff towers from Identity, through ports answered in `integration`. Tower managers can be

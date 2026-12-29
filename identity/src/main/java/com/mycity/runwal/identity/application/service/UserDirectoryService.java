@@ -8,6 +8,7 @@ import com.mycity.runwal.identity.application.query.UserNameView;
 import com.mycity.runwal.identity.application.query.UserNamesQuery;
 import com.mycity.runwal.identity.application.query.UsersWithRoleQuery;
 import com.mycity.runwal.identity.application.query.StaffOfSocietyQuery;
+import com.mycity.runwal.identity.application.query.StaffTowersView;
 import com.mycity.runwal.identity.application.query.StaffMemberView;
 import com.mycity.runwal.identity.domain.exception.InvalidIdentityException;
 import com.mycity.runwal.identity.domain.model.user.AppUser;
@@ -129,6 +130,14 @@ public class UserDirectoryService {
     public List<UserNameView> committee(SocietyId societyId) {
         requireCaller(societyId, "list the committee", Role.SOCIETY_ADMIN);
         return users.findCommittee(societyId).stream().map(user -> UserNameView.of(user, societyId)).toList();
+    }
+
+    /** Admins see which towers each staff member works in, to change it. */
+    @Transactional(readOnly = true)
+    public List<StaffTowersView> staffTowers(SocietyId societyId) {
+        requireCaller(societyId, "list the staff's towers", Role.SOCIETY_ADMIN, Role.TOWER_ADMIN);
+        return users.findWithRole(Role.STAFF, societyId).stream()
+                .map(user -> StaffTowersView.of(user, societyId)).toList();
     }
 
     /** The society admin sees who manages which tower, to change it. */

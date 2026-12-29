@@ -24,6 +24,9 @@ export interface Person {
 
 export interface TowerAdmin { towerId: number; user: Person }
 
+/** No tower IDs: they work in all towers. */
+export interface StaffTowers { user: Person; towerIds: number[] }
+
 const tagsOf = (p: Person): Tag[] => [p.societyAdmin ? 'SOCIETY_ADMIN' : null, p.towerAdmin ? 'TOWER_ADMIN' : null, p.committeeTitle, p.trade].filter((tag): tag is Tag => !!tag);
 
 /** Names of the people on complaints and comments (names only; phone numbers are never shared). */
@@ -81,6 +84,18 @@ export class People {
 
   removeTowerAdmin(userId: number, towerId: number): Observable<unknown> {
     return this.http.delete(`${API}/identity/societies/${SOCIETY_ID}/users/${userId}/roles`, { params: { role: 'TOWER_ADMIN', towerId } });
+  }
+
+  /** Which towers each staff member works in (admins only). */
+  staffTowers(): Observable<StaffTowers[]> {
+    return this.http
+      .get<StaffTowers[]>(`${API}/identity/societies/${SOCIETY_ID}/users/staff-towers`)
+      .pipe(tap((staff) => this.remember(staff.map((s) => s.user))));
+  }
+
+  /** Sets all their towers at once; an empty list means all towers. Tower admins may change only their own towers. */
+  setStaffTowers(userId: number, towerIds: number[]): Observable<StaffTowers> {
+    return this.http.put<StaffTowers>(`${API}/identity/societies/${SOCIETY_ID}/users/${userId}/towers`, { towerIds });
   }
 
   /** Looks up the names not known yet, 100 to a request (the server's limit). */

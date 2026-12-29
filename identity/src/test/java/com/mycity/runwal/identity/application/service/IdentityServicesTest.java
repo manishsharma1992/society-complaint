@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.mycity.runwal.identity.application.query.UserNameView;
+import com.mycity.runwal.identity.application.command.SetStaffTowersCommand;
 import com.mycity.runwal.identity.application.command.SetTradeCommand;
+import com.mycity.runwal.identity.domain.event.StaffTowersChanged;
 import com.mycity.runwal.identity.application.command.SetCommitteeTitleCommand;
 import com.mycity.runwal.identity.application.command.ApproveFromPhoneCommand;
 import com.mycity.runwal.identity.application.command.ApproveRegistrationCommand;
@@ -448,6 +450,58 @@ class IdentityServicesTest {
         roles.setTrade(new SetTradeCommand(1, 8, "GARDENER"));
         roles.revoke(new RevokeRoleCommand(1, 8, "STAFF", null));
         assertThat(users.findById(new UserId(8)).orElseThrow().staffTrade()).isEmpty();
+    }
+
+    private static RoleAssignment staffIn(long tower) {
+        return new RoleAssignment(Role.STAFF, RUNWAL, new TowerId(tower));
+    }
+
+    private List<Long> moveStaff(long userId, Long... towers) {
+        return roles.setStaffTowers(new SetStaffTowersCommand(1, userId, List.of(towers))).orElseThrow().towerIds();
+    }
+
+    @Test
+    void theSocietyAdminMovesStaffBetweenTowersInOneGo() {
+        addUser(7, "9000000007", UserStatus.ACTIVE, false, RoleAssignment.societyWide(Role.RESIDENT, RUNWAL));
+        addUser(8, "9000000008", UserStatus.ACTIVE, false, staffIn(7));
+        asAdmin();
+        roles.setTrade(new SetTradeCommand(1, 8, "PLUMBER"));
+        published.clear();
+
+        assertThat(moveStaff(8, 3L, 5L)).containsExactly(3L, 5L);
+        assertThat(published).singleElement().isInstanceOf(StaffTowersChanged.class);
+        assertThat(users.findById(new UserId(8)).orElseThrow().staffTrade()).isPresent();
+
+        assertThat(moveStaff(8, 5L, 3L)).containsExactly(3L, 5L);
+        assertThat(published).hasSize(1);
+
+        assertThat(moveStaff(8)).isEmpty();
+        assertThat(users.findById(new UserId(8)).orElseThrow().roles())
+                .containsExactly(RoleAssignment.societyWide(Role.STAFF, RUNWAL));
+        assertThat(moveStaff(8, 7L)).containsExactly(7L);
+
+        assertThatThrownBy(() -> moveStaff(7, 7L)).isInstanceOf(InvalidIdentityException.class);
+        assertThat(roles.setStaffTowers(new SetStaffTowersCommand(1, 99, List.of(7L)))).isEmpty();
+    }
+
+    @Test
+    void aTowerAdminMovesStaffOnlyInAndOutOfTheirOwnTowers() {
+        addUser(6, "9000000006", UserStatus.ACTIVE, false, new RoleAssignment(Role.TOWER_ADMIN, RUNWAL, new TowerId(7)));
+        addUser(8, "9000000008", UserStatus.ACTIVE, false, staffIn(3));
+        addUser(9, "9000000009", UserStatus.ACTIVE, false, staffIn(7));
+        addUser(10, "9000000010", UserStatus.ACTIVE, false, RoleAssignment.societyWide(Role.STAFF, RUNWAL));
+        caller = 6;
+
+        assertThat(moveStaff(8, 3L, 7L)).containsExactly(3L, 7L);
+        assertThat(moveStaff(8, 3L)).containsExactly(3L);
+        // not another tower, not "all" (also not by clearing the last tower), and not someone who works everywhere
+        assertThatThrownBy(() -> moveStaff(8, 7L)).isInstanceOf(ActionNotAllowedException.class);
+        assertThatThrownBy(() -> moveStaff(8, 3L, 5L)).isInstanceOf(ActionNotAllowedException.class);
+        assertThatThrownBy(() -> moveStaff(9)).isInstanceOf(ActionNotAllowedException.class);
+        assertThatThrownBy(() -> moveStaff(10, 7L)).isInstanceOf(ActionNotAllowedException.class);
+
+        caller = 8;
+        assertThatThrownBy(() -> moveStaff(8, 3L, 7L)).isInstanceOf(ActionNotAllowedException.class);
     }
 
     @Test

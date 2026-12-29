@@ -22,6 +22,7 @@ export const routes: Routes = [
       { path: 'shifts', canActivate: [complaintsOn, adminOnly], loadComponent: () => import('./features/shifts/shifts.page') },
       { path: 'settings', canActivate: [settingsAccess], loadComponent: () => import('./features/settings/settings.page') },
       { path: 'signups', canActivate: [signUpReviewerOnly], loadComponent: () => import('./features/signups/signups.page') },
+      { path: 'staff-towers', canActivate: [complaintsOn, adminOnly], loadComponent: () => import('./features/staff-towers/staff-towers.page') },
       { path: 'committee', canActivate: [societyAdminOnly], loadComponent: () => import('./features/committee/committee.page') },
       { path: 'tower-admins', canActivate: [societyAdminOnly], loadComponent: () => import('./features/tower-admins/tower-admins.page') },
       { path: 'residents', canActivate: [platformOwnerOnly], loadComponent: () => import('./features/residents/residents.page') },

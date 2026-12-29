@@ -5,6 +5,7 @@ import com.mycity.runwal.identity.domain.event.RegistrationRejected;
 import com.mycity.runwal.identity.domain.event.RegistrationSubmitted;
 import com.mycity.runwal.identity.domain.event.RoleGranted;
 import com.mycity.runwal.identity.domain.event.RoleRevoked;
+import com.mycity.runwal.identity.domain.event.StaffTowersChanged;
 import com.mycity.runwal.identity.domain.exception.InvalidIdentityException;
 import com.mycity.runwal.shared.ddd.AbstractAggregateRoot;
 import com.mycity.runwal.shared.ddd.annotation.AggregateRoot;
@@ -13,11 +14,13 @@ import com.mycity.runwal.shared.id.TowerId;
 import com.mycity.runwal.shared.id.UserId;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.Set;
 
 /**
@@ -230,6 +233,53 @@ public class AppUser extends AbstractAggregateRoot {
             giveUpTrade(role.societyId());
         }
         recordEvent(new RoleRevoked(id, role, Objects.requireNonNull(revokedBy, "revokedBy"), at));
+    }
+
+    /** The towers a staff member works in; empty means all of the society's towers. */
+    public Set<TowerId> staffTowersIn(SocietyId societyId) {
+        List<RoleAssignment> staff = staffRolesIn(societyId);
+        return staff.stream().anyMatch(r -> r.towerId() == null) ? Set.of()
+                : staff.stream().map(RoleAssignment::towerId).collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** Moves a staff member to exactly these towers; no towers means all of them. They stay staff either way. */
+    public void workInTowers(SocietyId societyId, Set<TowerId> towers, UserId changedBy, Instant at) {
+        if (!hasRoleIn(Role.STAFF, societyId)) {
+            throw new InvalidIdentityException("Only staff of the society work in its towers");
+        }
+        if (towers.equals(staffTowersIn(societyId))) {
+            return;
+        }
+        roles.removeAll(staffRolesIn(societyId));
+        if (towers.isEmpty()) {
+            roles.add(RoleAssignment.societyWide(Role.STAFF, societyId));
+        } else {
+            towers.forEach(tower -> roles.add(new RoleAssignment(Role.STAFF, societyId, tower)));
+        }
+        recordEvent(new StaffTowersChanged(id, societyId, Set.copyOf(towers),
+                Objects.requireNonNull(changedBy, "changedBy"), at));
+    }
+
+    /**
+     * The society admin moves staff between any towers. A tower admin only adds and takes away the towers they
+     * manage, so never "all towers" (empty).
+     */
+    public boolean mayMoveStaff(SocietyId societyId, Set<TowerId> from, Set<TowerId> to) {
+        if (status != UserStatus.ACTIVE) {
+            return false;
+        }
+        if (hasRoleIn(Role.SOCIETY_ADMIN, societyId)) {
+            return true;
+        }
+        Set<TowerId> changed = new HashSet<>(from);
+        changed.addAll(to);
+        changed.removeIf(tower -> from.contains(tower) && to.contains(tower));
+        return !from.isEmpty() && !to.isEmpty() && hasRoleIn(Role.TOWER_ADMIN, societyId) && changed.stream()
+                .allMatch(tower -> roles.contains(new RoleAssignment(Role.TOWER_ADMIN, societyId, tower)));
+    }
+
+    private List<RoleAssignment> staffRolesIn(SocietyId societyId) {
+        return roles.stream().filter(r -> r.role() == Role.STAFF && r.societyId().equals(societyId)).toList();
     }
 
     /** True when the user has this role in the society, society-wide or for any tower. */
