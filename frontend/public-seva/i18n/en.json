@@ -131,7 +131,7 @@
       "staff": "Staff report",
       "shifts": "Review shifts",
       "signups": "Sign-ups",
-      "settings": "Add-ons",
+      "settings": "Settings",
       "residents": "Residents by flat",
       "committee": "Tags",
       "towerAdmins": "Tower admins",
@@ -472,7 +472,7 @@
   },
   "settings": {
     "back": "← Profile",
-    "title": "Add-ons",
+    "title": "Settings",
     "lead": "Choose which parts of the app {{society}} uses.",
     "addOn": {
       "COMPLAINTS": {
@@ -560,7 +560,7 @@
     },
     "addons": {
       "title": "Turning parts of the app on or off",
-      "1": "Profile, Manage, Add-ons: switch Complaints on or off for everyone in the society.",
+      "1": "Profile, Manage, Settings: switch Complaints on or off for everyone in the society.",
       "2": "Switching off hides it; nothing is deleted. Switching it on again brings everything back."
     },
     "privacy": {
