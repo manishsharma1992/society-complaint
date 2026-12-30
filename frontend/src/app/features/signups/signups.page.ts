@@ -38,7 +38,7 @@ export default class SignupsPage {
   protected readonly reasonValid = computed(() => this.reason().trim().length > 0 && this.reason().trim().length <= 500);
   /** Seva only: a compile-time constant, so the feed build drops these texts. */
   protected readonly staffTexts = HAS_COMPLAINTS
-    ? { resident: 'role.RESIDENT', staff: 'role.STAFF', towers: 'signups.towersLabel', all: 'signups.allTowers', help: 'signups.towersHelp' }
+    ? { resident: 'role.RESIDENT', staff: 'role.STAFF', towers: 'signups.towersLabel', all: 'signups.allTowers', help: 'signups.towersHelp', approved: 'signups.approvedStaff' }
     : null;
   protected readonly towers = signal<Tower[]>([]);
   /** For each staff sign-up, the towers picked so far; 'ALL' for all of them. */

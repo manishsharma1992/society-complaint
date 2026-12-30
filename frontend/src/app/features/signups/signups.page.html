@@ -40,7 +40,7 @@
 
               @switch (decided()[user.id]) {
                 @case ('ACTIVE') {
-                  <p class="outcome" role="status">{{ t('signups.approved') }}</p>
+                  <p class="outcome" role="status">{{ t(staffTexts && isStaff(user) ? staffTexts.approved : 'signups.approved') }}</p>
                 }
                 @case ('REJECTED') {
                   <p class="outcome" role="status">{{ t('signups.rejected') }}</p>

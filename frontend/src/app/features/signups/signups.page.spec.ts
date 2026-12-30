@@ -55,6 +55,8 @@ describe('sign-ups page', () => {
     expect(button(li, 'signups.approve').disabled).toBe(false);
     click(f, li, 'signups.approve');
     expect(api.approve).toHaveBeenCalledWith(101, [4]);
+    // staff cannot raise complaints, so they get their own message
+    expect(card(f, 'Ramesh Patil').querySelector('.outcome')!.textContent).toBe('signups.approvedStaff');
   });
 
   it('allTowersSendsAnEmptyList', () => {
@@ -73,5 +75,6 @@ describe('sign-ups page', () => {
     expect(li.textContent).not.toContain('signups.towersLabel');
     click(f, li, 'signups.approve');
     expect(api.approve).toHaveBeenCalledWith(100, undefined);
+    expect(card(f, 'Asha Patil').querySelector('.outcome')!.textContent).toBe('signups.approved');
   });
 });

@@ -249,6 +249,7 @@
     "reasonHelp": "They see this reason.",
     "reject": "Do not approve",
     "approved": "Approved. They can now raise complaints.",
+    "approvedStaff": "Approved. They can now start a shift and take jobs.",
     "rejected": "Not approved. They have been told why.",
     "flatFull": "Not approved: this flat already has two residents."
   },
