@@ -85,8 +85,8 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
   (`runwal-complaint-photos` for Seva, `runwal-feed-media` for the feed), each with its own key. The database stores only the
   object key (`complaints/{societyId}/{complaintId}/<uuid>.<ext>`), never a public URL; clients upload and view through
   short-lived presigned URLs. Bucket credentials come from environment variables, like the DB credentials.
-- Login: phone number + OTP (identity module). Codes by WhatsApp once Meta has verified the business (no SMS: DLT
-  needs a registered business, which this personal effort avoids); until then codes
+- Login: phone number + OTP (identity module). On Seva codes go by WhatsApp since 2026-12-18 (`WHATSAPP_LOGIN_CODES=true`; no SMS:
+  DLT needs a registered business, which this personal effort avoids); with it off (e.g. locally) codes
   go to the server log, and the seeded demo numbers 9000000001-4 accept OTP_DEMO_CODE (local use only; removed from both live sites). AUTH_SECRET (env only)
   signs login tokens and hashes OTP codes.
   The feed logs in the other way round: the person sends a code to the feed's WhatsApp number
@@ -277,19 +277,17 @@ Angular web app; its conventions are in `frontend/CLAUDE.md`, the public homepag
 Both domains are verified in Google Search Console (DNS TXT records) with their sitemaps submitted (2026-11-22).
 
 ## Next step
-1. Before real residents: WhatsApp login codes (after Meta business verification);
-   delete the SMOKE TEST complaints; have the
+1. Before real residents: have the
    Hindi and Marathi texts reviewed by native speakers; rotate the feed's Neon password (it was the shared one).
 2. Seva's server has 1 GB; watch its memory as use grows. Split contexts into services only when needed.
-3. WhatsApp (`notification`, design in `docs/superpowers/specs/2026-12-04-whatsapp-notifications-design.md`): built;
-   to go live submit the templates (`docs/whatsapp-templates.md`) and set the env on the Seva server. Login codes
-   by WhatsApp wait for Meta business verification (`WHATSAPP_LOGIN_CODES=true`). The feed never uses this number;
-   it has its own for moderation alerts (`docs/superpowers/specs/2026-12-05-feed-moderation-alerts-design.md`).
-4. Feed login by WhatsApp message (built, design in `docs/superpowers/specs/2026-12-05-feed-whatsapp-login-design.md`):
-   to go live set `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_LOGIN_NUMBER` on the feed server,
-   register the webhook `https://runwalltdfakepromises.com/api/notification/whatsapp/webhook` in the Meta app with
-   that verify token and subscribe the `messages` field; the app likely has to be switched to Live to receive real
-   people's messages. Have the Hindi and Marathi reply texts reviewed by native speakers.
+3. WhatsApp on Seva (`notification`, design in `docs/superpowers/specs/2026-12-04-whatsapp-notifications-design.md`) is
+   live: login codes since 2026-12-18, and Meta approved all templates (`docs/whatsapp-templates.md`) by 2026-12-23. Still to
+   do: see a first real reminder and "on hold" message arrive. The feed never uses this number; it has its own, with
+   moderation alerts live since 2026-12-05 (`docs/superpowers/specs/2026-12-05-feed-moderation-alerts-design.md`).
+4. Feed login by WhatsApp message (design in `docs/superpowers/specs/2026-12-05-feed-whatsapp-login-design.md`) is switched on
+   (checked 2026-12-31: the live server issues codes). Still to do: confirm with a real login that Meta delivers the messages
+   (webhook `https://runwalltdfakepromises.com/api/notification/whatsapp/webhook`, `messages` field subscribed, Meta app
+   Live), and have the Hindi and Marathi reply texts reviewed by native speakers.
 5. Later hardening: a Content-Security-Policy header (allow the photo bucket's address for images and uploads, and
    Google Fonts for the homepage). Before the homepage is shared widely: a lawyer reviews it with the domain name,
    and the society photos (from listing sites) are replaced by residents' own or their rights confirmed.
