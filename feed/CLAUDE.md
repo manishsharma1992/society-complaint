@@ -33,6 +33,8 @@ Ubiquitous language: Post, Evidence (a media item), Moderation, Report, Reaction
 - Anyone, even without logging in, can report a published post; 3 reports hide it until a moderator reviews it.
 - Anyone, even without logging in, can react to a published post with one emoji (THUMBS_UP, HEART, SURPRISED, SAD,
   ANGRY); one per visitor and post, keyed like reports. `PUT`/`DELETE /feed/public/posts/{slug}/reaction`.
+  `Reaction` is its own aggregate; the key is a keyed hash of the address and the post. Reacting again replaces the
+  reaction. Counts come with every post. No comments yet.
 - Every moderation action goes to an append-only audit log (who, what, when, why).
 
 ### Media storage

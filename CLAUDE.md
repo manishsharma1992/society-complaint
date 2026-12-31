@@ -216,11 +216,7 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
 - Complaint scope: FLAT or COMMON_AREA (common-area complaints have no flatId). People raise only where they live: a flat
   complaint needs a link to that flat, a common-area one the RESIDENT role; staff and hired managers cannot raise.
 - Complaint lifecycle (inside the Complaint aggregate): OPEN -> ASSIGNED -> IN_PROGRESS -> RESOLVED -> CLOSED, or REJECTED. Invalid transitions throw a domain exception. Every transition is recorded in status history and raises a domain event.
-- Waiting complaints (`core`): 15 minutes after a complaint is raised and still unassigned, or assigned with no answer, one
-  reminder goes to the managers or the assignee (`Complaint.remindIfDue`, one in-memory timer per complaint in
-  `ComplaintReminderTimers`, restored at start-up; never polled). Whoever works on it says how long it takes (30 minutes,
-  1 hour, 5 hours, 1 day; `POST .../complaints/{cid}/estimate`) and the resident is told "on hold for ...". That is only
-  wording: no status, and the SLA deadline (`dueAt`) does not move.
+- Waiting complaints (`core`): one reminder after 15 minutes, by in-memory timer, never polled. Details in `core/CLAUDE.md`.
 - Photos go to object storage, never in the DB; only the object key is stored. At most 5 per complaint, JPEG/PNG/WebP,
   at most 5 MB each (the Angular app resizes and re-encodes them, which also strips EXIF GPS data).
 - Residents' personal data: collect only what's needed (India DPDP Act).
@@ -234,21 +230,11 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
   and back on when they join (`PUT .../add-ons/COMPLAINTS/towers/{towerId}`, society admin; `Society` keeps the
   set). Raising a complaint about such a tower (its flats or its common areas) is refused; society-wide areas and
   complaints already raised are not affected. Only COMPLAINTS works per tower.
-- Automatic assignment (`core`, a switch per society, on for Runwal MyCity): the society admin says which categories
-  each staff member handles (`/complaint/societies/{id}/auto-assignment[/staff/{staffId}]`). When a complaint is
-  raised, resolved or rejected, a shift starts, someone's towers change, or the setup changes, `AssignmentPlanner` gives the most urgent
-  waiting complaints to free staff (on shift, no job assigned or in progress, the category, their towers): one job
-  each, one transaction per complaint. Event-driven, never polled (Neon must be able to sleep). On shift comes
-  from Workforce and staff towers from Identity, through ports answered in `integration`. Tower managers can be
-  given categories too (lifts: City Lift's AMC technician has no app): they are "on call", so no shift, any number
-  of jobs, only complaints in their own towers, and staff on shift come first. The history note
-  "Assigned automatically" is translated by the web app; residents of an open complaint are told it waits.
+- Automatic assignment (`core`): event-driven, never polled (Neon must be able to sleep). Details in `core/CLAUDE.md`.
 - The feed is the home page for signed-in approved members: published posts from their society and every society
   within `feed.nearby-meters` (10 km) that uses the feed (`GET /feed/societies/{id}/feed`). Everyone else sees the
   society's published posts at `/public` (web app, no login; `GET /feed/public/societies/{id}/posts`).
-- Reactions (`feed`, its own `Reaction` aggregate): anyone, signed in or not, reacts to a published post with one of
-  five emoji, one per visitor and post (a keyed hash of the address and the post, as for reports); reacting again
-  replaces it. Counts come with every post. No comments yet.
+- Reactions (`feed`): one emoji per visitor and post, no comments yet. Details in `feed/CLAUDE.md`.
 - Translate button (Marathi: Google Cloud Translation, since Amazon dropped words; English and Hindi: Amazon
   Translate; source language detected): feed posts (stored per post and language, see
   `feed/CLAUDE.md`) and complaints (`GET /complaint/societies/{id}/complaints/{cid}/translations/{lang}`: title,
@@ -256,31 +242,15 @@ CODE-xx); every context's `ArchitectureTest` runs them. Read the classes for the
   context has its own clients in `infrastructure.client`, so the two apps share no code at run time.
   Keys `TRANSLATE_ACCESS_KEY`/`TRANSLATE_SECRET_KEY` and `GOOGLE_TRANSLATE_API_KEY` (without it Marathi uses
   Amazon; without the Amazon keys the button answers "not available").
-- Staff report (`core`, `GET /complaint/societies/{id}/reports/staff`): per staff member, complaints raised in the
-  period and assigned to them, complaints *resolved in the period* (count, median time to fix, share within SLA) plus their
-  current backlog. Admins get it as a PDF too (`.../reports/staff/pdf?lang=`, `StaffReportDocumentService`): Mustache template
-  and labels in `core/src/main/resources/staff-report`, printed by openhtmltopdf (LGPL; iText is AGPL and breaks Devanagari),
-  with hours and names through ports answered in `integration`. The committee decides staff bonuses from it, so the numbers
-  must mean exactly what its notes say. Society admin sees everyone, a tower admin only their tower, staff only themselves. The Angular screen
-  joins it with shift hours from `workforce`; no cross-context call on the server. A shift counts for at most 16 h, a disputed one not at all.
-- Star ratings (`core`, `PUT/GET .../complaints/{cid}/rating`): whoever raised a complaint rates the work once it is resolved,
-  1 to 5 stars and an optional comment, changeable for 7 days. A single rating is seen only by them and the admins, never by
-  the staff member it is about (even one who manages the tower), so it is not part of `ComplaintView`. The average
-  (`GET .../staff-ratings`, `app-staff-stars`) shows beside the name to everyone in the society, from 5 ratings on
-  (`StaffRating.MIN_RATINGS_TO_SHOW`). The staff report and its PDF have the average for the complaints resolved in the period.
-- Monthly email (`core`, `MonthlyReportJob`): at 9 am on the 1st each tower that uses COMPLAINTS gets last month's staff report
-  and attendance PDF (every shift, English) by Gmail; what failed is tried again daily up to the 7th (`monthly_report` remembers
-  what was sent). Hours per person must equal the staff report's. Both PDFs also list who left ("Left"): a shift keeps the
-  towers its staff member worked in (`shift.tower_ids`). Under 5 ratings the email says "Too few". The society admin sets each tower's address on the
-  Settings screen (`/complaint/societies/{id}/report-mailboxes`; nobody else sees it, never logged). `MAIL_*` is env only. No signed-in user: the methods marked "no caller check".
-- Shift evidence (`workforce`): clocking in and out needs a live front-camera selfie (never from the gallery) and
-  sends the phone's location at that moment. Locations come from the browser, not photo metadata (the app strips
-  EXIF). The server checks the location against the society's site (`workforce.sites.<id>` in application.yml:
-  Runwal MyCity 19.186062, 73.074812, 300 m); outside or missing is flagged for review, never refused. Selfie keys
-  `shifts/{societyId}/{staffId}/{issuedAtMillis}-{uuid}.jpg` must be the staff member's own and at most 10 minutes
-  old. Tower admins and the society admin confirm or dispute ended shifts by comparing the selfies (no automatic
-  face matching); nobody reviews their own shift. Selfies and coordinates are deleted 90 days after the shift
-  started (nightly job); times, site checks and reviews stay. Nginx allows `geolocation` and `camera` for self.
+- Staff report (`core`): the committee decides staff bonuses from it, so the numbers must mean exactly what its notes say; a tower admin
+  sees only their tower, staff only themselves. Details in `core/CLAUDE.md`.
+- Star ratings (`core`): a single rating is seen only by whoever gave it and the admins, never by the staff member it is about, so it
+  is not part of `ComplaintView`. Details in `core/CLAUDE.md`.
+- Monthly email (`core`): a tower's report address is seen only by the society admin and never logged; `MAIL_*` is env only. Details in
+  `core/CLAUDE.md`.
+- Shift evidence (`workforce`): live selfie and location at clock-in and clock-out; outside or missing is flagged, never refused; no
+  automatic face matching; nobody reviews their own shift; selfies and coordinates are deleted after 90 days. Details in
+  `workforce/CLAUDE.md`.
 
 ## Public Feed (`feed` context)
 Residents publish documented evidence of what the builder promised versus what exists; moderated before publishing.
@@ -304,11 +274,7 @@ Angular web app; its conventions are in `frontend/CLAUDE.md`, the public homepag
 - Each Spring Boot service needs roughly 250-400 MB RAM. Set `-Xmx` per service and size the Lightsail plan for the number of running services.
 
 ## Where things stand (2026-11-21)
-Live as two sites: https://gardencityseva.com (complaints, `app`) and https://runwalltdfakepromises.com (feed,
-`feed-app`), each on its own Lightsail server with a static IP, Neon database and bucket. Done: all
-contexts with their REST APIs, phone + OTP login, self sign-up with approval, photos, comments, the full complaint
-lifecycle, and the web app for residents, staff and admins in three languages. A public homepage at `/`, `/hi/`
-and `/mr/` for search engines; both domains are verified in Google Search Console (DNS TXT records) with their sitemaps submitted (2026-11-22).
+Both domains are verified in Google Search Console (DNS TXT records) with their sitemaps submitted (2026-11-22).
 
 ## Next step
 1. Before real residents: WhatsApp login codes (after Meta business verification);
